@@ -6,6 +6,10 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import DashboardHome from "./pages/dashboard/DashboardHome";
+import StaffPage from "./pages/dashboard/StaffPage";
+import StudentsPage from "./pages/dashboard/StudentsPage";
+import SettingsPage from "./pages/dashboard/SettingsPage";
+import { ROLES } from "./utils/roles";
 
 export default function App() {
   return (
@@ -25,8 +29,31 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
               <Route path="/dashboard" element={<DashboardHome />} />
-              {/* Feature routes mount here module by module:
-                  /dashboard/students, /dashboard/admissions, /dashboard/finance, etc. */}
+
+              <Route
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.HR_MANAGER, ROLES.ADMISSIONS_OFFICER, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.TEACHER]}
+                  />
+                }
+              >
+                <Route path="/dashboard/students" element={<StudentsPage />} />
+              </Route>
+
+              <Route
+                element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.HR_MANAGER]} />}
+              >
+                <Route path="/dashboard/staff" element={<StaffPage />} />
+              </Route>
+
+              <Route
+                element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN]} />}
+              >
+                <Route path="/dashboard/settings" element={<SettingsPage />} />
+              </Route>
+
+              {/* Remaining feature routes mount here module by module:
+                  /dashboard/admissions, /dashboard/finance, etc. */}
             </Route>
           </Route>
 

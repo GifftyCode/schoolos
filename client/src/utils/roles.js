@@ -16,6 +16,12 @@ export const ROLES = Object.freeze({
   TRANSPORT_MANAGER: "transport_manager",
 });
 
+// Roles selectable when an admin creates a "staff" account (excludes
+// parent/student, which have their own dedicated creation flows).
+export const STAFF_ROLES = Object.values(ROLES).filter(
+  (r) => r !== ROLES.PARENT && r !== ROLES.STUDENT
+);
+
 export const ROLE_LABELS = {
   [ROLES.SUPER_ADMIN]: "Super Administrator",
   [ROLES.ADMIN]: "School Administrator",

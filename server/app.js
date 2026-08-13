@@ -5,6 +5,9 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/authRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
+import staffRoutes from "./routes/staffRoutes.js";
+import studentRoutes from "./routes/studentRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -28,9 +31,11 @@ app.get("/api/health", (req, res) => {
 
 // --- Feature routes mount here as each module is built ---
 app.use("/api/auth", authRoutes);
-// app.use("/api/students", studentRoutes);      // Phase 3
-// app.use("/api/admissions", admissionsRoutes);  // Phase 2
-// app.use("/api/finance", financeRoutes);        // Phase 5
+app.use("/api/settings", settingsRoutes);
+app.use("/api/staff", staffRoutes);
+app.use("/api/students", studentRoutes);
+// app.use("/api/admissions", admissionsRoutes);  // next feature
+// app.use("/api/finance", financeRoutes);
 // ... etc, see PROJECT_STATE.md for the full module list
 
 app.use(notFoundHandler);
