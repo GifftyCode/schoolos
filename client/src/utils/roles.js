@@ -1,0 +1,33 @@
+// Mirrors server/utils/roles.js. Keep these two files in sync — if a role
+// is added on the backend, add it here too before wiring UI for it.
+export const ROLES = Object.freeze({
+  SUPER_ADMIN: "super_admin",
+  ADMIN: "admin",
+  PRINCIPAL: "principal",
+  VICE_PRINCIPAL: "vice_principal",
+  TEACHER: "teacher",
+  FORM_TUTOR: "form_tutor",
+  PARENT: "parent",
+  STUDENT: "student",
+  ACCOUNTANT: "accountant",
+  ADMISSIONS_OFFICER: "admissions_officer",
+  HR_MANAGER: "hr_manager",
+  LIBRARIAN: "librarian",
+  TRANSPORT_MANAGER: "transport_manager",
+});
+
+export const ROLE_LABELS = {
+  [ROLES.SUPER_ADMIN]: "Super Administrator",
+  [ROLES.ADMIN]: "School Administrator",
+  [ROLES.PRINCIPAL]: "Principal",
+  [ROLES.VICE_PRINCIPAL]: "Vice Principal",
+  [ROLES.TEACHER]: "Teacher",
+  [ROLES.FORM_TUTOR]: "Form Tutor",
+  [ROLES.PARENT]: "Parent",
+  [ROLES.STUDENT]: "Student",
+  [ROLES.ACCOUNTANT]: "Accountant",
+  [ROLES.ADMISSIONS_OFFICER]: "Admissions Officer",
+  [ROLES.HR_MANAGER]: "HR Manager",
+  [ROLES.LIBRARIAN]: "Librarian",
+  [ROLES.TRANSPORT_MANAGER]: "Transport Manager",
+};

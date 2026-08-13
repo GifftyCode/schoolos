@@ -1,0 +1,25 @@
+import { z } from "zod";
+import { ROLES } from "../utils/roles.js";
+
+// Public self-registration is intentionally limited to parents (everyone else
+// — students, teachers, staff — is created BY an admin via the internal
+// student/staff creation workflows once those modules exist, not by walking
+// up to the login page). This mirrors how real schools onboard people.
+export const registerSchema = z.object({
+  firstName: z.string().trim().min(1, "First name is required"),
+  lastName: z.string().trim().min(1, "Last name is required"),
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  phone: z.string().trim().optional(),
+  role: z.literal(ROLES.PARENT).optional().default(ROLES.PARENT),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8, "New password must be at least 8 characters"),
+});

@@ -1,0 +1,62 @@
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+import { ALL_ROLES } from "../utils/roles.js";
+
+// User = the auth identity. Role-specific detail (Student, Parent, Teacher, Staff
+// profiles) live in their own collections and reference User by _id. This keeps
+// login/auth logic identical for every role while letting each role's profile
+// grow independently (a Student profile has very different fields to a Teacher).
+const userSchema = new mongoose.Schema(
+  {
+    firstName: { type: String, required: true, trim: true },
+    lastName: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    password: { type: String, required: true, minlength: 8, select: false },
+    role: { type: String, enum: ALL_ROLES, required: true, index: true },
+    phone: { type: String, trim: true },
+    avatarUrl: { type: String },
+
+    isActive: { type: Boolean, default: true },
+    isEmailVerified: { type: Boolean, default: false },
+
+    lastLoginAt: { type: Date },
+
+    // Hashed refresh tokens currently valid for this user (supports multiple
+    // devices; each login adds one, each logout/rotate removes one).
+    refreshTokens: [{ type: String, select: false }],
+
+    passwordResetToken: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
+  },
+  { timestamps: true }
+);
+
+userSchema.index({ role: 1, isActive: 1 });
+
+userSchema.pre("save", async function hashPassword(next) {
+  if (!this.isModified("password")) return next();
+  this.password = await bcrypt.hash(this.password, 12);
+  next();
+});
+
+userSchema.methods.comparePassword = function comparePassword(candidate) {
+  return bcrypt.compare(candidate, this.password);
+};
+
+userSchema.methods.toSafeJSON = function toSafeJSON() {
+  const obj = this.toObject();
+  delete obj.password;
+  delete obj.refreshTokens;
+  delete obj.passwordResetToken;
+  delete obj.passwordResetExpires;
+  return obj;
+};
+
+export default mongoose.model("User", userSchema);

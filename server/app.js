@@ -1,0 +1,39 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import cookieParser from "cookie-parser";
+
+import authRoutes from "./routes/authRoutes.js";
+import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true, // required so the httpOnly refresh cookie is sent/received
+  })
+);
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+}
+
+app.get("/api/health", (req, res) => {
+  res.json({ success: true, message: "API is running", time: new Date().toISOString() });
+});
+
+// --- Feature routes mount here as each module is built ---
+app.use("/api/auth", authRoutes);
+// app.use("/api/students", studentRoutes);      // Phase 3
+// app.use("/api/admissions", admissionsRoutes);  // Phase 2
+// app.use("/api/finance", financeRoutes);        // Phase 5
+// ... etc, see PROJECT_STATE.md for the full module list
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export default app;

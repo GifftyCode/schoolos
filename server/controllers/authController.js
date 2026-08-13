@@ -1,0 +1,141 @@
+import User from "../models/User.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+  hashToken,
+} from "../utils/tokens.js";
+
+const REFRESH_COOKIE_NAME = "refreshToken";
+
+function refreshCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: "/api/auth", // only sent to auth endpoints
+  };
+}
+
+async function issueTokens(user, res) {
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+
+  user.refreshTokens.push(hashToken(refreshToken));
+  // Cap stored sessions per user so this array can't grow unbounded.
+  if (user.refreshTokens.length > 10) {
+    user.refreshTokens = user.refreshTokens.slice(-10);
+  }
+  await user.save({ validateBeforeSave: false });
+
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+  return accessToken;
+}
+
+// POST /api/auth/register  (public — parents only, see authValidators.js)
+export const register = asyncHandler(async (req, res) => {
+  const { firstName, lastName, email, password, phone, role } = req.body;
+
+  const existing = await User.findOne({ email });
+  if (existing) throw ApiError.conflict("An account with this email already exists");
+
+  const user = await User.create({ firstName, lastName, email, password, phone, role });
+  const accessToken = await issueTokens(user, res);
+
+  res.status(201).json({
+    success: true,
+    message: "Account created",
+    data: { user: user.toSafeJSON(), accessToken },
+  });
+});
+
+// POST /api/auth/login
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  const user = await User.findOne({ email }).select("+password +refreshTokens");
+  if (!user || !(await user.comparePassword(password))) {
+    throw ApiError.unauthorized("Incorrect email or password");
+  }
+  if (!user.isActive) {
+    throw ApiError.forbidden("This account has been deactivated. Contact the school office.");
+  }
+
+  user.lastLoginAt = new Date();
+  const accessToken = await issueTokens(user, res);
+
+  res.json({
+    success: true,
+    message: "Logged in",
+    data: { user: user.toSafeJSON(), accessToken },
+  });
+});
+
+// POST /api/auth/refresh — reads httpOnly cookie, rotates the refresh token
+export const refresh = asyncHandler(async (req, res) => {
+  const token = req.cookies?.[REFRESH_COOKIE_NAME];
+  if (!token) throw ApiError.unauthorized("No refresh session found");
+
+  let payload;
+  try {
+    payload = verifyRefreshToken(token);
+  } catch {
+    res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
+    throw ApiError.unauthorized("Session expired, please log in again");
+  }
+
+  const user = await User.findById(payload.sub).select("+refreshTokens");
+  const tokenHash = hashToken(token);
+  if (!user || !user.refreshTokens.includes(tokenHash)) {
+    throw ApiError.unauthorized("Session no longer valid, please log in again");
+  }
+
+  // Rotate: invalidate the used refresh token, issue a fresh pair.
+  user.refreshTokens = user.refreshTokens.filter((t) => t !== tokenHash);
+  const accessToken = await issueTokens(user, res);
+
+  res.json({ success: true, data: { user: user.toSafeJSON(), accessToken } });
+});
+
+// POST /api/auth/logout
+export const logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.[REFRESH_COOKIE_NAME];
+  if (token) {
+    const tokenHash = hashToken(token);
+    try {
+      const payload = verifyRefreshToken(token);
+      await User.findByIdAndUpdate(payload.sub, {
+        $pull: { refreshTokens: tokenHash },
+      });
+    } catch {
+      /* token already invalid/expired — nothing to clean up */
+    }
+  }
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
+  res.json({ success: true, message: "Logged out" });
+});
+
+// GET /api/auth/me
+export const getMe = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: { user: req.user.toSafeJSON() } });
+});
+
+// POST /api/auth/change-password
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const user = await User.findById(req.user._id).select("+password +refreshTokens");
+
+  if (!(await user.comparePassword(currentPassword))) {
+    throw ApiError.badRequest("Current password is incorrect");
+  }
+
+  user.password = newPassword;
+  user.refreshTokens = []; // force re-login on all other devices
+  await user.save();
+
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
+  res.json({ success: true, message: "Password changed. Please log in again." });
+});

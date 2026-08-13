@@ -1,0 +1,14 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-ivory-50 text-charcoal font-sans antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid theme("colors.champagne.500");
+  outline-offset: 2px;
+}
