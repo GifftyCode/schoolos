@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 1 (Authentication) complete.
+Last updated: Feature 2 (School Settings + Admin-created Staff/Students) complete.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: initialized, 1 commit so far (`git log --oneline` to see history).
+Git: 3 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -68,32 +68,77 @@ git push -u origin main
   has no fake stat cards** (per project rule: never hardcode metrics)
 - Verified: `npm run build` succeeds with no errors.
 
+## What's built (Feature 2: School Settings + Admin-created Staff/Students) ✅
+
+**Backend** (`server/`)
+- `models/SchoolSettings.js` — singleton (via `.getSettings()` static, never
+  instantiate directly), academic years with nested terms, configurable
+  `gradingBands` array (grading logic is NOT hardcoded anywhere — every future
+  results/report-card feature must read bands from here)
+- `models/Counter.js` — atomic sequence generator (`getNextSequence("student")`
+  etc.) — concurrency-safe, unlike counting existing docs
+- `models/Staff.js`, `models/Student.js` — profiles referencing `User`;
+  Student has a `guardians[]` array of `{parent, relationship, isPrimary}`
+- `controllers/staffController.js` — create (User+Staff in one Mongo
+  transaction), list (paginated+searchable), get, update, deactivate (soft:
+  revokes login, doesn't delete records)
+- `controllers/studentController.js` — create is the most complex operation
+  so far: creates the student's own login, finds-or-creates each guardian's
+  login by email, creates the Student profile — all one transaction. Also:
+  list, get (with ownership check — a parent/student can only fetch their
+  own record, enforced server-side not just hidden in UI), `/me/children`
+  for the parent dashboard, update, withdraw.
+- `utils/userProvisioning.js` — `generateTempPassword()`, documented as a
+  stopgap (see "Known simplifications" below)
+- `utils/pagination.js` — shared `?page=&limit=&search=` handling, reused by
+  every list endpoint from here on
+- Routes mounted: `/api/settings`, `/api/staff`, `/api/students`
+
+**Frontend** (`client/`)
+- New reusable components: `DataTable` (loading/empty states built in),
+  `Modal`, `SelectField`, `StatusBadge`
+- `pages/dashboard/StaffPage.jsx` — searchable list + create modal; after
+  creation, shows the generated temp password once in a copy-to-clipboard
+  panel (this UI will be deleted once real email invites exist)
+- `pages/dashboard/StudentsPage.jsx` — same pattern, plus a guardian
+  sub-form; explains inline that an existing guardian email gets linked,
+  not duplicated
+- `pages/dashboard/SettingsPage.jsx` — school info form + academic year
+  create/activate (term creation exists on the backend, not yet in this UI)
+- Routes added with per-page `allowedRoles` (e.g. Settings is
+  admin/super-admin only, Staff also allows HR manager, Students also
+  allows admissions officer/teacher/principal/VP)
+- Verified: `npm run build` succeeds, zero errors.
+
+**⚠️ Still needs a live DB test** (same caveat as Feature 1): register an
+admin-role user directly in MongoDB (or temporarily allow `role` in the
+register payload) to get your first admin login, then test: Settings →
+add academic year → Staff → add staff → Students → enroll student
+(check the guardian dedup by reusing an email). Mongoose transactions
+**require a replica set** — MongoDB Atlas works out of the box, a bare
+local `mongod` standalone does not. Use Atlas, or run `mongod` with
+`--replSet rs0` and initiate it, if you want to test locally without Atlas.
+
 ## What's explicitly NOT built yet
 
-Everything else in the original spec. In particular, next up, in order:
-
-1. **School Settings model + seed script** (school name, currency, academic year/terms) —
-   small but almost every later module reads from this, so it goes first.
-2. **Admin-created users**: Staff/Teacher/Student creation flow (currently only
-   parent self-registration exists — admins need to create everyone else).
-3. **Public marketing website** (Phase 2 in the original plan) — can be built in
-   parallel any time since it doesn't depend on the dashboard.
-4. **Admissions workflow** (application → review → interview → offer → enrollment).
-5. Students/Classes/Subjects/Academic Year/Term core academic models.
-6. Attendance, Assignments, Assessments, Results, Report cards.
-7. Finance: fee structures, invoices, payments, receipts.
-8. Communications, Notifications, Events, Calendar.
-9. Library, Transport, Boarding, Inventory, HR/Leave.
-10. Reporting/Analytics, Audit logs, System Settings UI, security hardening pass.
-
-We're following this order roughly, but will resequence if you have a business
-reason to prioritize differently (e.g. you need Admissions live before anything else).
+1. **Public marketing website** — can be built in parallel any time, doesn't depend on the dashboard.
+2. **Admissions workflow** (application → review → interview → offer → enrollment) —
+   note: right now students are enrolled directly by an admin; Admissions will
+   add the pre-enrollment application/review/offer pipeline in front of that.
+3. Classes/Subjects (Academics core) — Student.class field already exists and
+   points at a not-yet-built `Class` model.
+4. Attendance, Assignments, Assessments, Results, Report cards.
+5. Finance: fee structures, invoices, payments, receipts.
+6. Communications, Notifications, Events, Calendar.
+7. Library, Transport, Boarding, Inventory, HR/Leave.
+8. Reporting/Analytics, Audit logs, security hardening pass.
+9. First real admin bootstrap (see "Known simplifications" — there's
+   currently no way to create the very first admin account through the UI).
 
 ## Demo/seed accounts
 
-None yet — no seed script exists. Will be added alongside the School Settings
-model (next feature), since seeding needs at least one academic year/term to
-attach sample students/classes to meaningfully.
+None yet — no seed script exists. Will be added once Classes/Academic terms
+exist, so sample data is meaningfully connected rather than orphaned records.
 
 ## Your first local run (do this before we add Feature 2)
 
@@ -123,7 +168,16 @@ auth is the foundation everything else sits on.
 
 - No email verification flow yet (field exists on User model, unused).
 - No forgot-password flow yet (fields exist on User model, unused).
-- Register endpoint hardcodes role to `parent`; admin-created-user flow (Feature 2/3)
-  will be the real way other roles get created.
+- **No way to create the first admin account through the UI yet** — register
+  is parent-only, and staff creation requires being logged in as an admin
+  already (chicken-and-egg). For now, create your first admin directly in
+  MongoDB: register normally as a parent, then in your DB client change that
+  user's `role` field from `"parent"` to `"admin"`, log out, log back in.
+  A proper CLI/seed-script bootstrap is a good candidate for the next feature
+  or a quick standalone addition — flag it if you want it prioritized.
+- Admin-created accounts get a temp password shown once in the UI (no email
+  service yet to send a real invite link) — swap this out once Communications/Email is built.
 - No automated tests yet — will introduce alongside the first module that has
   meaningful business logic to protect (likely Finance or Admissions).
+- Mongoose transactions (used in staff/student creation) require MongoDB to
+  be a replica set — works on Atlas by default, not on a bare standalone `mongod`.
