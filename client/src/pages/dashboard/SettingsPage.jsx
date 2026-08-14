@@ -28,6 +28,7 @@ export default function SettingsPage() {
       phone: data.settings.phone || "",
       email: data.settings.email || "",
       currency: data.settings.currency,
+      studentEmailDomain: data.settings.studentEmailDomain || "",
     });
     setLoading(false);
   };
@@ -90,6 +91,16 @@ export default function SettingsPage() {
           <TextField label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <TextField label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </div>
+        <TextField
+          label="Student email domain"
+          placeholder="students.ivoryhall.edu"
+          value={form.studentEmailDomain}
+          onChange={(e) => setForm({ ...form, studentEmailDomain: e.target.value })}
+        />
+        <p className="-mt-2 text-xs text-navy-400">
+          Used to auto-generate a login email for students enrolled without one
+          (e.g. john.doe.stu0012@{form.studentEmailDomain || "yourdomain.edu"}).
+        </p>
         <Button type="submit" loading={saving}>Save changes</Button>
       </form>
 

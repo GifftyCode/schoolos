@@ -13,6 +13,11 @@ export const updateSettingsSchema = z.object({
     .toUpperCase()
     .optional(),
   timezone: z.string().trim().optional(),
+  studentEmailDomain: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Enter a valid domain, e.g. students.ivoryhall.edu")
+    .optional(),
 });
 
 const gradingBandSchema = z.object({

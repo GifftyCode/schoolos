@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 2 (School Settings + Admin-created Staff/Students) complete.
+Last updated: Feature 2 + live-testing patch (field errors, auto-generated student email) complete.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 3 commits so far (`git log --oneline` to see history).
+Git: 5 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -118,6 +118,31 @@ add academic year → Staff → add staff → Students → enroll student
 **require a replica set** — MongoDB Atlas works out of the box, a bare
 local `mongod` standalone does not. Use Atlas, or run `mongod` with
 `--replSet rs0` and initiate it, if you want to test locally without Atlas.
+
+**✅ Live-tested successfully** (2026-08-13): register → manual promote-to-admin
+via Atlas → login as admin → Settings/Staff/Students all confirmed working
+against a real MongoDB Atlas cluster.
+
+## Patch on top of Feature 2 (from live-testing feedback)
+
+- **Field-level validation errors.** Was: one generic "Validation failed"
+  banner. Now: the specific field is highlighted with its specific message
+  (`client/src/utils/parseFieldErrors.js`). The student form maps nested
+  API paths (`guardians.0.email`) back to the flat form field
+  (`guardianEmail`) — see `GUARDIAN_FIELD_MAP` in `StudentsPage.jsx`.
+- **Guardian relationship clarified** — was always free text (not
+  parent-only), just wasn't obvious; relabeled "Relationship to student"
+  with example placeholders.
+- **Student email is now optional at enrollment.** If left blank, backend
+  generates one from name + studentId + a configurable domain
+  (`SchoolSettings.studentEmailDomain`, editable on the Settings page —
+  `server/utils/generateStudentEmail.js`). Rationale: many secondary
+  students don't have a personal email yet; admin can still type a real
+  one if they have it.
+- Clarified (no code change) that "email already exists as admin, cannot
+  also be a parent" is correct behavior — one email can't be two different
+  role-logins at once. To test guardian dedup properly, use a second
+  **parent**-role test account's email, not an admin's.
 
 ## What's explicitly NOT built yet
 

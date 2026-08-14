@@ -12,7 +12,11 @@ const guardianSchema = z.object({
 export const createStudentSchema = z.object({
   firstName: z.string().trim().min(1),
   lastName: z.string().trim().min(1),
-  email: z.string().trim().email(),
+  // Optional: many secondary-school students don't have a personal email at
+  // enrollment. If omitted, the backend generates a school login email
+  // (see utils/generateStudentEmail.js) using the configured domain in
+  // School Settings. Admin can still type a real one if the student has it.
+  email: z.string().trim().email("Enter a valid email, or leave blank to auto-generate one").optional().or(z.literal("")),
   dateOfBirth: z.coerce.date(),
   gender: z.enum(["male", "female"]),
   nationality: z.string().trim().optional(),

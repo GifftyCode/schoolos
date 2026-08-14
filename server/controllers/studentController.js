@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import Student from "../models/Student.js";
 import User from "../models/User.js";
+import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getNextSequence } from "../models/Counter.js";
 import { generateTempPassword } from "../utils/userProvisioning.js";
+import { generateStudentEmail } from "../utils/generateStudentEmail.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { ROLES } from "../utils/roles.js";
 
@@ -17,8 +19,10 @@ export const createStudent = asyncHandler(async (req, res) => {
     emergencyContactPhone, guardians,
   } = req.body;
 
-  const existingStudentEmail = await User.findOne({ email });
-  if (existingStudentEmail) throw ApiError.conflict("An account with this email already exists");
+  if (email) {
+    const existingStudentEmail = await User.findOne({ email });
+    if (existingStudentEmail) throw ApiError.conflict("An account with this email already exists");
+  }
 
   const session = await mongoose.startSession();
   let student;
@@ -26,12 +30,26 @@ export const createStudent = asyncHandler(async (req, res) => {
 
   try {
     await session.withTransaction(async () => {
+      // studentId is generated first because the auto-generated email (when
+      // the admin leaves email blank) is built from it — see
+      // utils/generateStudentEmail.js.
+      const seq = await getNextSequence("student");
+      const studentId = `STU-${String(seq).padStart(4, "0")}`;
+
+      let finalEmail = email;
+      if (!finalEmail) {
+        const settings = await SchoolSettings.getSettings();
+        finalEmail = generateStudentEmail({
+          firstName, lastName, studentId, domain: settings.studentEmailDomain,
+        });
+      }
+
       const studentTempPassword = generateTempPassword();
       const [studentUser] = await User.create(
-        [{ firstName, lastName, email, role: ROLES.STUDENT, password: studentTempPassword }],
+        [{ firstName, lastName, email: finalEmail, role: ROLES.STUDENT, password: studentTempPassword }],
         { session }
       );
-      credentials.push({ role: "student", email, tempPassword: studentTempPassword, isNew: true });
+      credentials.push({ role: "student", email: finalEmail, tempPassword: studentTempPassword, isNew: true });
 
       const guardianLinks = [];
       for (const g of guardians) {
@@ -63,9 +81,6 @@ export const createStudent = asyncHandler(async (req, res) => {
           isPrimary: g.isPrimary,
         });
       }
-
-      const seq = await getNextSequence("student");
-      const studentId = `STU-${String(seq).padStart(4, "0")}`;
 
       [student] = await Student.create(
         [{

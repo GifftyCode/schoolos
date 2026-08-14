@@ -9,6 +9,33 @@ import { SelectField } from "../../components/ui/SelectField";
 import { Alert } from "../../components/ui/Alert";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { parseFieldErrors } from "../../utils/parseFieldErrors";
+
+// Maps a zod path like "guardians.0.email" (nested, from the API) back to
+// this form's flat field name "guardianEmail" (the form isn't itself an
+// array of guardians — it only ever submits one — so index 0 always maps
+// to the single guardian* fields).
+const GUARDIAN_FIELD_MAP = {
+  firstName: "guardianFirstName",
+  lastName: "guardianLastName",
+  email: "guardianEmail",
+  phone: "guardianPhone",
+  relationship: "guardianRelationship",
+};
+
+function mapFieldErrors(raw) {
+  const mapped = {};
+  for (const [key, message] of Object.entries(raw)) {
+    const guardianMatch = key.match(/^guardians\.\d+\.(.+)$/);
+    if (guardianMatch) {
+      const mappedKey = GUARDIAN_FIELD_MAP[guardianMatch[1]];
+      if (mappedKey) mapped[mappedKey] = message;
+    } else {
+      mapped[key] = message;
+    }
+  }
+  return mapped;
+}
 
 const emptyForm = {
   firstName: "", lastName: "", email: "", dateOfBirth: "", gender: "male",
@@ -23,6 +50,7 @@ export default function StudentsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [newCredentials, setNewCredentials] = useState(null);
 
@@ -48,12 +76,13 @@ export default function StudentsPage() {
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
+    setFieldErrors({});
     setSaving(true);
     try {
       const payload = {
         firstName: form.firstName,
         lastName: form.lastName,
-        email: form.email,
+        email: form.email.trim() || undefined,
         dateOfBirth: form.dateOfBirth,
         gender: form.gender,
         nationality: form.nationality || undefined,
@@ -77,7 +106,16 @@ export default function StudentsPage() {
       });
       load();
     } catch (err) {
-      setFormError(getErrorMessage(err));
+      const rawFields = parseFieldErrors(err);
+      if (Object.keys(rawFields).length > 0) {
+        setFieldErrors(mapFieldErrors(rawFields));
+        setFormError("Please fix the highlighted field(s) below.");
+      } else {
+        // Non-validation errors (e.g. "this email already exists as an admin,
+        // cannot also be a parent") come back as a plain message, not a
+        // per-field detail — show it as-is, it's already specific.
+        setFormError(getErrorMessage(err));
+      }
     } finally {
       setSaving(false);
     }
@@ -127,40 +165,59 @@ export default function StudentsPage() {
           <fieldset className="space-y-4">
             <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Student details</legend>
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="First name" name="firstName" required value={form.firstName} onChange={onChange} />
-              <TextField label="Last name" name="lastName" required value={form.lastName} onChange={onChange} />
+              <TextField label="First name" name="firstName" required value={form.firstName} onChange={onChange} error={fieldErrors.firstName} />
+              <TextField label="Last name" name="lastName" required value={form.lastName} onChange={onChange} error={fieldErrors.lastName} />
             </div>
-            <TextField label="Student email" name="email" type="email" required value={form.email} onChange={onChange} />
+            <TextField
+              label="Student email (optional)"
+              name="email"
+              type="email"
+              placeholder="Leave blank to auto-generate a school email"
+              value={form.email}
+              onChange={onChange}
+              error={fieldErrors.email}
+            />
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Date of birth" name="dateOfBirth" type="date" required value={form.dateOfBirth} onChange={onChange} />
-              <SelectField label="Gender" name="gender" value={form.gender} onChange={onChange}>
+              <TextField label="Date of birth" name="dateOfBirth" type="date" required value={form.dateOfBirth} onChange={onChange} error={fieldErrors.dateOfBirth} />
+              <SelectField label="Gender" name="gender" value={form.gender} onChange={onChange} error={fieldErrors.gender}>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
               </SelectField>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Year group" name="yearGroup" placeholder="e.g. Year 9" value={form.yearGroup} onChange={onChange} />
-              <SelectField label="Boarding status" name="boardingStatus" value={form.boardingStatus} onChange={onChange}>
+              <TextField label="Year group" name="yearGroup" placeholder="e.g. Year 9" value={form.yearGroup} onChange={onChange} error={fieldErrors.yearGroup} />
+              <SelectField label="Boarding status" name="boardingStatus" value={form.boardingStatus} onChange={onChange} error={fieldErrors.boardingStatus}>
                 <option value="day">Day</option>
                 <option value="boarding">Boarding</option>
               </SelectField>
             </div>
-            <TextField label="Nationality" name="nationality" value={form.nationality} onChange={onChange} />
+            <TextField label="Nationality" name="nationality" value={form.nationality} onChange={onChange} error={fieldErrors.nationality} />
           </fieldset>
 
           <fieldset className="space-y-4 border-t border-navy-100 pt-4">
             <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Primary guardian</legend>
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="First name" name="guardianFirstName" required value={form.guardianFirstName} onChange={onChange} />
-              <TextField label="Last name" name="guardianLastName" required value={form.guardianLastName} onChange={onChange} />
+              <TextField label="First name" name="guardianFirstName" required value={form.guardianFirstName} onChange={onChange} error={fieldErrors.guardianFirstName} />
+              <TextField label="Last name" name="guardianLastName" required value={form.guardianLastName} onChange={onChange} error={fieldErrors.guardianLastName} />
             </div>
-            <TextField label="Guardian email" name="guardianEmail" type="email" required value={form.guardianEmail} onChange={onChange} />
+            <TextField label="Guardian email" name="guardianEmail" type="email" required value={form.guardianEmail} onChange={onChange} error={fieldErrors.guardianEmail} />
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Phone" name="guardianPhone" type="tel" value={form.guardianPhone} onChange={onChange} />
-              <TextField label="Relationship" name="guardianRelationship" value={form.guardianRelationship} onChange={onChange} />
+              <TextField label="Phone" name="guardianPhone" type="tel" value={form.guardianPhone} onChange={onChange} error={fieldErrors.guardianPhone} />
+              <TextField
+                label="Relationship to student"
+                name="guardianRelationship"
+                placeholder="Mother, Father, Aunt, Legal guardian..."
+                value={form.guardianRelationship}
+                onChange={onChange}
+                error={fieldErrors.guardianRelationship}
+              />
             </div>
             <p className="text-xs text-navy-400">
-              If this email already belongs to a parent account, they'll be linked automatically instead of a duplicate being created.
+              "Guardian" doesn't have to mean parent — enter whatever relationship
+              is accurate. If this email already belongs to an existing <strong>parent</strong>{" "}
+              account, they'll be linked automatically instead of a duplicate being
+              created. (If the email belongs to a staff/admin account instead, that
+              can't double as a parent login — use a different email for the guardian.)
             </p>
           </fieldset>
 
@@ -190,9 +247,10 @@ function CredentialsModal({ data, onClose }) {
   return (
     <Modal open onClose={onClose} title="Enrollment complete">
       <p className="text-sm text-navy-600">
-        {data.studentName} is enrolled. Share these sign-in details directly — there's no
-        automatic email invite yet, so this is shown only once. Guardians already on the
-        system were linked without a new password.
+        {data.studentName} is enrolled. If you left the student email blank, one was
+        generated automatically — share these sign-in details directly, there's no
+        automatic email invite yet, so this is shown only once. Guardians already on
+        the system were linked without a new password.
       </p>
       <div className="mt-4 space-y-3 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
         {data.credentials.map((c) => (

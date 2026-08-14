@@ -38,6 +38,11 @@ const schoolSettingsSchema = new mongoose.Schema(
     currency: { type: String, default: "NGN" }, // ISO 4217 code, never hardcode symbols elsewhere
     timezone: { type: String, default: "Africa/Lagos" },
 
+    // Used to auto-generate a student's login email when the admin doesn't
+    // type one in at enrollment (many secondary-school students don't have
+    // a personal email yet — see PROJECT_STATE.md "Feature 2 patch").
+    studentEmailDomain: { type: String, default: "students.school.local", trim: true },
+
     academicYears: [academicYearSchema],
 
     // Grading system is configurable (spec §19/§49: "do not hardcode grading

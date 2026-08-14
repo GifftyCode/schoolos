@@ -10,6 +10,7 @@ import { Alert } from "../../components/ui/Alert";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { STAFF_ROLES, ROLE_LABELS } from "../../utils/roles";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { parseFieldErrors } from "../../utils/parseFieldErrors";
 
 const emptyForm = {
   firstName: "", lastName: "", email: "", phone: "",
@@ -23,6 +24,7 @@ export default function StaffPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [newCredentials, setNewCredentials] = useState(null); // shown once after create
 
@@ -48,6 +50,7 @@ export default function StaffPage() {
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
+    setFieldErrors({});
     setSaving(true);
     try {
       const { data } = await staffApi.create(form);
@@ -56,7 +59,13 @@ export default function StaffPage() {
       setNewCredentials({ name: `${data.staff.user.firstName} ${data.staff.user.lastName}`, email: data.staff.user.email, tempPassword: data.tempPassword });
       load();
     } catch (err) {
-      setFormError(getErrorMessage(err));
+      const fields = parseFieldErrors(err);
+      if (Object.keys(fields).length > 0) {
+        setFieldErrors(fields);
+        setFormError("Please fix the highlighted field(s) below.");
+      } else {
+        setFormError(getErrorMessage(err));
+      }
     } finally {
       setSaving(false);
     }
@@ -103,19 +112,19 @@ export default function StaffPage() {
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <Alert type="error">{formError}</Alert>
           <div className="grid grid-cols-2 gap-3">
-            <TextField label="First name" name="firstName" required value={form.firstName} onChange={onChange} />
-            <TextField label="Last name" name="lastName" required value={form.lastName} onChange={onChange} />
+            <TextField label="First name" name="firstName" required value={form.firstName} onChange={onChange} error={fieldErrors.firstName} />
+            <TextField label="Last name" name="lastName" required value={form.lastName} onChange={onChange} error={fieldErrors.lastName} />
           </div>
-          <TextField label="Email address" name="email" type="email" required value={form.email} onChange={onChange} />
-          <TextField label="Phone" name="phone" type="tel" value={form.phone} onChange={onChange} />
-          <SelectField label="Role" name="role" value={form.role} onChange={onChange}>
+          <TextField label="Email address" name="email" type="email" required value={form.email} onChange={onChange} error={fieldErrors.email} />
+          <TextField label="Phone" name="phone" type="tel" value={form.phone} onChange={onChange} error={fieldErrors.phone} />
+          <SelectField label="Role" name="role" value={form.role} onChange={onChange} error={fieldErrors.role}>
             {STAFF_ROLES.map((r) => (
               <option key={r} value={r}>{ROLE_LABELS[r]}</option>
             ))}
           </SelectField>
           <div className="grid grid-cols-2 gap-3">
-            <TextField label="Department" name="department" value={form.department} onChange={onChange} />
-            <TextField label="Job title" name="jobTitle" value={form.jobTitle} onChange={onChange} />
+            <TextField label="Department" name="department" value={form.department} onChange={onChange} error={fieldErrors.department} />
+            <TextField label="Job title" name="jobTitle" value={form.jobTitle} onChange={onChange} error={fieldErrors.jobTitle} />
           </div>
           <SelectField label="Employment type" name="employmentType" value={form.employmentType} onChange={onChange}>
             <option value="full_time">Full time</option>
