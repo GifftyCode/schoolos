@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 2 + live-testing patch (field errors, auto-generated student email) complete.
+Last updated: Feature 3 (Classes/Subjects core academics) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 5 commits so far (`git log --oneline` to see history).
+Git: 7 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -144,26 +144,70 @@ against a real MongoDB Atlas cluster.
   role-logins at once. To test guardian dedup properly, use a second
   **parent**-role test account's email, not an admin's.
 
+## What's built (Feature 3: Classes/Subjects — core academics) ✅
+
+**Backend** (`server/`)
+- `models/Subject.js` — simple: name, code (unique), department
+- `models/Class.js` — the central academic grouping. Belongs to an academic
+  year via `academicYearId` (references the `_id` of a subdocument inside
+  `SchoolSettings.academicYears` — can't `.populate()` a subdocument across
+  collections, so `academicYearLabel` is stored as a denormalized snapshot
+  at creation time). `subjects[]` pairs each Subject with the teacher
+  teaching it *for that class* (same subject can have different teachers
+  in different classes).
+- `controllers/classController.js` — full class lifecycle: create/list/get/
+  update, `PATCH /:id/teacher` (assign class/form teacher), `POST /:id/subjects`
+  + `DELETE /:id/subjects/:subjectId` (subject-teacher pairing), roster via
+  `GET/POST/DELETE /:id/students` (add enforces capacity if set, and keeps
+  `Student.class` + `Student.yearGroup` in sync automatically)
+- `?mine=true` on `GET /api/classes` — resolves the logged-in teacher's
+  Staff record server-side and filters to classes where they're the class
+  teacher OR a subject teacher; powers the teacher "My Classes" page
+  without the frontend needing to know the teacher's own Staff `_id`
+
+**Frontend** (`client/`)
+- `components/ui/Tabs.jsx` — reusable
+- `pages/dashboard/AcademicsPage.jsx` (admin/principal/VP) — tabbed
+  Classes + Subjects
+- `components/dashboard/ClassDetailModal.jsx` — the workhorse: assign
+  class teacher, add/remove subject-teacher pairs, search-and-add students
+  to the roster (search results are filtered client-side to students with
+  no `class` set, so you can't accidentally double-assign someone),
+  remove students
+- `pages/dashboard/MyClassesPage.jsx` (teacher/form tutor) — same
+  `ClassesPanel` component reused in read-mostly mode (`canManage={false}`,
+  `mineOnly`)
+- Build verified clean; **not yet live-tested against real data** — do
+  this before Feature 4.
+
 ## What's explicitly NOT built yet
 
-1. **Public marketing website** — can be built in parallel any time, doesn't depend on the dashboard.
-2. **Admissions workflow** (application → review → interview → offer → enrollment) —
-   note: right now students are enrolled directly by an admin; Admissions will
-   add the pre-enrollment application/review/offer pipeline in front of that.
-3. Classes/Subjects (Academics core) — Student.class field already exists and
-   points at a not-yet-built `Class` model.
-4. Attendance, Assignments, Assessments, Results, Report cards.
-5. Finance: fee structures, invoices, payments, receipts.
-6. Communications, Notifications, Events, Calendar.
-7. Library, Transport, Boarding, Inventory, HR/Leave.
-8. Reporting/Analytics, Audit logs, security hardening pass.
-9. First real admin bootstrap (see "Known simplifications" — there's
-   currently no way to create the very first admin account through the UI).
+1. **Public marketing website** — can be built in parallel any time.
+2. **Admissions workflow** (application → review → interview → offer → enrollment).
+3. Attendance, Assignments, Assessments, Results, Report cards — these are
+   the natural next step now that Classes/Subjects exist to attach to.
+4. Finance: fee structures, invoices, payments, receipts.
+5. Communications, Notifications, Events, Calendar.
+6. Library, Transport, Boarding, Inventory, HR/Leave.
+7. Reporting/Analytics, Audit logs, security hardening pass.
+8. A proper first-admin bootstrap script (currently: register as parent,
+   manually flip `role` to `admin` in MongoDB — works fine, just manual).
+
+## Your next local test (do this before Feature 4)
+
+After pulling the latest zip and restarting both servers:
+1. **Settings** → confirm you already have an academic year (from earlier testing) — if not, add one.
+2. **Academics → Subjects tab** → add 2-3 subjects (e.g. Mathematics/MTH, English/ENG).
+3. **Academics → Classes tab** → add a class (pick the academic year, e.g. "Year 9 Gold" / "Year 9").
+4. Click into the class → assign yourself or a test teacher as **class teacher** → add a subject with a teacher → search-and-add a student you enrolled earlier to the roster.
+5. Log in as that teacher (or promote a test staff account) → confirm **My Classes** shows only that class, with the roster/subjects visible.
+6. Confirm the student's record (Students page) now shows the assigned year group matching the class.
+
+Tell me what breaks, if anything, before we move to Feature 4.
 
 ## Demo/seed accounts
 
-None yet — no seed script exists. Will be added once Classes/Academic terms
-exist, so sample data is meaningfully connected rather than orphaned records.
+None yet — no seed script exists.
 
 ## Your first local run (do this before we add Feature 2)
 

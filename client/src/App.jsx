@@ -9,6 +9,8 @@ import DashboardHome from "./pages/dashboard/DashboardHome";
 import StaffPage from "./pages/dashboard/StaffPage";
 import StudentsPage from "./pages/dashboard/StudentsPage";
 import SettingsPage from "./pages/dashboard/SettingsPage";
+import AcademicsPage from "./pages/dashboard/AcademicsPage";
+import MyClassesPage from "./pages/dashboard/MyClassesPage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -50,6 +52,22 @@ export default function App() {
                 element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN]} />}
               >
                 <Route path="/dashboard/settings" element={<SettingsPage />} />
+              </Route>
+
+              <Route
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL]}
+                  />
+                }
+              >
+                <Route path="/dashboard/academics" element={<AcademicsPage />} />
+              </Route>
+
+              <Route
+                element={<ProtectedRoute allowedRoles={[ROLES.TEACHER, ROLES.FORM_TUTOR]} />}
+              >
+                <Route path="/dashboard/classes" element={<MyClassesPage />} />
               </Route>
 
               {/* Remaining feature routes mount here module by module:

@@ -8,6 +8,8 @@ import authRoutes from "./routes/authRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
+import subjectRoutes from "./routes/subjectRoutes.js";
+import classRoutes from "./routes/classRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -34,6 +36,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/students", studentRoutes);
+app.use("/api/subjects", subjectRoutes);
+app.use("/api/classes", classRoutes);
 // app.use("/api/admissions", admissionsRoutes);  // next feature
 // app.use("/api/finance", financeRoutes);
 // ... etc, see PROJECT_STATE.md for the full module list
