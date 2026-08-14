@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 3 (Classes/Subjects core academics) complete, not yet live-tested.
+Last updated: Feature 3 + access-control patch (teacher scoping on Students) complete.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 7 commits so far (`git log --oneline` to see history).
+Git: 9 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -177,8 +177,30 @@ against a real MongoDB Atlas cluster.
 - `pages/dashboard/MyClassesPage.jsx` (teacher/form tutor) — same
   `ClassesPanel` component reused in read-mostly mode (`canManage={false}`,
   `mineOnly`)
-- Build verified clean; **not yet live-tested against real data** — do
-  this before Feature 4.
+- Build verified clean.
+- **✅ Live-tested successfully** (per your confirmation): Subjects, Classes,
+  teacher/subject assignment, and roster management all working against
+  real data.
+
+## Patch on top of Feature 3 (from live-testing feedback)
+
+Caught during your testing: teachers could see the **entire school's**
+student list via `GET /api/students`, not just their own classes' students —
+a real least-privilege gap, not just a display preference.
+
+- `listStudents`: when `req.user.role === 'teacher'`, resolves their Staff
+  record, finds classes where they're class teacher or a subject teacher,
+  filters students to `class: { $in: classIds }`. No Staff record/no
+  classes → empty list, not an error.
+- `getStudent` (single record): same ownership check — a teacher can't view
+  a specific student outside their classes by ID either.
+- Renamed teacher's nav/page to "My Students" with copy reflecting the scope.
+- "Enroll student" button now hidden for roles that aren't authorized to
+  create (was visible to teachers before, would 403 on click).
+
+**⚠️ Not yet live-tested** — quick check before Feature 4: log in as your
+test teacher, confirm "My Students" only shows students in their classes
+(not the whole school).
 
 ## What's explicitly NOT built yet
 
@@ -192,18 +214,6 @@ against a real MongoDB Atlas cluster.
 7. Reporting/Analytics, Audit logs, security hardening pass.
 8. A proper first-admin bootstrap script (currently: register as parent,
    manually flip `role` to `admin` in MongoDB — works fine, just manual).
-
-## Your next local test (do this before Feature 4)
-
-After pulling the latest zip and restarting both servers:
-1. **Settings** → confirm you already have an academic year (from earlier testing) — if not, add one.
-2. **Academics → Subjects tab** → add 2-3 subjects (e.g. Mathematics/MTH, English/ENG).
-3. **Academics → Classes tab** → add a class (pick the academic year, e.g. "Year 9 Gold" / "Year 9").
-4. Click into the class → assign yourself or a test teacher as **class teacher** → add a subject with a teacher → search-and-add a student you enrolled earlier to the roster.
-5. Log in as that teacher (or promote a test staff account) → confirm **My Classes** shows only that class, with the roster/subjects visible.
-6. Confirm the student's record (Students page) now shows the assigned year group matching the class.
-
-Tell me what breaks, if anything, before we move to Feature 4.
 
 ## Demo/seed accounts
 

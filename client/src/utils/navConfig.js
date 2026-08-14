@@ -32,7 +32,7 @@ export const NAV_BY_ROLE = {
     item("Timetable", "/dashboard/timetable", CalendarClock),
     item("Attendance", "/dashboard/attendance", ClipboardCheck),
     item("Assignments", "/dashboard/assignments", FileText),
-    item("Students", "/dashboard/students", Users),
+    item("My Students", "/dashboard/students", Users),
     item("Messages", "/dashboard/messages", MessageSquare),
   ],
   [ROLES.PARENT]: [

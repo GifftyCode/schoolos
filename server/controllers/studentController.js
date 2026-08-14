@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import Student from "../models/Student.js";
 import User from "../models/User.js";
 import SchoolSettings from "../models/SchoolSettings.js";
+import Staff from "../models/Staff.js";
+import Class from "../models/Class.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getNextSequence } from "../models/Counter.js";
@@ -116,6 +118,21 @@ export const listStudents = asyncHandler(async (req, res) => {
   if (yearGroup) filter.yearGroup = yearGroup;
   if (status) filter.status = status;
 
+  // Least-privilege: a teacher only ever sees students in classes they
+  // actually teach (as class teacher or a subject teacher), never the
+  // whole school roster. Admin/principal/VP/admissions officer are the
+  // roles that legitimately need the unscoped list.
+  if (req.user.role === ROLES.TEACHER) {
+    const staff = await Staff.findOne({ user: req.user._id });
+    if (!staff) {
+      return res.json({ success: true, data: paginatedResponse({ items: [], total: 0, page, limit }) });
+    }
+    const classIds = await Class.find({
+      $or: [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }],
+    }).distinct("_id");
+    filter.class = { $in: classIds };
+  }
+
   if (search) {
     const userIds = await User.find({
       role: ROLES.STUDENT,
@@ -154,6 +171,17 @@ export const getStudent = asyncHandler(async (req, res) => {
   }
   if (req.user.role === ROLES.STUDENT && !student.user._id.equals(req.user._id)) {
     throw ApiError.forbidden("You do not have access to this student's record");
+  }
+  if (req.user.role === ROLES.TEACHER) {
+    const staff = await Staff.findOne({ user: req.user._id });
+    const isMyStudent =
+      staff &&
+      student.class &&
+      (await Class.exists({
+        _id: student.class,
+        $or: [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }],
+      }));
+    if (!isMyStudent) throw ApiError.forbidden("This student is not in one of your classes");
   }
 
   res.json({ success: true, data: { student } });

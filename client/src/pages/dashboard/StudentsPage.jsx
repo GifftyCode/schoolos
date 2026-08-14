@@ -10,6 +10,8 @@ import { Alert } from "../../components/ui/Alert";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
+import { useAuth } from "../../context/AuthContext";
+import { ROLES } from "../../utils/roles";
 
 // Maps a zod path like "guardians.0.email" (nested, from the API) back to
 // this form's flat field name "guardianEmail" (the form isn't itself an
@@ -44,6 +46,10 @@ const emptyForm = {
 };
 
 export default function StudentsPage() {
+  const { user } = useAuth();
+  const canEnroll = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ADMISSIONS_OFFICER].includes(user?.role);
+  const isTeacher = user?.role === ROLES.TEACHER;
+
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -125,12 +131,18 @@ export default function StudentsPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl text-navy-900">Students</h1>
-          <p className="mt-1 text-sm text-navy-500">Enrolled students and their guardians.</p>
+          <h1 className="font-display text-2xl text-navy-900">{isTeacher ? "My Students" : "Students"}</h1>
+          <p className="mt-1 text-sm text-navy-500">
+            {isTeacher
+              ? "Students in the classes you teach."
+              : "Enrolled students and their guardians."}
+          </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" /> Enroll student
-        </Button>
+        {canEnroll && (
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" /> Enroll student
+          </Button>
+        )}
       </div>
 
       <div className="mt-6 max-w-xs">
