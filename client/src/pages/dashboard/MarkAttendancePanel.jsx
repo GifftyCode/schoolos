@@ -31,7 +31,10 @@ export default function MarkAttendancePanel() {
   const [message, setMessage] = useState({ type: "", text: "" });
 
   useEffect(() => {
-    classApi.list(isLeadership ? {} : { mine: "true" }).then(({ data }) => {
+    // Deliberately "classTeacher", not "true" — the attendance register
+    // belongs to the class teacher only, not every subject teacher who
+    // has a period in the class. See server/utils/studentAccess.js.
+    classApi.list(isLeadership ? {} : { mine: "classTeacher" }).then(({ data }) => {
       setClasses(data.items);
       if (data.items.length === 1) setClassId(data.items[0]._id);
     });
@@ -113,7 +116,9 @@ export default function MarkAttendancePanel() {
 
       {!classId ? (
         <p className="mt-8 text-sm text-navy-500">
-          {classes.length === 0 ? "You have no classes to mark attendance for yet." : "Select a class to begin."}
+          {classes.length === 0
+            ? "You're not the class (form) teacher for any class, so there's no daily register for you to mark here. If you teach a subject in a class, its class teacher marks that register."
+            : "Select a class to begin."}
         </p>
       ) : loading ? (
         <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />

@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 4 (Attendance) complete, not yet live-tested.
+Last updated: Feature 4 + attendance access-scope patch (class-teacher-only) complete.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 11 commits so far (`git log --oneline` to see history).
+Git: 13 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -241,21 +241,31 @@ test teacher, confirm "My Students" only shows students in their classes
 - `AttendancePage` — single route (`/dashboard/attendance`) that renders
   the right view per role; nav already pointed here from Feature 1
 - `StatusBadge` extended with attendance colors (reused component, not a new one)
-- Build verified clean. **Not yet live-tested** — do this before Feature 5.
+- Build verified clean. **✅ Live-tested successfully** (per your confirmation) — marking, persistence on reload, parent view, student view, and cross-teacher isolation all confirmed against real data.
 
-## Your next local test (do this before Feature 5)
+## Patch on top of Feature 4 (from live-testing feedback)
 
-1. **As admin/teacher**: go to Attendance, pick a class you set up in
-   Feature 3, mark today's date — try the 4 status pills and "mark all
-   present," add a remark on one student, save.
-2. Reload the page (same class/date) — confirm the marks you saved are
-   still there (proves the upsert/merge is working, not just optimistic UI).
-3. **As a parent** whose child is in that class: go to Attendance, confirm
-   you see today's mark in the summary/history.
-4. **As the student themselves**: same check via their own login.
-5. **As a different teacher** not assigned to that class: confirm they
-   can't mark/view it (should get an empty class picker or a forbidden
-   error if they try the API directly).
+Caught during your testing: a teacher who is the **class teacher for Class A**
+but only teaches **one subject in Class B** (someone else's class) could see
+and mark Class B's full daily register too. Since attendance is a
+whole-class daily register (one mark per student per day, not per subject
+period), that access should belong to Class B's class teacher alone.
+
+- `utils/studentAccess.js` — added `isClassTeacherOf()` (strict class-teacher
+  match), kept separate from `isTeacherOfClass()` (class teacher OR subject
+  teacher, still used for My Classes and per-student history lookups —
+  those are legitimately broader use cases)
+- Attendance marking/viewing/class-summary endpoints now gate on
+  `isClassTeacherOf`, not the broader check
+- `GET /api/classes?mine=classTeacher` — narrower variant of `mine=true`,
+  used specifically by the Attendance class picker
+- A teacher who only teaches subjects (no class-teacher assignment) now
+  sees a clear explanation in the Attendance picker instead of a bare
+  "no classes" message
+
+**⚠️ Not yet live-tested** — quick check before Feature 5: as a teacher who
+teaches a subject in a class they're *not* the class teacher for, confirm
+that class no longer appears in their Attendance picker.
 
 ## What's explicitly NOT built yet
 

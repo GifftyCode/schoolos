@@ -4,7 +4,7 @@ import Student from "../models/Student.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { normalizeDate } from "../utils/normalizeDate.js";
-import { isTeacherOfClass, assertCanViewStudent } from "../utils/studentAccess.js";
+import { isClassTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
@@ -12,8 +12,12 @@ const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES
 async function assertCanMarkClass(user, classId) {
   if (LEADERSHIP_ROLES.includes(user.role)) return;
   if (user.role === ROLES.TEACHER || user.role === ROLES.FORM_TUTOR) {
-    const allowed = await isTeacherOfClass(user, classId);
-    if (!allowed) throw ApiError.forbidden("You do not teach this class");
+    // Class-teacher-only, deliberately: this is a whole-class DAILY register,
+    // not a per-subject-period one. A teacher who only takes one subject
+    // period in this class has no business marking or viewing its register —
+    // that belongs to the class/form teacher. See utils/studentAccess.js.
+    const allowed = await isClassTeacherOf(user, classId);
+    if (!allowed) throw ApiError.forbidden("You are not the class teacher for this class");
     return;
   }
   throw ApiError.forbidden();

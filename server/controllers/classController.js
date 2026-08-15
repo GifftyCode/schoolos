@@ -43,12 +43,21 @@ export const listClasses = asyncHandler(async (req, res) => {
 
   // "mine=true": a teacher viewing only classes they're actually involved
   // with (as class teacher OR as a subject teacher within the class).
-  if (mine === "true") {
+  // "mine=true": classes I'm connected to in any capacity (class teacher OR
+  // a subject teacher) — used for general "my classes" viewing.
+  // "mine=classTeacher": only classes where I'm specifically the class
+  // (form) teacher — used by the Attendance picker, since the daily
+  // register belongs to the class teacher, not every subject teacher.
+  if (mine === "true" || mine === "classTeacher") {
     const staff = await Staff.findOne({ user: req.user._id });
     if (!staff) {
       return res.json({ success: true, data: paginatedResponse({ items: [], total: 0, page, limit }) });
     }
-    filter.$or = [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }];
+    if (mine === "classTeacher") {
+      filter.classTeacher = staff._id;
+    } else {
+      filter.$or = [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }];
+    }
   }
 
   const [items, total] = await Promise.all([

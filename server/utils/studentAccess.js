@@ -7,8 +7,10 @@ const LEADERSHIP_ROLES = [
   ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.ADMISSIONS_OFFICER,
 ];
 
-// True if `user` (expected to be a teacher/form tutor) currently teaches
-// the given class — as class teacher or a subject teacher.
+// True if `user` currently teaches the given class — as class teacher or
+// a subject teacher. Used for general "which classes am I connected to"
+// checks (My Classes, viewing a student's own attendance history for
+// pastoral/subject reasons, future assignments/grading).
 export async function isTeacherOfClass(user, classId) {
   const staff = await Staff.findOne({ user: user._id });
   if (!staff) return false;
@@ -18,6 +20,18 @@ export async function isTeacherOfClass(user, classId) {
       $or: [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }],
     })
   );
+}
+
+// Narrower: true only if `user` is the CLASS (form) teacher — not merely a
+// subject teacher within it. A daily attendance register belongs to one
+// class teacher, not every subject teacher who has a period in that class;
+// this is what gates marking/viewing the whole-class register (Attendance
+// module). Don't use isTeacherOfClass for that — it's intentionally broader
+// and would let any subject teacher see/mark a register that isn't theirs.
+export async function isClassTeacherOf(user, classId) {
+  const staff = await Staff.findOne({ user: user._id });
+  if (!staff) return false;
+  return Boolean(await Class.exists({ _id: classId, classTeacher: staff._id }));
 }
 
 // True if `user` currently teaches the given student (via the student's class).
