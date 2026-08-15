@@ -10,6 +10,7 @@ import { getNextSequence } from "../models/Counter.js";
 import { generateTempPassword } from "../utils/userProvisioning.js";
 import { generateStudentEmail } from "../utils/generateStudentEmail.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
+import { assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
 
 // POST /api/students — creates the student's own login, links/creates each
@@ -164,25 +165,9 @@ export const getStudent = asyncHandler(async (req, res) => {
     .populate("guardians.parent", "-password -refreshTokens");
   if (!student) throw ApiError.notFound("Student not found");
 
-  // Access control: a parent may only view their own child's profile.
-  if (req.user.role === ROLES.PARENT) {
-    const isGuardian = student.guardians.some((g) => g.parent._id.equals(req.user._id));
-    if (!isGuardian) throw ApiError.forbidden("You do not have access to this student's record");
-  }
-  if (req.user.role === ROLES.STUDENT && !student.user._id.equals(req.user._id)) {
-    throw ApiError.forbidden("You do not have access to this student's record");
-  }
-  if (req.user.role === ROLES.TEACHER) {
-    const staff = await Staff.findOne({ user: req.user._id });
-    const isMyStudent =
-      staff &&
-      student.class &&
-      (await Class.exists({
-        _id: student.class,
-        $or: [{ classTeacher: staff._id }, { "subjects.teacher": staff._id }],
-      }));
-    if (!isMyStudent) throw ApiError.forbidden("This student is not in one of your classes");
-  }
+  // Shared with Attendance and every future per-student module — see
+  // utils/studentAccess.js for the single source of truth on this rule.
+  await assertCanViewStudent(req.user, student);
 
   res.json({ success: true, data: { student } });
 });

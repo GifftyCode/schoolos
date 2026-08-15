@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react";
+import { attendanceApi } from "../../api/attendanceApi";
+import { StatusBadge } from "../../components/ui/StatusBadge";
+
+export function SummaryCards({ summary }) {
+  const cards = [
+    { label: "Attendance rate", value: summary.rate !== null ? `${summary.rate}%` : "—" },
+    { label: "Present", value: summary.present },
+    { label: "Late", value: summary.late },
+    { label: "Absent", value: summary.absent },
+    { label: "Excused", value: summary.excused },
+  ];
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      {cards.map((c) => (
+        <div key={c.label} className="rounded-lg border border-navy-100 bg-white p-4">
+          <p className="text-xs uppercase tracking-wide text-navy-500">{c.label}</p>
+          <p className="mt-1 font-display text-2xl text-navy-900">{c.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function RecordsTable({ records }) {
+  if (records.length === 0) {
+    return <p className="mt-6 text-sm text-navy-500">No attendance recorded in this period.</p>;
+  }
+  return (
+    <div className="mt-6 overflow-hidden rounded-lg border border-navy-100 bg-white">
+      <table className="min-w-full divide-y divide-navy-100 text-sm">
+        <thead className="bg-navy-50/60">
+          <tr>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Date</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Status</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Remarks</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-navy-100">
+          {records.map((r) => (
+            <tr key={r._id}>
+              <td className="px-4 py-3">{new Date(r.date).toLocaleDateString()}</td>
+              <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+              <td className="px-4 py-3 text-navy-500">{r.remarks || "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function MyAttendanceView() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    attendanceApi.getMyHistory({}).then(({ data }) => setData(data)).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />;
+  }
+  if (!data) return <p className="text-sm text-navy-500">No attendance record found.</p>;
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl text-navy-900">My Attendance</h1>
+      <p className="mt-1 text-sm text-navy-500">Last 30 days.</p>
+      <SummaryCards summary={data.summary} />
+      <RecordsTable records={data.records} />
+    </div>
+  );
+}

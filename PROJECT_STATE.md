@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 3 + access-control patch (teacher scoping on Students) complete.
+Last updated: Feature 4 (Attendance) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 9 commits so far (`git log --oneline` to see history).
+Git: 11 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -202,18 +202,74 @@ a real least-privilege gap, not just a display preference.
 test teacher, confirm "My Students" only shows students in their classes
 (not the whole school).
 
+## What's built (Feature 4: Attendance) ✅
+
+**Backend** (`server/`)
+- `utils/studentAccess.js` — **new shared module**, extracted from the
+  teacher-scoping patch on Feature 3. `assertCanViewStudent(user, student)`
+  is now the one place that decides who can see a given student's data:
+  leadership roles (super_admin/admin/principal/VP/admissions officer) see
+  anyone; teacher/form_tutor only their own classes; parent only their
+  children; student only themselves. `studentController.getStudent` was
+  refactored to use this instead of its own copy — **any future per-student
+  module (Assignments, Results, Finance) should call this too, not
+  reimplement the check.**
+- `models/Attendance.js` — one record per student per day (unique index on
+  `student+date`); `markedBy` references `User` not `Staff` (an admin
+  without a Staff profile can still mark attendance)
+- `controllers/attendanceController.js`:
+  - `markAttendance` — bulk upsert for a whole class+date via `bulkWrite`,
+    validates every submitted student is actually in that class
+  - `getAttendanceSheet` — roster merged with existing marks, for the
+    marking UI
+  - `getStudentAttendance` / `getMyAttendance` — history + computed summary
+    (`rate = (present+late)/total × 100`, **documented assumption** — late
+    counts toward the rate, only absent/excused don't; revisit if the
+    school wants it differently)
+  - `getClassAttendanceSummary` — per-student totals for a class, ready for
+    a future class-level attendance report
+  - Every marking/viewing endpoint re-checks "do you actually teach this
+    class" server-side, not just via the outer role gate
+
+**Frontend** (`client/`)
+- `MarkAttendancePanel` — class + date pickers, roster with 4-state status
+  pills (Present/Late/Absent/Excused) per student, optional remarks,
+  "mark all present" shortcut, blocks save until everyone's marked
+- `MyAttendanceView` (student) / `ChildrenAttendanceView` (parent, tabbed
+  across children if more than one) — share `SummaryCards`/`RecordsTable`
+  to avoid duplicating the layout
+- `AttendancePage` — single route (`/dashboard/attendance`) that renders
+  the right view per role; nav already pointed here from Feature 1
+- `StatusBadge` extended with attendance colors (reused component, not a new one)
+- Build verified clean. **Not yet live-tested** — do this before Feature 5.
+
+## Your next local test (do this before Feature 5)
+
+1. **As admin/teacher**: go to Attendance, pick a class you set up in
+   Feature 3, mark today's date — try the 4 status pills and "mark all
+   present," add a remark on one student, save.
+2. Reload the page (same class/date) — confirm the marks you saved are
+   still there (proves the upsert/merge is working, not just optimistic UI).
+3. **As a parent** whose child is in that class: go to Attendance, confirm
+   you see today's mark in the summary/history.
+4. **As the student themselves**: same check via their own login.
+5. **As a different teacher** not assigned to that class: confirm they
+   can't mark/view it (should get an empty class picker or a forbidden
+   error if they try the API directly).
+
 ## What's explicitly NOT built yet
 
 1. **Public marketing website** — can be built in parallel any time.
 2. **Admissions workflow** (application → review → interview → offer → enrollment).
-3. Attendance, Assignments, Assessments, Results, Report cards — these are
-   the natural next step now that Classes/Subjects exist to attach to.
+3. Assignments/Homework, Assessments, Results, Report cards.
 4. Finance: fee structures, invoices, payments, receipts.
 5. Communications, Notifications, Events, Calendar.
 6. Library, Transport, Boarding, Inventory, HR/Leave.
-7. Reporting/Analytics, Audit logs, security hardening pass.
-8. A proper first-admin bootstrap script (currently: register as parent,
-   manually flip `role` to `admin` in MongoDB — works fine, just manual).
+7. Reporting/Analytics (a school-wide attendance trends dashboard would sit
+   here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
+8. A proper first-admin bootstrap script (currently manual — see below).
+9. Automatic parent notification on absence (spec calls for this; needs
+   the Notifications module first).
 
 ## Demo/seed accounts
 

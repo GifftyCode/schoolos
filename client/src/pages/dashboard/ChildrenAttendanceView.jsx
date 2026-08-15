@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { studentApi } from "../../api/studentApi";
+import { attendanceApi } from "../../api/attendanceApi";
+import { Tabs } from "../../components/ui/Tabs";
+import { SummaryCards, RecordsTable } from "./MyAttendanceView";
+
+export default function ChildrenAttendanceView() {
+  const [children, setChildren] = useState([]);
+  const [activeId, setActiveId] = useState("");
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    studentApi.myChildren()
+      .then(({ data }) => {
+        setChildren(data.students);
+        if (data.students.length > 0) setActiveId(data.students[0]._id);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!activeId) return;
+    setData(null);
+    attendanceApi.getStudentHistory(activeId, {}).then(({ data }) => setData(data));
+  }, [activeId]);
+
+  if (loading) {
+    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />;
+  }
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl text-navy-900">Attendance</h1>
+      <p className="mt-1 text-sm text-navy-500">Last 30 days.</p>
+
+      {children.length === 0 ? (
+        <p className="mt-6 text-sm text-navy-500">No children linked to your account yet.</p>
+      ) : (
+        <>
+          {children.length > 1 && (
+            <div className="mt-6">
+              <Tabs
+                tabs={children.map((c) => ({ label: `${c.user.firstName} ${c.user.lastName}`, value: c._id }))}
+                active={activeId}
+                onChange={setActiveId}
+              />
+            </div>
+          )}
+          {data ? (
+            <>
+              <SummaryCards summary={data.summary} />
+              <RecordsTable records={data.records} />
+            </>
+          ) : (
+            <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
