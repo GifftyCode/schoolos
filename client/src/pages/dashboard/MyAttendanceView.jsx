@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { attendanceApi } from "../../api/attendanceApi";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { SubjectBreakdown } from "../../components/dashboard/SubjectBreakdown";
 
 export function SummaryCards({ summary }) {
   const cards = [
@@ -52,10 +53,19 @@ export function RecordsTable({ records }) {
 
 export default function MyAttendanceView() {
   const [data, setData] = useState(null);
+  const [subjectData, setSubjectData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    attendanceApi.getMyHistory({}).then(({ data }) => setData(data)).finally(() => setLoading(false));
+    Promise.all([
+      attendanceApi.getMyHistory({}),
+      attendanceApi.getMySubjectHistory({}),
+    ])
+      .then(([daily, subject]) => {
+        setData(daily.data);
+        setSubjectData(subject.data);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
@@ -69,6 +79,7 @@ export default function MyAttendanceView() {
       <p className="mt-1 text-sm text-navy-500">Last 30 days.</p>
       <SummaryCards summary={data.summary} />
       <RecordsTable records={data.records} />
+      <SubjectBreakdown data={subjectData} />
     </div>
   );
 }

@@ -34,6 +34,22 @@ export async function isClassTeacherOf(user, classId) {
   return Boolean(await Class.exists({ _id: classId, classTeacher: staff._id }));
 }
 
+// True if `user` is specifically the teacher assigned to THIS subject
+// within THIS class (not just any subject teacher in the class). Gates
+// subject-level attendance — a teacher can only mark/view attendance for
+// the subject(s) they actually teach, not their colleagues' subjects in
+// the same class.
+export async function isSubjectTeacherOf(user, classId, subjectId) {
+  const staff = await Staff.findOne({ user: user._id });
+  if (!staff) return false;
+  return Boolean(
+    await Class.exists({
+      _id: classId,
+      subjects: { $elemMatch: { subject: subjectId, teacher: staff._id } },
+    })
+  );
+}
+
 // True if `user` currently teaches the given student (via the student's class).
 export async function isTeacherOfStudent(user, student) {
   if (!student.class) return false;

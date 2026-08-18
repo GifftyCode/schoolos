@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 4 + attendance access-scope patch (class-teacher-only) complete.
+Last updated: Feature 4b (subject-level attendance + discrepancy detection) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 13 commits so far (`git log --oneline` to see history).
+Git: 15 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -267,19 +267,80 @@ period), that access should belong to Class B's class teacher alone.
 teaches a subject in a class they're *not* the class teacher for, confirm
 that class no longer appears in their Attendance picker.
 
+## What's built (Feature 4b: Subject-level attendance + discrepancy detection) ✅
+
+Answers a real gap you caught: the daily register only shows "came to
+school," not "sat through every class." This adds per-subject attendance
+without needing a full Timetable module (deferred — see below).
+
+**Backend** (`server/`)
+- `models/SubjectAttendance.js` — one record per student per **subject**
+  per day (separate collection from `Attendance`, the daily register)
+- `utils/studentAccess.js` — added `isSubjectTeacherOf()`: a teacher can
+  only mark/view the specific subject(s) they're assigned within a class,
+  not a colleague's subject in the same class
+- `controllers/subjectAttendanceController.js` — same bulk-upsert +
+  roster-merge pattern as the daily register, scoped per subject. The
+  important one: `getStudentSubjectAttendance` cross-references daily +
+  subject records per date and returns `discrepancies` — any day the
+  student was present/late at the daily register but marked absent from a
+  subject. **That's the actual "skipped a class" signal.**
+- Routes nested under `/api/attendance/subject/*` (mark, sheet, `/me`, `/student/:id`)
+
+**Frontend** (`client/`)
+- `SubjectAttendancePanel` — class + subject picker (subject list narrowed
+  to what the logged-in teacher actually teaches unless they're
+  leadership), same status-pill roster UI as the daily panel
+- `AttendancePage` — marker roles now get tabs: **Daily Register** / **By Subject**
+- `SubjectBreakdown` (shared component) — per-subject attendance rate
+  table + amber alert banners naming exactly which subject(s) were missed
+  on which date. Rendered under both `MyAttendanceView` (student) and
+  `ChildrenAttendanceView` (parent, per selected child)
+- Build verified clean. **Not yet live-tested.**
+
+## Your next local test (do this before Feature 5)
+
+1. As a teacher who takes a subject in a class (any class — doesn't need
+   to be one you're the class teacher for): Attendance → **By Subject** tab
+   → pick the class → pick your subject → mark one student **absent**,
+   everyone else present → save.
+2. As the class teacher for that same class (could be a different login,
+   or you if you're both): Attendance → **Daily Register** → mark that
+   same student **present** for the same date.
+3. As that student (or their parent): go to Attendance, scroll to **"By
+   subject"** — you should see an amber discrepancy banner for that date
+   naming the subject they were marked absent from, even though the daily
+   register shows present.
+4. Confirm a teacher who does NOT teach a subject in that class sees "You
+   don't teach any subject in this class" when they select it (not the
+   roster).
+
+## Known simplification: no Timetable yet
+
+This is subject-level, not period-level — it tells you "did they attend
+Mathematics today," not "did they attend Mathematics, 3rd period, 10:15am."
+A student could technically be marked absent for a subject that only meets
+once a week, and that's fine, but there's no time-of-day precision. Proper
+period-by-period tracking needs the Timetable module (spec §16), which
+isn't built. When it is, this data model extends naturally — Subject
+attendance is already keyed by class+subject+date, a period/time field
+could be added without breaking anything built so far.
+
 ## What's explicitly NOT built yet
 
 1. **Public marketing website** — can be built in parallel any time.
 2. **Admissions workflow** (application → review → interview → offer → enrollment).
-3. Assignments/Homework, Assessments, Results, Report cards.
-4. Finance: fee structures, invoices, payments, receipts.
-5. Communications, Notifications, Events, Calendar.
-6. Library, Transport, Boarding, Inventory, HR/Leave.
-7. Reporting/Analytics (a school-wide attendance trends dashboard would sit
+3. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
+4. Assignments/Homework, Assessments, Results, Report cards.
+5. Finance: fee structures, invoices, payments, receipts.
+6. Communications, Notifications, Events, Calendar.
+7. Library, Transport, Boarding, Inventory, HR/Leave.
+8. Reporting/Analytics (a school-wide attendance trends dashboard would sit
    here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
-8. A proper first-admin bootstrap script (currently manual — see below).
-9. Automatic parent notification on absence (spec calls for this; needs
-   the Notifications module first).
+9. A proper first-admin bootstrap script (currently manual — see below).
+10. Automatic parent notification on absence/discrepancy (spec calls for
+    this; needs the Notifications module first — the discrepancy data
+    already exists, just isn't pushed anywhere yet).
 
 ## Demo/seed accounts
 

@@ -3,11 +3,13 @@ import { studentApi } from "../../api/studentApi";
 import { attendanceApi } from "../../api/attendanceApi";
 import { Tabs } from "../../components/ui/Tabs";
 import { SummaryCards, RecordsTable } from "./MyAttendanceView";
+import { SubjectBreakdown } from "../../components/dashboard/SubjectBreakdown";
 
 export default function ChildrenAttendanceView() {
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [data, setData] = useState(null);
+  const [subjectData, setSubjectData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,7 +24,14 @@ export default function ChildrenAttendanceView() {
   useEffect(() => {
     if (!activeId) return;
     setData(null);
-    attendanceApi.getStudentHistory(activeId, {}).then(({ data }) => setData(data));
+    setSubjectData(null);
+    Promise.all([
+      attendanceApi.getStudentHistory(activeId, {}),
+      attendanceApi.getStudentSubjectHistory(activeId, {}),
+    ]).then(([daily, subject]) => {
+      setData(daily.data);
+      setSubjectData(subject.data);
+    });
   }, [activeId]);
 
   if (loading) {
@@ -51,6 +60,7 @@ export default function ChildrenAttendanceView() {
             <>
               <SummaryCards summary={data.summary} />
               <RecordsTable records={data.records} />
+              <SubjectBreakdown data={subjectData} />
             </>
           ) : (
             <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />

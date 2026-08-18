@@ -87,8 +87,7 @@ export default function MarkAttendancePanel() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Attendance</h1>
-      <p className="mt-1 text-sm text-navy-500">Mark daily attendance for a class.</p>
+      <p className="text-sm text-navy-500">Mark daily attendance for a class.</p>
 
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <SelectField label="Class" value={classId} onChange={(e) => setClassId(e.target.value)} className="w-56">
