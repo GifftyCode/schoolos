@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 4b (subject-level attendance + discrepancy detection) complete, not yet live-tested.
+Last updated: Feature 5 (Assignments/Homework) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 15 commits so far (`git log --oneline` to see history).
+Git: 17 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -263,9 +263,10 @@ period), that access should belong to Class B's class teacher alone.
   sees a clear explanation in the Attendance picker instead of a bare
   "no classes" message
 
-**⚠️ Not yet live-tested** — quick check before Feature 5: as a teacher who
-teaches a subject in a class they're *not* the class teacher for, confirm
-that class no longer appears in their Attendance picker.
+**✅ Live-tested successfully** (per your confirmation) — the class-teacher
+scoping and the My Students clarification (kept intentionally broad — class
+teacher OR subject teacher — this is a documented, deliberate difference
+from Attendance's narrower scope) both confirmed working as intended.
 
 ## What's built (Feature 4b: Subject-level attendance + discrepancy detection) ✅
 
@@ -296,24 +297,13 @@ without needing a full Timetable module (deferred — see below).
   table + amber alert banners naming exactly which subject(s) were missed
   on which date. Rendered under both `MyAttendanceView` (student) and
   `ChildrenAttendanceView` (parent, per selected child)
-- Build verified clean. **Not yet live-tested.**
+- Build verified clean. **✅ Live-tested successfully** (per your
+  confirmation) — subject marking, discrepancy detection, and the "My
+  Students" scope question were all confirmed working as intended.
 
-## Your next local test (do this before Feature 5)
-
-1. As a teacher who takes a subject in a class (any class — doesn't need
-   to be one you're the class teacher for): Attendance → **By Subject** tab
-   → pick the class → pick your subject → mark one student **absent**,
-   everyone else present → save.
-2. As the class teacher for that same class (could be a different login,
-   or you if you're both): Attendance → **Daily Register** → mark that
-   same student **present** for the same date.
-3. As that student (or their parent): go to Attendance, scroll to **"By
-   subject"** — you should see an amber discrepancy banner for that date
-   naming the subject they were marked absent from, even though the daily
-   register shows present.
-4. Confirm a teacher who does NOT teach a subject in that class sees "You
-   don't teach any subject in this class" when they select it (not the
-   roster).
+**✅ All confirmed working** (per your testing): daily-vs-subject
+discrepancy detection, cross-teacher isolation, and the class-teacher-only
+scoping all verified against real data.
 
 ## Known simplification: no Timetable yet
 
@@ -326,21 +316,74 @@ isn't built. When it is, this data model extends naturally — Subject
 attendance is already keyed by class+subject+date, a period/time field
 could be added without breaking anything built so far.
 
+## What's built (Feature 5: Assignments/Homework) ✅
+
+**Scope decision, made explicitly rather than faking it:** no file storage
+service exists yet (Cloudinary/S3 — still "planned," not implemented).
+Rather than a file-upload button that silently does nothing, assignments
+use text instructions + an optional resource link, and students submit
+text and/or a link. Swap this for real uploads once the storage module exists.
+
+**Backend** (`server/`)
+- `models/Assignment.js` — class + subject + teacher (must be the actual
+  subject teacher for that class/subject, enforced at creation via
+  `isSubjectTeacherOf`, same helper Attendance uses)
+- `models/Submission.js` — one per student per assignment (unique index);
+  `isLate` computed from `dueDate` at submit time; resubmission allowed
+  until graded, then locked
+- `assignmentController.listAssignments` — the one place all role-scoping
+  lives: student → own class; parent → requires `?studentId=` (ownership
+  checked via `assertCanViewStudent`); teacher → their own assignments;
+  leadership → everything, filterable. Student/parent responses get
+  `mySubmission` status inlined so the list doesn't need N follow-up calls.
+- `submissionController` — submit/resubmit, `listSubmissions` (roster
+  merged with status, same pattern as the Attendance sheet), `gradeSubmission`
+  (score capped at `maxScore`, locks the student's edit ability once graded)
+- `assertCanManageAssignment` exported from `assignmentController` and
+  reused by `submissionController` — one ownership check, not two copies
+
+**Frontend** (`client/`)
+- `TeacherAssignmentsView` + create modal (class/subject narrowed to what
+  the teacher actually teaches — same pattern as `SubjectAttendancePanel`)
+- `SubmissionsReviewModal` — roster with status badges, inline
+  expand-to-grade (score + feedback) per student
+- `StudentAssignmentsView` + submit modal — instructions/resource link,
+  submit text/link, resubmit until graded, read-only once graded
+- `ParentAssignmentsView` — tabbed across children, read-only status + score
+- Build verified clean. **Not yet live-tested.**
+
+## Your next local test (do this before Feature 6)
+
+1. As a teacher: Assignments → New assignment → pick a class/subject you
+   teach → fill it in → due date **today or tomorrow** → save.
+2. As a student in that class: Assignments → open it → submit text and/or
+   a link.
+3. Back as the teacher: click into the assignment → confirm the student
+   shows "submitted" → expand → grade it (score + feedback) → save.
+4. As the student again: confirm the assignment now shows the score, and
+   that resubmitting is no longer possible (form should say it's graded, read-only).
+5. As the parent of that student: confirm Assignments shows the same
+   status/score, read-only.
+6. As a teacher who does NOT teach that subject/class: confirm they don't
+   see this assignment in their list, and can't reach its submissions via
+   a direct API call either (403, not data).
+
 ## What's explicitly NOT built yet
 
 1. **Public marketing website** — can be built in parallel any time.
 2. **Admissions workflow** (application → review → interview → offer → enrollment).
 3. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
-4. Assignments/Homework, Assessments, Results, Report cards.
-5. Finance: fee structures, invoices, payments, receipts.
-6. Communications, Notifications, Events, Calendar.
-7. Library, Transport, Boarding, Inventory, HR/Leave.
-8. Reporting/Analytics (a school-wide attendance trends dashboard would sit
+4. **File storage** (Cloudinary/S3) — deferred; Assignments currently uses
+   text/links instead of real uploads, see Feature 5 above.
+5. Assessments, Results, Report cards.
+6. Finance: fee structures, invoices, payments, receipts.
+7. Communications, Notifications, Events, Calendar.
+8. Library, Transport, Boarding, Inventory, HR/Leave.
+9. Reporting/Analytics (a school-wide attendance trends dashboard would sit
    here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
-9. A proper first-admin bootstrap script (currently manual — see below).
-10. Automatic parent notification on absence/discrepancy (spec calls for
-    this; needs the Notifications module first — the discrepancy data
-    already exists, just isn't pushed anywhere yet).
+10. A proper first-admin bootstrap script (currently manual — see below).
+11. Automatic parent notification on absence/discrepancy/new assignment
+    (spec calls for this; needs the Notifications module first).
 
 ## Demo/seed accounts
 
