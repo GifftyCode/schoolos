@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 5 (Assignments/Homework) complete, not yet live-tested.
+Last updated: Feature 6 (Admissions application workflow) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 17 commits so far (`git log --oneline` to see history).
+Git: 19 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -198,9 +198,8 @@ a real least-privilege gap, not just a display preference.
 - "Enroll student" button now hidden for roles that aren't authorized to
   create (was visible to teachers before, would 403 on click).
 
-**⚠️ Not yet live-tested** — quick check before Feature 4: log in as your
-test teacher, confirm "My Students" only shows students in their classes
-(not the whole school).
+**✅ Live-tested successfully** (confirmed early in testing) — "My Students"
+correctly scoped to the teacher's own classes only.
 
 ## What's built (Feature 4: Attendance) ✅
 
@@ -350,7 +349,9 @@ text and/or a link. Swap this for real uploads once the storage module exists.
 - `StudentAssignmentsView` + submit modal — instructions/resource link,
   submit text/link, resubmit until graded, read-only once graded
 - `ParentAssignmentsView` — tabbed across children, read-only status + score
-- Build verified clean. **Not yet live-tested.**
+- Build verified clean. **✅ Live-tested successfully** (per your
+  confirmation) — full create → submit → grade → view-as-student →
+  view-as-parent → cross-teacher-isolation flow all confirmed working.
 
 ## Your next local test (do this before Feature 6)
 
@@ -368,13 +369,86 @@ text and/or a link. Swap this for real uploads once the storage module exists.
    see this assignment in their list, and can't reach its submissions via
    a direct API call either (403, not data).
 
+## What's built (Feature 6: Admissions application workflow) ✅
+
+**Scope decisions, made explicitly rather than faked:**
+- No payment gateway integrated yet (Stripe/Paystack still "planned," per
+  README). The application fee is real data, but admissions staff mark it
+  paid/waived manually — like confirming an offline bank transfer — rather
+  than a checkout button that doesn't actually charge anyone.
+- No file storage yet — documents are a checklist staff tick off as
+  received (same honesty-scoped pattern as Assignments' resource links).
+
+**Backend** (`server/`)
+- `models/Application.js` — full applicant/student/previous-school/medical
+  detail, an embedded documents checklist, fee tracking, and an embedded
+  `timeline[]` — every status change is logged (who, when, note) directly
+  on the record, satisfying the spec's "application timeline" requirement
+  without a separate audit system.
+- 11-status pipeline per spec §11: draft → submitted → under_review →
+  documents_required → interview_scheduled → assessment_scheduled →
+  accepted/waitlisted/rejected → withdrawn/enrolled.
+- **One explicit endpoint per action** (submit, withdraw, review, documents,
+  fee, interview, assessment, decision, offer-response) instead of one
+  generic PATCH guessing intent from arbitrary fields — each action gets
+  its own validator and its own correct permission check.
+- `utils/enrollApplicant.js` — accepting an offer creates a **real** Student
+  record in a transaction, reusing `generateStudentEmail`/`getNextSequence`
+  from Feature 2. The applicant parent already has a real account from
+  applying, so this links them as guardian rather than find-or-create.
+  This is the actual admissions→enrollment connection the spec asks for.
+- `getAdmissionsSummary` — real aggregation counts for the dashboard, no
+  hardcoded numbers.
+- `SchoolSettings.admissionsApplicationFee` — configurable, defaults to 0.
+
+**Frontend** (`client/`)
+- `ApplicationFormModal` — create + edit-while-draft (locked once submitted)
+- `ApplicationDetailModal` — the workhorse: full record, editable documents
+  checklist, fee status control, interview/assessment scheduling, decision
+  recording, and parent offer accept/decline (accepting shows a one-time
+  credentials panel for the new student login — same pattern as
+  Staff/Students enrollment). All gated by role inside **one shared
+  component**, not three near-duplicates.
+- `MyApplicationsView` (parent) / `AdmissionsDashboard` (staff — real
+  summary cards + status/search filters)
+- Settings page gained the application fee field
+- Parent nav gained "Admissions" (an existing parent can apply for another child)
+- Build verified clean. **Not yet live-tested — this is the biggest
+  feature yet, test thoroughly.**
+
+## Your next local test (do this before Feature 7)
+
+This is a long one — the whole point is testing the full pipeline end to end:
+
+1. **As a parent**: Admissions → New application → fill in a child's
+   details (any previous school/medical info) → Save as draft.
+2. Reopen it, confirm **Edit** works while still draft, then **Submit application**.
+3. **As admissions officer/admin**: Admissions dashboard → confirm the
+   summary counts updated → find the application → **Start review**.
+4. Toggle a couple of document checkboxes → Save documents → confirm
+   status flips to "documents required" if not all are checked.
+5. Toggle the rest → mark the **application fee** as Paid.
+6. **Schedule an interview** (any future date/time) → confirm status updates.
+7. **Record a decision**: Accept.
+8. **Back as the parent**: open the application → you should see "An
+   offer has been made" → **Accept offer**.
+9. Confirm you get a one-time credentials panel for the new student, and
+   that a real Student record now exists (check the Students page as
+   admin — the new student should be there, in the year group you applied for).
+10. Confirm the application's status is now "enrolled" and its timeline
+    shows the full history of every step above.
+11. Try editing a submitted (non-draft) application directly via the API —
+    should be rejected with "Only draft applications can be edited."
+
 ## What's explicitly NOT built yet
 
 1. **Public marketing website** — can be built in parallel any time.
-2. **Admissions workflow** (application → review → interview → offer → enrollment).
-3. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
-4. **File storage** (Cloudinary/S3) — deferred; Assignments currently uses
-   text/links instead of real uploads, see Feature 5 above.
+2. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
+3. **File storage** (Cloudinary/S3) — deferred; Assignments and Admissions
+   documents currently use text/links/checklists instead of real uploads.
+4. **Payment gateway** (Stripe/Paystack) — deferred; the admissions
+   application fee is recorded but marked paid manually by staff. Finance
+   (Feature 8 candidate) will need this for real fee collection.
 5. Assessments, Results, Report cards.
 6. Finance: fee structures, invoices, payments, receipts.
 7. Communications, Notifications, Events, Calendar.
@@ -382,8 +456,9 @@ text and/or a link. Swap this for real uploads once the storage module exists.
 9. Reporting/Analytics (a school-wide attendance trends dashboard would sit
    here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
 10. A proper first-admin bootstrap script (currently manual — see below).
-11. Automatic parent notification on absence/discrepancy/new assignment
-    (spec calls for this; needs the Notifications module first).
+11. Automatic parent notification on absence/discrepancy/new assignment/
+    admissions status change (spec calls for this; needs the Notifications
+    module first).
 
 ## Demo/seed accounts
 

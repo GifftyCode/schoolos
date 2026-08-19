@@ -43,6 +43,11 @@ const schoolSettingsSchema = new mongoose.Schema(
     // a personal email yet — see PROJECT_STATE.md "Feature 2 patch").
     studentEmailDomain: { type: String, default: "students.school.local", trim: true },
 
+    // Manually collected until a payment gateway is integrated (see
+    // PROJECT_STATE.md) — admissions staff record when this has been paid,
+    // similar to recording an offline bank transfer.
+    admissionsApplicationFee: { type: Number, default: 0, min: 0 },
+
     academicYears: [academicYearSchema],
 
     // Grading system is configurable (spec §19/§49: "do not hardcode grading

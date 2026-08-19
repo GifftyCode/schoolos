@@ -1,0 +1,108 @@
+import mongoose from "mongoose";
+
+// Sensible defaults; admissions staff tick these off as physically/digitally
+// received. No file storage service is wired up yet (see PROJECT_STATE.md),
+// so this is a checklist, not an upload.
+export const DEFAULT_REQUIRED_DOCUMENTS = [
+  "Birth Certificate", "Previous School Report", "Passport Photograph", "Immunization Record",
+];
+
+const timelineEntrySchema = new mongoose.Schema(
+  {
+    status: { type: String, required: true },
+    note: { type: String, trim: true },
+    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    changedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const documentItemSchema = new mongoose.Schema(
+  { name: { type: String, required: true }, submitted: { type: Boolean, default: false } },
+  { _id: false }
+);
+
+const APPLICATION_STATUSES = [
+  "draft", "submitted", "under_review", "documents_required",
+  "interview_scheduled", "assessment_scheduled",
+  "accepted", "waitlisted", "rejected", "withdrawn", "enrolled",
+];
+
+const applicationSchema = new mongoose.Schema(
+  {
+    applicant: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }, // the parent
+
+    studentFirstName: { type: String, required: true, trim: true },
+    studentLastName: { type: String, required: true, trim: true },
+    dateOfBirth: { type: Date, required: true },
+    gender: { type: String, enum: ["male", "female"], required: true },
+    nationality: { type: String, trim: true },
+
+    yearGroupApplyingFor: { type: String, required: true, trim: true },
+    boardingPreference: { type: String, enum: ["day", "boarding"], default: "day" },
+
+    previousSchool: {
+      name: { type: String, trim: true },
+      lastYearGroup: { type: String, trim: true },
+      address: { type: String, trim: true },
+    },
+    medicalInfo: {
+      allergies: { type: String, trim: true },
+      conditions: { type: String, trim: true },
+      emergencyContactName: { type: String, trim: true },
+      emergencyContactPhone: { type: String, trim: true },
+    },
+
+    documentsChecklist: {
+      type: [documentItemSchema],
+      default: () => DEFAULT_REQUIRED_DOCUMENTS.map((name) => ({ name, submitted: false })),
+    },
+
+    applicationFee: {
+      amount: { type: Number, default: 0 },
+      currency: { type: String, default: "NGN" },
+      status: { type: String, enum: ["unpaid", "waived", "paid"], default: "unpaid" },
+      paidAt: { type: Date, default: null },
+      markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    },
+
+    status: { type: String, enum: APPLICATION_STATUSES, default: "draft", index: true },
+    submittedAt: { type: Date, default: null },
+
+    interview: {
+      scheduledAt: { type: Date },
+      location: { type: String, trim: true },
+      notes: { type: String, trim: true },
+    },
+    assessment: {
+      scheduledAt: { type: Date },
+      notes: { type: String, trim: true },
+      score: { type: Number, default: null },
+    },
+
+    decision: {
+      outcome: { type: String, enum: ["accepted", "waitlisted", "rejected"] },
+      notes: { type: String, trim: true },
+      decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      decidedAt: { type: Date },
+    },
+    offerResponse: {
+      accepted: { type: Boolean, default: null },
+      respondedAt: { type: Date, default: null },
+    },
+
+    enrolledStudent: { type: mongoose.Schema.Types.ObjectId, ref: "Student", default: null },
+
+    timeline: [timelineEntrySchema],
+  },
+  { timestamps: true }
+);
+
+applicationSchema.index({ applicant: 1, createdAt: -1 });
+
+applicationSchema.methods.pushTimeline = function pushTimeline(status, note, userId) {
+  this.timeline.push({ status, note, changedBy: userId, changedAt: new Date() });
+};
+
+export { APPLICATION_STATUSES };
+export default mongoose.model("Application", applicationSchema);

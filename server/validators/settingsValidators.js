@@ -18,6 +18,7 @@ export const updateSettingsSchema = z.object({
     .trim()
     .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Enter a valid domain, e.g. students.ivoryhall.edu")
     .optional(),
+  admissionsApplicationFee: z.coerce.number().min(0).optional(),
 });
 
 const gradingBandSchema = z.object({

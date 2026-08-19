@@ -29,6 +29,7 @@ export default function SettingsPage() {
       email: data.settings.email || "",
       currency: data.settings.currency,
       studentEmailDomain: data.settings.studentEmailDomain || "",
+      admissionsApplicationFee: data.settings.admissionsApplicationFee ?? 0,
     });
     setLoading(false);
   };
@@ -100,6 +101,16 @@ export default function SettingsPage() {
         <p className="-mt-2 text-xs text-navy-400">
           Used to auto-generate a login email for students enrolled without one
           (e.g. john.doe.stu0012@{form.studentEmailDomain || "yourdomain.edu"}).
+        </p>
+        <TextField
+          label={`Admissions application fee (${form.currency})`}
+          type="number" min="0"
+          value={form.admissionsApplicationFee}
+          onChange={(e) => setForm({ ...form, admissionsApplicationFee: e.target.value })}
+        />
+        <p className="-mt-2 text-xs text-navy-400">
+          Charged per application. No payment gateway is connected yet, so
+          admissions staff mark this paid manually once received.
         </p>
         <Button type="submit" loading={saving}>Save changes</Button>
       </form>

@@ -38,6 +38,7 @@ export const NAV_BY_ROLE = {
   [ROLES.PARENT]: [
     item("Dashboard", "/dashboard", LayoutDashboard),
     item("My Children", "/dashboard/children", Users),
+    item("Admissions", "/dashboard/admissions", GraduationCap),
     item("Attendance", "/dashboard/attendance", ClipboardCheck),
     item("Assignments", "/dashboard/assignments", FileText),
     item("Results", "/dashboard/results", GraduationCap),
