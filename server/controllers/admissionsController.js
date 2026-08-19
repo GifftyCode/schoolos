@@ -10,7 +10,14 @@ const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE
 
 function assertOwnerOrStaff(user, application) {
   if (STAFF_ROLES.includes(user.role)) return;
-  if (user.role === ROLES.PARENT && application.applicant.toString() === user._id.toString()) return;
+  // application.applicant may be a raw ObjectId (most actions) or a
+  // populated User document (getApplication populates it for the response)
+  // — .toString() on a populated document does NOT equal the id string, so
+  // this has to check both shapes explicitly rather than assuming one.
+  const applicantId = application.applicant._id
+    ? application.applicant._id.toString()
+    : application.applicant.toString();
+  if (user.role === ROLES.PARENT && applicantId === user._id.toString()) return;
   throw ApiError.forbidden("You do not have access to this application");
 }
 

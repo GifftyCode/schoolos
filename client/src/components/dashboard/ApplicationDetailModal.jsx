@@ -23,7 +23,11 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
   const [busy, setBusy] = useState(false);
   const [enrollResult, setEnrollResult] = useState(null); // one-time credentials after offer acceptance
 
-  const load = () => admissionsApi.get(applicationId).then(({ data }) => setApp(data.application));
+  const [loadError, setLoadError] = useState("");
+  const load = () =>
+    admissionsApi.get(applicationId)
+      .then(({ data }) => { setApp(data.application); setLoadError(""); })
+      .catch((err) => setLoadError(getErrorMessage(err)));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [applicationId]);
 
   const run = async (fn) => {
@@ -41,8 +45,10 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
 
   if (!app) {
     return (
-      <Modal open onClose={onClose} title="Loading…">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+      <Modal open onClose={onClose} title={loadError ? "Couldn't load application" : "Loading…"}>
+        {loadError ? <Alert type="error">{loadError}</Alert> : (
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        )}
       </Modal>
     );
   }

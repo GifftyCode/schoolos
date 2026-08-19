@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 6 (Admissions application workflow) complete, not yet live-tested.
+Last updated: Feature 6 + two live-testing bug fixes (application reopen 403, auth refresh race condition) complete.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 19 commits so far (`git log --oneline` to see history).
+Git: 21 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -413,8 +413,34 @@ text and/or a link. Swap this for real uploads once the storage module exists.
   summary cards + status/search filters)
 - Settings page gained the application fee field
 - Parent nav gained "Admissions" (an existing parent can apply for another child)
-- Build verified clean. **Not yet live-tested — this is the biggest
-  feature yet, test thoroughly.**
+- Build verified clean. **⚠️ Partially live-tested** — you caught a real
+  bug on the first pass (see patch below). Retest needed before Feature 7.
+
+## Patch on top of Feature 6 (from live-testing feedback)
+
+Two real bugs, both from your first testing pass:
+
+1. **Reopening a saved draft application hung forever.** `getApplication`
+   populates `applicant` before the ownership check runs, so
+   `application.applicant.toString()` no longer equals the parent's id
+   (it's a populated document, not a raw ObjectId) — the real owner got
+   403'd. Fixed to check both shapes (`applicant._id` if populated,
+   `applicant` if not). Also: the frontend had no error handling on that
+   fetch, so a failed request just spun forever instead of showing an
+   error — fixed too, now shows the actual error message.
+2. **`VersionError` on `/api/auth/refresh` under concurrent requests**
+   (visible in your server log from React dev-mode's double-effect-firing,
+   but a real risk in production too — e.g. two browser tabs refreshing
+   near-simultaneously). The old code did a read-modify-save on the whole
+   User document to append a refresh token; two concurrent requests race on
+   that save and the second one throws. Fixed by switching to atomic
+   MongoDB update operators (`$push`/`$slice` to append+cap, `$pull` to
+   remove) throughout `authController.js` instead of read-modify-save —
+   eliminates the race entirely rather than just making it less likely.
+
+**⚠️ Not yet retested** — please redo the reopen-a-draft step, and ideally
+open the app in two tabs at once and switch between them a few times to
+confirm no more `VersionError` in the server log.
 
 ## Your next local test (do this before Feature 7)
 

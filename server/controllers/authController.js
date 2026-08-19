@@ -20,16 +20,20 @@ function refreshCookieOptions() {
   };
 }
 
+// Appends the new refresh token hash atomically — $push with $slice caps
+// the array at the last 10 entries in the SAME atomic operation. This is
+// deliberately NOT a read-modify-save (user.refreshTokens.push(...); await
+// user.save()): two concurrent requests for the same user (e.g. a page
+// double-mounting in dev, or two tabs) would both load the same document
+// version and the second save() would throw a Mongoose VersionError. An
+// atomic update has no such race — MongoDB serializes it at the document level.
 async function issueTokens(user, res) {
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
 
-  user.refreshTokens.push(hashToken(refreshToken));
-  // Cap stored sessions per user so this array can't grow unbounded.
-  if (user.refreshTokens.length > 10) {
-    user.refreshTokens = user.refreshTokens.slice(-10);
-  }
-  await user.save({ validateBeforeSave: false });
+  await User.findByIdAndUpdate(user._id, {
+    $push: { refreshTokens: { $each: [hashToken(refreshToken)], $slice: -10 } },
+  });
 
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
   return accessToken;
@@ -64,7 +68,7 @@ export const login = asyncHandler(async (req, res) => {
     throw ApiError.forbidden("This account has been deactivated. Contact the school office.");
   }
 
-  user.lastLoginAt = new Date();
+  await User.findByIdAndUpdate(user._id, { lastLoginAt: new Date() });
   const accessToken = await issueTokens(user, res);
 
   res.json({
@@ -93,8 +97,9 @@ export const refresh = asyncHandler(async (req, res) => {
     throw ApiError.unauthorized("Session no longer valid, please log in again");
   }
 
-  // Rotate: invalidate the used refresh token, issue a fresh pair.
-  user.refreshTokens = user.refreshTokens.filter((t) => t !== tokenHash);
+  // Rotate: atomically remove the used refresh token, then issue a fresh
+  // pair (issueTokens does its own atomic $push — see comment there).
+  await User.findByIdAndUpdate(user._id, { $pull: { refreshTokens: tokenHash } });
   const accessToken = await issueTokens(user, res);
 
   res.json({ success: true, data: { user: user.toSafeJSON(), accessToken } });
