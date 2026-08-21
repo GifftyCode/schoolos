@@ -28,9 +28,18 @@ export const createApplicationSchema = z.object({
 // Same shape, used for editing a draft — everything optional since it's a partial update.
 export const updateApplicationSchema = createApplicationSchema.partial();
 
+// Staff verify actual receipt — the authoritative record used to gate decisions.
 export const documentsChecklistSchema = z.object({
   documentsChecklist: z.array(
-    z.object({ name: z.string().trim().min(1), submitted: z.boolean() })
+    z.object({ name: z.string().trim().min(1), verifiedByStaff: z.boolean() })
+  ),
+});
+
+// Parents self-report that they've provided a document — a real action for
+// them to take, distinct from (and not a substitute for) staff verification.
+export const parentDocumentsChecklistSchema = z.object({
+  documentsChecklist: z.array(
+    z.object({ name: z.string().trim().min(1), submittedByParent: z.boolean() })
   ),
 });
 
@@ -42,17 +51,25 @@ export const scheduleInterviewSchema = z.object({
   scheduledAt: z.coerce.date(),
   location: z.string().trim().optional(),
   notes: z.string().trim().optional(),
+  completed: z.boolean().optional(),
+  outcome: z.string().trim().optional(),
 });
 
 export const scheduleAssessmentSchema = z.object({
   scheduledAt: z.coerce.date().optional(),
   notes: z.string().trim().optional(),
   score: z.coerce.number().min(0).optional(),
+  passMark: z.coerce.number().min(0).optional(),
+  completed: z.boolean().optional(),
 });
 
 export const decisionSchema = z.object({
   outcome: z.enum(["accepted", "waitlisted", "rejected"]),
   notes: z.string().trim().optional(),
+  // Explicit escape hatch for legitimate exceptions (e.g. a sibling
+  // admission that skips the interview/assessment) — bypasses the
+  // readiness checks in recordDecision rather than removing them entirely.
+  override: z.boolean().optional(),
 });
 
 export const reviewNoteSchema = z.object({

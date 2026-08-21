@@ -8,6 +8,23 @@ import { ROLES } from "../utils/roles.js";
 
 const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.ADMISSIONS_OFFICER];
 
+// Rough linear ordering used only to decide whether a scheduling action
+// (interview/assessment) should auto-advance `status` forward. Prevents,
+// e.g., marking an interview "completed" after a decision has already been
+// made from silently regressing the application back to "interview_scheduled".
+const STATUS_ORDER = [
+  "draft", "submitted", "under_review", "documents_required",
+  "interview_scheduled", "assessment_scheduled",
+  "accepted", "waitlisted", "rejected", "withdrawn", "enrolled",
+];
+function advanceStatusIfForward(application, targetStatus) {
+  if (STATUS_ORDER.indexOf(targetStatus) > STATUS_ORDER.indexOf(application.status)) {
+    application.status = targetStatus;
+    return true;
+  }
+  return false;
+}
+
 function assertOwnerOrStaff(user, application) {
   if (STAFF_ROLES.includes(user.role)) return;
   // application.applicant may be a raw ObjectId (most actions) or a
@@ -173,20 +190,69 @@ export const startReview = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Marked as under review", data: { application } });
 });
 
-// PATCH /api/admissions/:id/documents — toggle the document checklist
+// GET /api/admissions/schedule?type=interview|assessment&upcomingOnly=true
+// Staff-facing record of scheduled meetings — answers "what interviews/
+// assessments do we have coming up across every application," not just
+// whatever's inside one application's detail view.
+export const getSchedule = asyncHandler(async (req, res) => {
+  assertStaff(req.user);
+  const { type = "interview", upcomingOnly } = req.query;
+  if (!["interview", "assessment"].includes(type)) throw ApiError.badRequest("type must be interview or assessment");
+
+  const field = type;
+  const filter = { [`${field}.scheduledAt`]: { $exists: true, $ne: null } };
+  if (upcomingOnly === "true") {
+    filter[`${field}.completed`] = false;
+  }
+
+  const items = await Application.find(filter)
+    .populate("applicant", "firstName lastName email phone")
+    .sort({ [`${field}.scheduledAt`]: 1 })
+    .select(`studentFirstName studentLastName yearGroupApplyingFor status applicant ${field}`);
+
+  res.json({ success: true, data: { items } });
+});
+
+// PATCH /api/admissions/:id/documents — staff verify actual receipt (the
+// authoritative record recordDecision checks). Merges by document name so
+// this never clobbers the parent's submittedByParent flags.
 export const updateDocumentsChecklist = asyncHandler(async (req, res) => {
   assertStaff(req.user);
   const application = await Application.findById(req.params.id);
   if (!application) throw ApiError.notFound("Application not found");
 
-  application.documentsChecklist = req.body.documentsChecklist;
-  const allSubmitted = application.documentsChecklist.every((d) => d.submitted);
-  if (!allSubmitted && application.status === "under_review") {
+  const updates = new Map(req.body.documentsChecklist.map((d) => [d.name, d.verifiedByStaff]));
+  application.documentsChecklist = application.documentsChecklist.map((d) =>
+    updates.has(d.name) ? { name: d.name, submittedByParent: d.submittedByParent, verifiedByStaff: updates.get(d.name) } : d
+  );
+
+  const allVerified = application.documentsChecklist.every((d) => d.verifiedByStaff);
+  if (!allVerified && application.status === "under_review") {
     application.status = "documents_required";
     application.pushTimeline("documents_required", "Missing documents flagged", req.user._id);
   } else {
-    application.pushTimeline(application.status, "Document checklist updated", req.user._id);
+    application.pushTimeline(application.status, "Document verification updated", req.user._id);
   }
+  await application.save();
+
+  res.json({ success: true, message: "Documents updated", data: { application } });
+});
+
+// PATCH /api/admissions/:id/documents/parent — parent self-reports they've
+// provided a document. A real action for them to take, not a substitute
+// for staff verification (recordDecision never checks this flag).
+export const updateParentDocumentsChecklist = asyncHandler(async (req, res) => {
+  const application = await Application.findById(req.params.id);
+  if (!application) throw ApiError.notFound("Application not found");
+  if (req.user.role !== ROLES.PARENT || application.applicant.toString() !== req.user._id.toString()) {
+    throw ApiError.forbidden("You do not have access to this application");
+  }
+
+  const updates = new Map(req.body.documentsChecklist.map((d) => [d.name, d.submittedByParent]));
+  application.documentsChecklist = application.documentsChecklist.map((d) =>
+    updates.has(d.name) ? { name: d.name, submittedByParent: updates.get(d.name), verifiedByStaff: d.verifiedByStaff } : d
+  );
+  application.pushTimeline(application.status, "Applicant updated document submission status", req.user._id);
   await application.save();
 
   res.json({ success: true, message: "Documents updated", data: { application } });
@@ -207,29 +273,44 @@ export const updateFeeStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Fee status updated", data: { application } });
 });
 
-// PATCH /api/admissions/:id/interview — schedule/update the interview
+// PATCH /api/admissions/:id/interview — schedule, update, or mark completed
 export const scheduleInterview = asyncHandler(async (req, res) => {
   assertStaff(req.user);
   const application = await Application.findById(req.params.id);
   if (!application) throw ApiError.notFound("Application not found");
 
+  const wasScheduled = Boolean(application.interview?.scheduledAt);
   application.interview = req.body;
-  application.status = "interview_scheduled";
-  application.pushTimeline("interview_scheduled", `Interview scheduled for ${new Date(req.body.scheduledAt).toLocaleString()}`, req.user._id);
+
+  if (req.body.completed) {
+    application.pushTimeline(application.status, `Interview marked completed${req.body.outcome ? `: ${req.body.outcome}` : ""}`, req.user._id);
+  } else if (advanceStatusIfForward(application, "interview_scheduled")) {
+    application.pushTimeline("interview_scheduled", `Interview scheduled for ${new Date(req.body.scheduledAt).toLocaleString()}`, req.user._id);
+  } else {
+    application.pushTimeline(application.status, wasScheduled ? "Interview details updated" : "Interview scheduled", req.user._id);
+  }
   await application.save();
 
-  res.json({ success: true, message: "Interview scheduled", data: { application } });
+  res.json({ success: true, message: "Interview updated", data: { application } });
 });
 
-// PATCH /api/admissions/:id/assessment — schedule/record the entrance assessment
+// PATCH /api/admissions/:id/assessment — schedule, record score, or mark completed
 export const scheduleAssessment = asyncHandler(async (req, res) => {
   assertStaff(req.user);
   const application = await Application.findById(req.params.id);
   if (!application) throw ApiError.notFound("Application not found");
 
-  application.assessment = { ...application.assessment, ...req.body };
-  application.status = "assessment_scheduled";
-  application.pushTimeline("assessment_scheduled", "Entrance assessment scheduled/recorded", req.user._id);
+  application.assessment = { ...application.assessment.toObject(), ...req.body };
+
+  if (req.body.completed) {
+    const { score, passMark } = application.assessment;
+    const result = score !== null && passMark !== null ? (score >= passMark ? "passed" : "did not meet the pass mark") : "recorded";
+    application.pushTimeline(application.status, `Assessment marked completed — ${result}`, req.user._id);
+  } else if (advanceStatusIfForward(application, "assessment_scheduled")) {
+    application.pushTimeline("assessment_scheduled", "Entrance assessment scheduled", req.user._id);
+  } else {
+    application.pushTimeline(application.status, "Assessment details updated", req.user._id);
+  }
   await application.save();
 
   res.json({ success: true, message: "Assessment updated", data: { application } });
@@ -241,7 +322,37 @@ export const recordDecision = asyncHandler(async (req, res) => {
   const application = await Application.findById(req.params.id);
   if (!application) throw ApiError.notFound("Application not found");
 
-  const { outcome, notes } = req.body;
+  const { outcome, notes, override } = req.body;
+
+  // Real readiness gate for acceptance — not just a status label change.
+  // Skippable via `override` for legitimate exceptions (e.g. a sibling
+  // admission that doesn't need an interview), but the check runs by default.
+  if (outcome === "accepted" && !override) {
+    const reasons = [];
+    if (application.documentsChecklist.some((d) => !d.verifiedByStaff)) {
+      reasons.push("not all required documents have been verified as received");
+    }
+    if (application.interview?.scheduledAt && !application.interview.completed) {
+      reasons.push("the interview has not been marked completed");
+    }
+    if (application.assessment?.scheduledAt && !application.assessment.completed) {
+      reasons.push("the entrance assessment has not been marked completed");
+    }
+    if (
+      application.assessment?.completed &&
+      application.assessment.score !== null &&
+      application.assessment.passMark !== null &&
+      application.assessment.score < application.assessment.passMark
+    ) {
+      reasons.push("the recorded assessment score is below the pass mark");
+    }
+    if (reasons.length > 0) {
+      throw ApiError.badRequest(
+        `Cannot accept yet — ${reasons.join("; ")}. Resolve these first, or confirm the override.`
+      );
+    }
+  }
+
   application.decision = { outcome, notes, decidedBy: req.user._id, decidedAt: new Date() };
   application.status = outcome;
   application.pushTimeline(outcome, notes || `Decision: ${outcome}`, req.user._id);

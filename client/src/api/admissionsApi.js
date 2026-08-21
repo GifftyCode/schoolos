@@ -13,8 +13,12 @@ export const admissionsApi = {
   startReview: (id, note) => api.patch(`/admissions/${id}/review`, { note }).then((r) => r.data),
   updateDocuments: (id, documentsChecklist) =>
     api.patch(`/admissions/${id}/documents`, { documentsChecklist }).then((r) => r.data),
+  updateParentDocuments: (id, documentsChecklist) =>
+    api.patch(`/admissions/${id}/documents/parent`, { documentsChecklist }).then((r) => r.data),
   updateFee: (id, status) => api.patch(`/admissions/${id}/fee`, { status }).then((r) => r.data),
   scheduleInterview: (id, payload) => api.patch(`/admissions/${id}/interview`, payload).then((r) => r.data),
   scheduleAssessment: (id, payload) => api.patch(`/admissions/${id}/assessment`, payload).then((r) => r.data),
   recordDecision: (id, payload) => api.patch(`/admissions/${id}/decision`, payload).then((r) => r.data),
+  getSchedule: (type, upcomingOnly) =>
+    api.get("/admissions/schedule", { params: { type, upcomingOnly } }).then((r) => r.data),
 };

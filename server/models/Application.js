@@ -18,7 +18,16 @@ const timelineEntrySchema = new mongoose.Schema(
 );
 
 const documentItemSchema = new mongoose.Schema(
-  { name: { type: String, required: true }, submitted: { type: Boolean, default: false } },
+  {
+    name: { type: String, required: true },
+    // Two-sided confirmation, mirroring a real front-office process: the
+    // parent can say "I've provided this" as a real action (not just a
+    // passive list), and staff independently verify actual receipt. The
+    // decision gate (see admissionsController.recordDecision) checks
+    // verifiedByStaff, not the parent's self-report, as the source of truth.
+    submittedByParent: { type: Boolean, default: false },
+    verifiedByStaff: { type: Boolean, default: false },
+  },
   { _id: false }
 );
 
@@ -55,7 +64,7 @@ const applicationSchema = new mongoose.Schema(
 
     documentsChecklist: {
       type: [documentItemSchema],
-      default: () => DEFAULT_REQUIRED_DOCUMENTS.map((name) => ({ name, submitted: false })),
+      default: () => DEFAULT_REQUIRED_DOCUMENTS.map((name) => ({ name, submittedByParent: false, verifiedByStaff: false })),
     },
 
     applicationFee: {
@@ -73,11 +82,15 @@ const applicationSchema = new mongoose.Schema(
       scheduledAt: { type: Date },
       location: { type: String, trim: true },
       notes: { type: String, trim: true },
+      completed: { type: Boolean, default: false },
+      outcome: { type: String, trim: true }, // interviewer's notes after it happened
     },
     assessment: {
       scheduledAt: { type: Date },
       notes: { type: String, trim: true },
       score: { type: Number, default: null },
+      passMark: { type: Number, default: null }, // set when scheduling; score >= passMark = pass
+      completed: { type: Boolean, default: false },
     },
 
     decision: {

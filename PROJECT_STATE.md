@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 6 + two live-testing bug fixes (application reopen 403, auth refresh race condition) complete.
+Last updated: Feature 6 + real admissions workflow patch (decision gating, two-sided documents, staff schedule) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 21 commits so far (`git log --oneline` to see history).
+Git: 23 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -438,33 +438,72 @@ Two real bugs, both from your first testing pass:
    remove) throughout `authController.js` instead of read-modify-save —
    eliminates the race entirely rather than just making it less likely.
 
-**⚠️ Not yet retested** — please redo the reopen-a-draft step, and ideally
-open the app in two tabs at once and switch between them a few times to
-confirm no more `VersionError` in the server log.
+**✅ Retested and confirmed working** (per your feedback) — you then
+identified three real workflow gaps, addressed in the patch below.
+
+## Patch on top of Feature 6: real readiness gating + two-sided documents + staff schedule
+
+You raised three legitimate "this isn't how a real school works yet" points:
+
+1. **A decision could be recorded with no actual checks** — staff could
+   accept an application regardless of whether documents were verified,
+   the interview happened, or the entrance assessment was passed.
+   `recordDecision` now blocks `accepted` by default unless: all documents
+   are staff-verified, the interview (if one was scheduled) is marked
+   completed, the assessment (if one was scheduled) is marked completed,
+   and the score meets the pass mark (if both are recorded). An explicit
+   `override` flag bypasses this for legitimate exceptions — the frontend
+   surfaces it as an "Override and accept anyway" button only after a
+   block, not as a default option.
+2. **Documents were staff-only, no parent action** — split into
+   `submittedByParent` (the applicant's real, actionable "I've provided
+   this") and `verifiedByStaff` (the school's confirmation — the actual
+   source of truth the decision gate checks). Two endpoints, merged by
+   document name so neither side's edits overwrite the other's.
+3. **No admin record of scheduled meetings** — new "Interview & assessment
+   schedule" tab on the Admissions dashboard, aggregating every upcoming
+   (not-yet-completed) interview and assessment across all applications in
+   one sorted list, with applicant contact info.
+
+**⚠️ Not yet live-tested** — this changed core admissions logic
+significantly, please retest the full pipeline (see below) rather than
+assuming the earlier pass still covers it.
 
 ## Your next local test (do this before Feature 7)
 
-This is a long one — the whole point is testing the full pipeline end to end:
+This is a long one — the whole point is testing the full pipeline end to end,
+now including the new gating:
 
 1. **As a parent**: Admissions → New application → fill in a child's
-   details (any previous school/medical info) → Save as draft.
-2. Reopen it, confirm **Edit** works while still draft, then **Submit application**.
-3. **As admissions officer/admin**: Admissions dashboard → confirm the
-   summary counts updated → find the application → **Start review**.
-4. Toggle a couple of document checkboxes → Save documents → confirm
-   status flips to "documents required" if not all are checked.
-5. Toggle the rest → mark the **application fee** as Paid.
-6. **Schedule an interview** (any future date/time) → confirm status updates.
-7. **Record a decision**: Accept.
-8. **Back as the parent**: open the application → you should see "An
-   offer has been made" → **Accept offer**.
-9. Confirm you get a one-time credentials panel for the new student, and
-   that a real Student record now exists (check the Students page as
-   admin — the new student should be there, in the year group you applied for).
-10. Confirm the application's status is now "enrolled" and its timeline
-    shows the full history of every step above.
-11. Try editing a submitted (non-draft) application directly via the API —
-    should be rejected with "Only draft applications can be edited."
+   details → Save as draft → reopen → **Edit** works → **Submit application**.
+2. **As admissions officer/admin**: Admissions dashboard → **Start review**
+   on it.
+3. Open the application: in the **Documents** section, toggle a couple of
+   items in the **Verified** column (staff side) → Save. Leave at least one
+   unverified.
+4. **Try to accept it anyway**: Decision → Accept → Record decision. You
+   should see it **blocked** with a readiness checklist showing what's
+   missing (documents not fully verified), and an "Override and accept
+   anyway" option appears rather than the decision just failing silently.
+5. Go back and verify the remaining document(s), **schedule an interview**
+   (future date/time), then in the same form check **"The interview has
+   taken place"** and save.
+6. **Schedule an assessment** with a pass mark and a score that's *below*
+   the pass mark, mark it completed. Try **Accept** again — should still
+   be blocked, this time citing the assessment result.
+7. Change the score to *above* the pass mark, save, try **Accept** again —
+   should now succeed with no block.
+8. **As the parent**: open the application, go to Documents, toggle
+   something in the **Provided** column (parent side) — confirm it saves
+   independently of the staff column (staff's verified checkmarks shouldn't move).
+9. Check **Admissions → Interview & assessment schedule** tab (staff) —
+   confirm the interview/assessment you scheduled appear there before being
+   marked complete, and disappear from the "upcoming" list once completed.
+10. **Back as the parent**: accept the offer, confirm real enrollment (new
+    Student record, one-time credentials, application status → enrolled).
+11. As a sanity check on the override: try accepting a *different*, clearly
+    unready application, hit the block, and confirm "Override and accept
+    anyway" actually works and records the override in the timeline note.
 
 ## What's explicitly NOT built yet
 

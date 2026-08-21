@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { Check, Copy } from "lucide-react";
 import { admissionsApi } from "../../api/admissionsApi";
 import { useAuth } from "../../context/AuthContext";
@@ -122,7 +122,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
       )}
 
       <Section title="Documents">
-        <DocumentsChecklist app={app} isStaff={isStaff} onChanged={load} setError={setError} />
+        <DocumentsChecklist app={app} isStaff={isStaff} isOwner={isOwner} onChanged={load} setError={setError} />
       </Section>
 
       <Section title="Application fee">
@@ -152,6 +152,14 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
         <Section title="Interview">
           <Field label="Scheduled for" value={new Date(app.interview.scheduledAt).toLocaleString()} />
           {app.interview.location && <Field label="Location" value={app.interview.location} />}
+          <Field label="Status" value={app.interview.completed ? "Completed" : "Upcoming"} />
+        </Section>
+      )}
+
+      {!isStaff && app.assessment?.scheduledAt && (
+        <Section title="Entrance assessment">
+          {app.assessment.scheduledAt && <Field label="Scheduled for" value={new Date(app.assessment.scheduledAt).toLocaleString()} />}
+          <Field label="Status" value={app.assessment.completed ? "Completed" : "Upcoming"} />
         </Section>
       )}
 
@@ -189,20 +197,26 @@ function Field({ label, value }) {
   );
 }
 
-function DocumentsChecklist({ app, isStaff, onChanged, setError }) {
+function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
   const [checklist, setChecklist] = useState(app.documentsChecklist);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => setChecklist(app.documentsChecklist), [app.documentsChecklist]);
 
-  const toggle = (name) =>
-    setChecklist((c) => c.map((d) => (d.name === name ? { ...d, submitted: !d.submitted } : d)));
+  const toggleParent = (name) =>
+    setChecklist((c) => c.map((d) => (d.name === name ? { ...d, submittedByParent: !d.submittedByParent } : d)));
+  const toggleStaff = (name) =>
+    setChecklist((c) => c.map((d) => (d.name === name ? { ...d, verifiedByStaff: !d.verifiedByStaff } : d)));
 
   const save = async () => {
     setError("");
     setSaving(true);
     try {
-      await admissionsApi.updateDocuments(app._id, checklist);
+      if (isStaff) {
+        await admissionsApi.updateDocuments(app._id, checklist.map((d) => ({ name: d.name, verifiedByStaff: d.verifiedByStaff })));
+      } else {
+        await admissionsApi.updateParentDocuments(app._id, checklist.map((d) => ({ name: d.name, submittedByParent: d.submittedByParent })));
+      }
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -211,16 +225,40 @@ function DocumentsChecklist({ app, isStaff, onChanged, setError }) {
     }
   };
 
+  const canEdit = isStaff || isOwner;
+
   return (
-    <div className="space-y-1.5">
-      {checklist.map((d) => (
-        <label key={d.name} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={d.submitted} disabled={!isStaff} onChange={() => toggle(d.name)} />
-          <span className={d.submitted ? "text-charcoal" : "text-navy-400"}>{d.name}</span>
-        </label>
-      ))}
-      {isStaff && (
-        <Button variant="outline" onClick={save} loading={saving} className="mt-2">Save documents</Button>
+    <div>
+      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 text-sm">
+        <span className="text-xs uppercase tracking-wide text-navy-400" />
+        <span className="text-xs uppercase tracking-wide text-navy-400">Provided</span>
+        <span className="text-xs uppercase tracking-wide text-navy-400">Verified</span>
+        {checklist.map((d) => (
+          <Fragment key={d.name}>
+            <span className={d.verifiedByStaff ? "text-charcoal" : "text-navy-500"}>{d.name}</span>
+            <input
+              type="checkbox"
+              checked={d.submittedByParent}
+              disabled={!isOwner}
+              onChange={() => toggleParent(d.name)}
+              className="justify-self-center"
+            />
+            <input
+              type="checkbox"
+              checked={d.verifiedByStaff}
+              disabled={!isStaff}
+              onChange={() => toggleStaff(d.name)}
+              className="justify-self-center"
+            />
+          </Fragment>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-navy-400">
+        "Provided" is the applicant confirming they've sent/brought it in. "Verified" is the school
+        office confirming it's actually been received — that's what's required before an offer can be made.
+      </p>
+      {canEdit && (
+        <Button variant="outline" onClick={save} loading={saving} className="mt-2">Save</Button>
       )}
     </div>
   );
@@ -262,6 +300,8 @@ function InterviewForm({ app, onChanged, setError }) {
     scheduledAt: app.interview?.scheduledAt ? app.interview.scheduledAt.slice(0, 16) : "",
     location: app.interview?.location || "",
     notes: app.interview?.notes || "",
+    completed: app.interview?.completed || false,
+    outcome: app.interview?.outcome || "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -287,8 +327,15 @@ function InterviewForm({ app, onChanged, setError }) {
           <TextField label="Location" value={form.location} onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))} />
         </div>
         <TextField label="Notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+        <label className="flex items-center gap-2 text-sm text-navy-700">
+          <input type="checkbox" checked={form.completed} onChange={(e) => setForm((f) => ({ ...f, completed: e.target.checked }))} />
+          The interview has taken place
+        </label>
+        {form.completed && (
+          <TextField label="Outcome / notes from the interview" value={form.outcome} onChange={(e) => setForm((f) => ({ ...f, outcome: e.target.value }))} />
+        )}
         <Button variant="outline" onClick={save} loading={saving}>
-          {app.interview?.scheduledAt ? "Update interview" : "Schedule interview"}
+          {app.interview?.scheduledAt ? "Save interview" : "Schedule interview"}
         </Button>
       </div>
     </Section>
@@ -300,6 +347,8 @@ function AssessmentForm({ app, onChanged, setError }) {
     scheduledAt: app.assessment?.scheduledAt ? app.assessment.scheduledAt.slice(0, 16) : "",
     notes: app.assessment?.notes || "",
     score: app.assessment?.score ?? "",
+    passMark: app.assessment?.passMark ?? "",
+    completed: app.assessment?.completed || false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -311,6 +360,8 @@ function AssessmentForm({ app, onChanged, setError }) {
         scheduledAt: form.scheduledAt || undefined,
         notes: form.notes || undefined,
         score: form.score !== "" ? Number(form.score) : undefined,
+        passMark: form.passMark !== "" ? Number(form.passMark) : undefined,
+        completed: form.completed,
       });
       onChanged();
     } catch (err) {
@@ -320,14 +371,30 @@ function AssessmentForm({ app, onChanged, setError }) {
     }
   };
 
+  const hasResult = app.assessment?.score !== null && app.assessment?.score !== undefined
+    && app.assessment?.passMark !== null && app.assessment?.passMark !== undefined;
+  const passed = hasResult && app.assessment.score >= app.assessment.passMark;
+
   return (
     <Section title="Entrance assessment">
       <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <TextField label="Date & time" type="datetime-local" value={form.scheduledAt} onChange={(e) => setForm((f) => ({ ...f, scheduledAt: e.target.value }))} />
+          <TextField label="Pass mark" type="number" value={form.passMark} onChange={(e) => setForm((f) => ({ ...f, passMark: e.target.value }))} />
           <TextField label="Score" type="number" value={form.score} onChange={(e) => setForm((f) => ({ ...f, score: e.target.value }))} />
         </div>
         <TextField label="Notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+        <label className="flex items-center gap-2 text-sm text-navy-700">
+          <input type="checkbox" checked={form.completed} onChange={(e) => setForm((f) => ({ ...f, completed: e.target.checked }))} />
+          The assessment has taken place
+        </label>
+        {hasResult && (
+          <p className="text-sm">
+            Result: <span className={`font-medium ${passed ? "text-emerald-700" : "text-red-600"}`}>
+              {app.assessment.score}/{app.assessment.passMark} pass mark — {passed ? "Passed" : "Did not meet pass mark"}
+            </span>
+          </p>
+        )}
         <Button variant="outline" onClick={save} loading={saving}>Save assessment</Button>
       </div>
     </Section>
@@ -337,18 +404,29 @@ function AssessmentForm({ app, onChanged, setError }) {
 function DecisionForm({ app, onChanged, setError }) {
   const [outcome, setOutcome] = useState(app.decision?.outcome || "accepted");
   const [notes, setNotes] = useState(app.decision?.notes || "");
+  const [blockedReason, setBlockedReason] = useState("");
   const [saving, setSaving] = useState(false);
 
   const canDecide = !["accepted", "waitlisted", "rejected", "enrolled", "withdrawn"].includes(app.status);
 
-  const save = async () => {
+  const documentsVerified = app.documentsChecklist.every((d) => d.verifiedByStaff);
+  const interviewDone = !app.interview?.scheduledAt || app.interview.completed;
+  const assessmentDone = !app.assessment?.scheduledAt || app.assessment.completed;
+  const readyToAccept = documentsVerified && interviewDone && assessmentDone;
+
+  const save = async (override = false) => {
     setError("");
+    setBlockedReason("");
     setSaving(true);
     try {
-      await admissionsApi.recordDecision(app._id, { outcome, notes });
+      await admissionsApi.recordDecision(app._id, { outcome, notes, override });
       onChanged();
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (outcome === "accepted" && !override) {
+        setBlockedReason(getErrorMessage(err));
+      } else {
+        setError(getErrorMessage(err));
+      }
     } finally {
       setSaving(false);
     }
@@ -368,15 +446,48 @@ function DecisionForm({ app, onChanged, setError }) {
   return (
     <Section title="Decision">
       <div className="space-y-3">
-        <SelectField label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+        {outcome === "accepted" && (
+          <ul className="space-y-1 rounded-md border border-navy-100 bg-navy-50/40 p-3 text-sm">
+            <ReadinessRow ok={documentsVerified} label="All documents verified by staff" />
+            <ReadinessRow ok={interviewDone} label={app.interview?.scheduledAt ? "Interview completed" : "No interview scheduled"} />
+            <ReadinessRow ok={assessmentDone} label={app.assessment?.scheduledAt ? "Assessment completed" : "No assessment scheduled"} />
+          </ul>
+        )}
+
+        {blockedReason && (
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <p>{blockedReason}</p>
+            <Button variant="outline" className="mt-2" onClick={() => save(true)} loading={saving}>
+              Override and accept anyway
+            </Button>
+          </div>
+        )}
+
+        <SelectField label="Outcome" value={outcome} onChange={(e) => { setOutcome(e.target.value); setBlockedReason(""); }}>
           <option value="accepted">Accept</option>
           <option value="waitlisted">Waitlist</option>
           <option value="rejected">Reject</option>
         </SelectField>
         <TextField label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <Button onClick={save} loading={saving}>Record decision</Button>
+        <Button onClick={() => save(false)} loading={saving} disabled={outcome === "accepted" && !readyToAccept && blockedReason === ""}>
+          Record decision
+        </Button>
+        {outcome === "accepted" && !readyToAccept && (
+          <p className="text-xs text-navy-400">
+            Not all readiness checks are met — you'll be offered an override if you proceed.
+          </p>
+        )}
       </div>
     </Section>
+  );
+}
+
+function ReadinessRow({ ok, label }) {
+  return (
+    <li className={`flex items-center gap-2 ${ok ? "text-emerald-700" : "text-navy-500"}`}>
+      <span className={`inline-block h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-navy-300"}`} />
+      {label}
+    </li>
   );
 }
 
