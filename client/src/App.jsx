@@ -14,6 +14,7 @@ import MyClassesPage from "./pages/dashboard/MyClassesPage";
 import AttendancePage from "./pages/dashboard/AttendancePage";
 import AssignmentsPage from "./pages/dashboard/AssignmentsPage";
 import AdmissionsPage from "./pages/dashboard/AdmissionsPage";
+import DocumentsPage from "./pages/dashboard/DocumentsPage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -110,6 +111,10 @@ export default function App() {
                 }
               >
                 <Route path="/dashboard/admissions" element={<AdmissionsPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.PARENT]} />}>
+                <Route path="/dashboard/documents" element={<DocumentsPage />} />
               </Route>
 
               {/* Remaining feature routes mount here module by module:

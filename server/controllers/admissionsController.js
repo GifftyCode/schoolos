@@ -1,9 +1,11 @@
+import path from "path";
 import Application from "../models/Application.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { enrollFromApplication } from "../utils/enrollApplicant.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
+import { deleteFileIfExists } from "../middleware/upload.js";
 import { ROLES } from "../utils/roles.js";
 
 const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.ADMISSIONS_OFFICER];
@@ -256,6 +258,83 @@ export const updateParentDocumentsChecklist = asyncHandler(async (req, res) => {
   await application.save();
 
   res.json({ success: true, message: "Documents updated", data: { application } });
+});
+
+// POST /api/admissions/:id/documents/:name/upload — parent uploads the actual
+// file for one checklist item. Multer has already saved it to disk (see
+// middleware/upload.js) by the time this runs; this just records the
+// metadata and marks it provided. Re-uploading replaces the old file and
+// resets verifiedByStaff — a new file genuinely needs re-checking.
+export const uploadDocumentFile = asyncHandler(async (req, res) => {
+  const application = await Application.findById(req.params.id).select("+documentsChecklist.filePath");
+  if (!application) throw ApiError.notFound("Application not found");
+  if (req.user.role !== ROLES.PARENT || application.applicant.toString() !== req.user._id.toString()) {
+    throw ApiError.forbidden("You do not have access to this application");
+  }
+  if (!req.file) throw ApiError.badRequest("No file was uploaded");
+
+  const docName = decodeURIComponent(req.params.name);
+  const item = application.documentsChecklist.find((d) => d.name === docName);
+  if (!item) throw ApiError.notFound("That document isn't part of this application's checklist");
+
+  deleteFileIfExists(item.filePath); // remove the previous file, if any, before recording the new one
+
+  item.fileName = req.file.originalname;
+  item.filePath = req.file.path;
+  item.fileSize = req.file.size;
+  item.uploadedAt = new Date();
+  item.submittedByParent = true;
+  item.verifiedByStaff = false; // a new file needs fresh verification
+
+  application.pushTimeline(application.status, `Document uploaded: ${docName}`, req.user._id);
+  await application.save();
+
+  res.json({ success: true, message: "Document uploaded", data: { application } });
+});
+
+// GET /api/admissions/:id/documents/:name/download — authenticated download,
+// not a public static file route, since these can be sensitive documents.
+export const downloadDocumentFile = asyncHandler(async (req, res) => {
+  const application = await Application.findById(req.params.id).select("+documentsChecklist.filePath");
+  if (!application) throw ApiError.notFound("Application not found");
+  assertOwnerOrStaff(req.user, application);
+
+  const docName = decodeURIComponent(req.params.name);
+  const item = application.documentsChecklist.find((d) => d.name === docName);
+  if (!item || !item.filePath) throw ApiError.notFound("No file has been uploaded for this document yet");
+
+  res.download(path.resolve(item.filePath), item.fileName);
+});
+
+// GET /api/admissions/my-documents — parent's own uploaded documents,
+// aggregated across all their applications. Gives real purpose to the
+// "Documents" sidebar item.
+export const listMyDocuments = asyncHandler(async (req, res) => {
+  if (req.user.role !== ROLES.PARENT) throw ApiError.forbidden();
+
+  const applications = await Application.find({ applicant: req.user._id })
+    .select("studentFirstName studentLastName status documentsChecklist");
+
+  const documents = [];
+  for (const app of applications) {
+    for (const doc of app.documentsChecklist) {
+      if (doc.fileName) {
+        documents.push({
+          applicationId: app._id,
+          studentName: `${app.studentFirstName} ${app.studentLastName}`,
+          applicationStatus: app.status,
+          documentName: doc.name,
+          fileName: doc.fileName,
+          fileSize: doc.fileSize,
+          uploadedAt: doc.uploadedAt,
+          verifiedByStaff: doc.verifiedByStaff,
+        });
+      }
+    }
+  }
+  documents.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+
+  res.json({ success: true, data: { documents } });
 });
 
 // PATCH /api/admissions/:id/fee — mark the application fee paid/waived/unpaid

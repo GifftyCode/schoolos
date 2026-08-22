@@ -1,4 +1,4 @@
-import { useEffect, useState, Fragment } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { admissionsApi } from "../../api/admissionsApi";
 import { useAuth } from "../../context/AuthContext";
@@ -199,66 +199,124 @@ function Field({ label, value }) {
 
 function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
   const [checklist, setChecklist] = useState(app.documentsChecklist);
-  const [saving, setSaving] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
+  const [uploadingName, setUploadingName] = useState(null);
+  const [downloadingName, setDownloadingName] = useState(null);
+  const fileInputRefs = {};
 
   useEffect(() => setChecklist(app.documentsChecklist), [app.documentsChecklist]);
 
-  const toggleParent = (name) =>
-    setChecklist((c) => c.map((d) => (d.name === name ? { ...d, submittedByParent: !d.submittedByParent } : d)));
   const toggleStaff = (name) =>
     setChecklist((c) => c.map((d) => (d.name === name ? { ...d, verifiedByStaff: !d.verifiedByStaff } : d)));
 
-  const save = async () => {
+  const saveStaffVerification = async () => {
     setError("");
-    setSaving(true);
+    setSavingStaff(true);
     try {
-      if (isStaff) {
-        await admissionsApi.updateDocuments(app._id, checklist.map((d) => ({ name: d.name, verifiedByStaff: d.verifiedByStaff })));
-      } else {
-        await admissionsApi.updateParentDocuments(app._id, checklist.map((d) => ({ name: d.name, submittedByParent: d.submittedByParent })));
-      }
+      await admissionsApi.updateDocuments(app._id, checklist.map((d) => ({ name: d.name, verifiedByStaff: d.verifiedByStaff })));
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
-      setSaving(false);
+      setSavingStaff(false);
     }
   };
 
-  const canEdit = isStaff || isOwner;
+  const onPickFile = (docName, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file later
+    if (!file) return;
+    uploadFile(docName, file);
+  };
+
+  const uploadFile = async (docName, file) => {
+    setError("");
+    setUploadingName(docName);
+    try {
+      await admissionsApi.uploadDocument(app._id, docName, file);
+      onChanged();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setUploadingName(null);
+    }
+  };
+
+  const onDownload = async (docName, fileName) => {
+    setError("");
+    setDownloadingName(docName);
+    try {
+      await admissionsApi.downloadDocument(app._id, docName, fileName);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setDownloadingName(null);
+    }
+  };
 
   return (
     <div>
-      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-1.5 text-sm">
-        <span className="text-xs uppercase tracking-wide text-navy-400" />
-        <span className="text-xs uppercase tracking-wide text-navy-400">Provided</span>
-        <span className="text-xs uppercase tracking-wide text-navy-400">Verified</span>
+      <ul className="divide-y divide-navy-100 rounded-md border border-navy-100">
         {checklist.map((d) => (
-          <Fragment key={d.name}>
-            <span className={d.verifiedByStaff ? "text-charcoal" : "text-navy-500"}>{d.name}</span>
-            <input
-              type="checkbox"
-              checked={d.submittedByParent}
-              disabled={!isOwner}
-              onChange={() => toggleParent(d.name)}
-              className="justify-self-center"
-            />
-            <input
-              type="checkbox"
-              checked={d.verifiedByStaff}
-              disabled={!isStaff}
-              onChange={() => toggleStaff(d.name)}
-              className="justify-self-center"
-            />
-          </Fragment>
+          <li key={d.name} className="p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-navy-900">{d.name}</p>
+                {d.fileName ? (
+                  <p className="text-xs text-navy-500">
+                    {d.fileName} · uploaded {new Date(d.uploadedAt).toLocaleDateString()}
+                  </p>
+                ) : (
+                  <p className="text-xs text-navy-400">No file uploaded yet</p>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {d.fileName && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => onDownload(d.name, d.fileName)}
+                    loading={downloadingName === d.name}
+                  >
+                    Download
+                  </Button>
+                )}
+                {isOwner && (
+                  <>
+                    <input
+                      ref={(el) => (fileInputRefs[d.name] = el)}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => onPickFile(d.name, e)}
+                    />
+                    <Button
+                      variant="outline"
+                      onClick={() => fileInputRefs[d.name]?.click()}
+                      loading={uploadingName === d.name}
+                    >
+                      {d.fileName ? "Replace" : "Upload"}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <label className="mt-2 flex items-center gap-2 text-xs text-navy-500">
+              <input type="checkbox" checked={d.verifiedByStaff} disabled={!isStaff} onChange={() => toggleStaff(d.name)} />
+              Verified as received by the school office
+            </label>
+          </li>
         ))}
-      </div>
+      </ul>
       <p className="mt-2 text-xs text-navy-400">
-        "Provided" is the applicant confirming they've sent/brought it in. "Verified" is the school
-        office confirming it's actually been received — that's what's required before an offer can be made.
+        Uploading a file marks it provided automatically. Verification is a separate step the
+        school office confirms — required before an offer can be made — and re-uploading resets it.
       </p>
-      {canEdit && (
-        <Button variant="outline" onClick={save} loading={saving} className="mt-2">Save</Button>
+      {isStaff && (
+        <Button variant="outline" onClick={saveStaffVerification} loading={savingStaff} className="mt-2">
+          Save verification
+        </Button>
       )}
     </div>
   );

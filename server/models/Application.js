@@ -27,6 +27,16 @@ const documentItemSchema = new mongoose.Schema(
     // verifiedByStaff, not the parent's self-report, as the source of truth.
     submittedByParent: { type: Boolean, default: false },
     verifiedByStaff: { type: Boolean, default: false },
+    // Real uploaded file (local disk storage — see server/middleware/upload.js
+    // and PROJECT_STATE.md for the "move to S3/Cloudinary before production
+    // deploy" note). filePath is a server-internal path, never sent to the
+    // client directly — files are only ever served through the authenticated
+    // download endpoint, not a public static route, since these can be
+    // sensitive documents (birth certificates, medical records).
+    fileName: { type: String, default: null }, // original filename, shown to users
+    filePath: { type: String, default: null, select: false },
+    fileSize: { type: Number, default: null },
+    uploadedAt: { type: Date, default: null },
   },
   { _id: false }
 );

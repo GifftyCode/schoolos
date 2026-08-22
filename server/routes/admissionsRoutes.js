@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { protect, authorize } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { uploadDocument } from "../middleware/upload.js";
 import { ROLES } from "../utils/roles.js";
 import {
   createApplication, listApplications, getAdmissionsSummary, getSchedule, getApplication,
   updateApplication, submitApplication, withdrawApplication,
   startReview, updateDocumentsChecklist, updateParentDocumentsChecklist, updateFeeStatus,
+  uploadDocumentFile, downloadDocumentFile, listMyDocuments,
   scheduleInterview, scheduleAssessment, recordDecision, respondToOffer,
 } from "../controllers/admissionsController.js";
 import {
@@ -24,12 +26,15 @@ router.post("/", protect, authorize(ROLES.PARENT), validate(createApplicationSch
 router.get("/", protect, listApplications);
 router.get("/summary", protect, staffOnly, getAdmissionsSummary);
 router.get("/schedule", protect, staffOnly, getSchedule); // must precede /:id or Express treats "schedule" as an id
+router.get("/my-documents", protect, authorize(ROLES.PARENT), listMyDocuments); // must also precede /:id
 router.get("/:id", protect, getApplication);
 router.patch("/:id", protect, validate(updateApplicationSchema), updateApplication);
 router.patch("/:id/submit", protect, submitApplication);
 router.patch("/:id/withdraw", protect, withdrawApplication);
 router.patch("/:id/offer-response", protect, validate(offerResponseSchema), respondToOffer);
 router.patch("/:id/documents/parent", protect, authorize(ROLES.PARENT), validate(parentDocumentsChecklistSchema), updateParentDocumentsChecklist);
+router.post("/:id/documents/:name/upload", protect, authorize(ROLES.PARENT), uploadDocument, uploadDocumentFile);
+router.get("/:id/documents/:name/download", protect, downloadDocumentFile); // ownership checked inside
 
 // Staff-only workflow actions
 router.patch("/:id/review", protect, staffOnly, validate(reviewNoteSchema), startReview);

@@ -29,6 +29,10 @@ export function errorHandler(err, req, res, next) {
     statusCode = 401;
     message = "Invalid or expired session, please log in again";
   }
+  if (err.name === "MulterError") {
+    statusCode = 400;
+    message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10MB)" : err.message;
+  }
 
   statusCode = statusCode || 500;
   message = message || "Something went wrong on our end";

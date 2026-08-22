@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 6 + real admissions workflow patch (decision gating, two-sided documents, staff schedule) complete, not yet live-tested.
+Last updated: Feature 6 + real document upload/download + Documents page, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 23 commits so far (`git log --oneline` to see history).
+Git: 25 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -465,14 +465,61 @@ You raised three legitimate "this isn't how a real school works yet" points:
    (not-yet-completed) interview and assessment across all applications in
    one sorted list, with applicant contact info.
 
-**⚠️ Not yet live-tested** — this changed core admissions logic
-significantly, please retest the full pipeline (see below) rather than
-assuming the earlier pass still covers it.
+**✅ Confirmed working** (per your testing) — decision gating, two-sided
+documents, and the staff schedule tab all working as intended. This
+directly led to your follow-up: real file upload instead of a checkbox
+(see the patch below).
+
+## Patch: real document upload/download + a working Documents page
+
+Two more things you flagged:
+
+1. **Documents were self-report only, no actual file.** Now real — parents
+   upload an actual file (PDF/JPG/PNG/DOC/DOCX, 10MB max) via `multer` to
+   local disk storage on the server. Uploading auto-marks it "provided"
+   and **resets staff verification** (a replaced file genuinely needs
+   re-checking). Files are never served from a public route — only through
+   an authenticated download endpoint (owner or staff), since these can be
+   sensitive documents (birth certificates, medical info).
+   - **Known simplification, flagged honestly:** local disk storage does
+     NOT survive redeploys on ephemeral-filesystem hosts (Render, Heroku,
+     etc. wipe the filesystem on every deploy). Fine for local dev and
+     hosts with persistent disks; move to S3/Cloudinary before a real
+     production deploy. The interface is written so that swap only touches
+     `server/middleware/upload.js` and two controller functions — not the
+     routes, validators, or any frontend code.
+2. **The "Documents" sidebar item was a dead link.** Now real — shows
+   every document a parent has uploaded across all their applications,
+   with working downloads.
+
+**⚠️ Not yet live-tested.**
 
 ## Your next local test (do this before Feature 7)
 
-This is a long one — the whole point is testing the full pipeline end to end,
-now including the new gating:
+1. **As a parent** with a draft or submitted application: open it →
+   Documents → **Upload** a real PDF or image for one item → confirm it
+   shows the filename and upload date.
+2. **As staff**: open the same application → confirm you can **Download**
+   that file and it opens correctly → check the "Verified as received"
+   box for it → Save verification.
+3. **Back as the parent**: re-upload a *different* file for that same
+   document → confirm staff's verification checkbox reset to unchecked
+   (proving the "new file needs re-verification" behavior actually works).
+4. Try downloading a document from an application that **isn't yours**
+   (different parent account, or direct API call) — should be rejected.
+5. Check the parent's **Documents** page (sidebar) → confirm the uploaded
+   file(s) appear there with working downloads, aggregated across any
+   applications you've submitted.
+6. Try uploading a disallowed file type (e.g. a `.zip` or `.exe`) — should
+   be rejected with a clear error, not a silent failure or a 500.
+7. Try uploading a file over 10MB — should show "File is too large (max
+   10MB)", not a generic error.
+
+## Earlier test checklist (readiness gating + two-sided documents patch)
+
+This is a long one — the whole point was testing the full pipeline end to end,
+including the new gating. Superseded by file upload above, but still valid
+for the gating logic itself:
 
 1. **As a parent**: Admissions → New application → fill in a child's
    details → Save as draft → reopen → **Edit** works → **Submit application**.
@@ -509,19 +556,26 @@ now including the new gating:
 
 1. **Public marketing website** — can be built in parallel any time.
 2. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
-3. **File storage** (Cloudinary/S3) — deferred; Assignments and Admissions
-   documents currently use text/links/checklists instead of real uploads.
+3. **Cloud file storage** (Cloudinary/S3) — Admissions documents now use
+   REAL local-disk upload/download (Feature 6 patch), but should move to
+   cloud storage before a production deploy (local disk doesn't survive
+   redeploys on ephemeral hosts). Assignments still uses text/links, not
+   uploads — same underlying gap, not yet addressed there.
 4. **Payment gateway** (Stripe/Paystack) — deferred; the admissions
    application fee is recorded but marked paid manually by staff. Finance
    (Feature 8 candidate) will need this for real fee collection.
-5. Assessments, Results, Report cards.
-6. Finance: fee structures, invoices, payments, receipts.
-7. Communications, Notifications, Events, Calendar.
-8. Library, Transport, Boarding, Inventory, HR/Leave.
-9. Reporting/Analytics (a school-wide attendance trends dashboard would sit
-   here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
-10. A proper first-admin bootstrap script (currently manual — see below).
-11. Automatic parent notification on absence/discrepancy/new assignment/
+5. **General Document Management** (spec §34 — staff docs, school
+   policies, forms, certificates, secure access control) — the parent
+   Documents page currently only shows admissions documents; the
+   school-wide version is a separate, larger, not-yet-built module.
+6. Assessments, Results, Report cards.
+7. Finance: fee structures, invoices, payments, receipts.
+8. Communications, Notifications, Events, Calendar.
+9. Library, Transport, Boarding, Inventory, HR/Leave.
+10. Reporting/Analytics (a school-wide attendance trends dashboard would sit
+    here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
+11. A proper first-admin bootstrap script (currently manual — see below).
+12. Automatic parent notification on absence/discrepancy/new assignment/
     admissions status change (spec calls for this; needs the Notifications
     module first).
 

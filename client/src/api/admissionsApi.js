@@ -21,4 +21,29 @@ export const admissionsApi = {
   recordDecision: (id, payload) => api.patch(`/admissions/${id}/decision`, payload).then((r) => r.data),
   getSchedule: (type, upcomingOnly) =>
     api.get("/admissions/schedule", { params: { type, upcomingOnly } }).then((r) => r.data),
+
+  uploadDocument: (id, docName, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return api
+      .post(`/admissions/${id}/documents/${encodeURIComponent(docName)}/upload`, formData)
+      .then((r) => r.data);
+  },
+  // Downloads via the authenticated axios instance (so the JWT header is
+  // attached) rather than a plain <a href>, since a plain link can't carry
+  // an Authorization header and these files aren't served from a public route.
+  downloadDocument: async (id, docName, fileName) => {
+    const response = await api.get(`/admissions/${id}/documents/${encodeURIComponent(docName)}/download`, {
+      responseType: "blob",
+    });
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName || docName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+  myDocuments: () => api.get("/admissions/my-documents").then((r) => r.data),
 };
