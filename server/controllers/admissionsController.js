@@ -292,6 +292,36 @@ export const uploadDocumentFile = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Document uploaded", data: { application } });
 });
 
+// POST /api/admissions/:id/documents/:name/upload/staff — staff digitizing a
+// document that arrived some other way (in person, email, scan). Staff
+// uploading it directly IS the verification — there's no one else to check
+// it — so this sets verifiedByStaff=true immediately, unlike the parent
+// upload path which always resets verification for a fresh file.
+export const uploadDocumentFileByStaff = asyncHandler(async (req, res) => {
+  assertStaff(req.user);
+  const application = await Application.findById(req.params.id).select("+documentsChecklist.filePath");
+  if (!application) throw ApiError.notFound("Application not found");
+  if (!req.file) throw ApiError.badRequest("No file was uploaded");
+
+  const docName = decodeURIComponent(req.params.name);
+  const item = application.documentsChecklist.find((d) => d.name === docName);
+  if (!item) throw ApiError.notFound("That document isn't part of this application's checklist");
+
+  deleteFileIfExists(item.filePath);
+
+  item.fileName = req.file.originalname;
+  item.filePath = req.file.path;
+  item.fileSize = req.file.size;
+  item.uploadedAt = new Date();
+  item.submittedByParent = true; // received via an alternate channel, being digitized by staff
+  item.verifiedByStaff = true;
+
+  application.pushTimeline(application.status, `Document uploaded by school staff: ${docName}`, req.user._id);
+  await application.save();
+
+  res.json({ success: true, message: "Document uploaded", data: { application } });
+});
+
 // GET /api/admissions/:id/documents/:name/download — authenticated download,
 // not a public static file route, since these can be sensitive documents.
 export const downloadDocumentFile = asyncHandler(async (req, res) => {

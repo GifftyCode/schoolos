@@ -233,7 +233,11 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
     setError("");
     setUploadingName(docName);
     try {
-      await admissionsApi.uploadDocument(app._id, docName, file);
+      if (isStaff) {
+        await admissionsApi.uploadDocumentAsStaff(app._id, docName, file);
+      } else {
+        await admissionsApi.uploadDocument(app._id, docName, file);
+      }
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -281,7 +285,7 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
                     Download
                   </Button>
                 )}
-                {isOwner && (
+                {(isOwner || isStaff) && (
                   <>
                     <input
                       ref={(el) => (fileInputRefs[d.name] = el)}
@@ -295,7 +299,7 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
                       onClick={() => fileInputRefs[d.name]?.click()}
                       loading={uploadingName === d.name}
                     >
-                      {d.fileName ? "Replace" : "Upload"}
+                      {d.fileName ? "Replace" : isStaff && !isOwner ? "Upload for applicant" : "Upload"}
                     </Button>
                   </>
                 )}
@@ -310,8 +314,10 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
         ))}
       </ul>
       <p className="mt-2 text-xs text-navy-400">
-        Uploading a file marks it provided automatically. Verification is a separate step the
-        school office confirms — required before an offer can be made — and re-uploading resets it.
+        A parent uploading a file marks it provided automatically, but still needs school
+        verification before an offer can be made. Staff can upload on an applicant's behalf too
+        (for documents received in person, by email, or scanned in) — that upload counts as
+        verification immediately, since staff have seen the document directly.
       </p>
       {isStaff && (
         <Button variant="outline" onClick={saveStaffVerification} loading={savingStaff} className="mt-2">

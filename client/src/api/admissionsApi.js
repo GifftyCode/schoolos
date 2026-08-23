@@ -29,6 +29,16 @@ export const admissionsApi = {
       .post(`/admissions/${id}/documents/${encodeURIComponent(docName)}/upload`, formData)
       .then((r) => r.data);
   },
+  // Staff digitizing a document that arrived some other way (in person,
+  // email, scan) — this auto-verifies since staff uploading it directly IS
+  // the verification.
+  uploadDocumentAsStaff: (id, docName, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return api
+      .post(`/admissions/${id}/documents/${encodeURIComponent(docName)}/upload/staff`, formData)
+      .then((r) => r.data);
+  },
   // Downloads via the authenticated axios instance (so the JWT header is
   // attached) rather than a plain <a href>, since a plain link can't carry
   // an Authorization header and these files aren't served from a public route.

@@ -13,6 +13,8 @@ import classRoutes from "./routes/classRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
 import assignmentRoutes from "./routes/assignmentRoutes.js";
 import admissionsRoutes from "./routes/admissionsRoutes.js";
+import assessmentRoutes from "./routes/assessmentRoutes.js";
+import reportCardRoutes from "./routes/reportCardRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -44,6 +46,8 @@ app.use("/api/classes", classRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/admissions", admissionsRoutes);
+app.use("/api/assessments", assessmentRoutes);
+app.use("/api/report-cards", reportCardRoutes);
 // app.use("/api/finance", financeRoutes);  // next feature
 // ... etc, see PROJECT_STATE.md for the full module list
 

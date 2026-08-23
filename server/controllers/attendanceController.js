@@ -4,6 +4,7 @@ import Student from "../models/Student.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { normalizeDate } from "../utils/normalizeDate.js";
+import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { isClassTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
 
@@ -28,13 +29,7 @@ async function assertCanMarkClass(user, classId) {
 // count toward the rate. Documented assumption; easy to change in one place
 // if the school wants excused absences treated differently.
 function buildSummary(records) {
-  const total = records.length;
-  const counts = { present: 0, absent: 0, late: 0, excused: 0 };
-  records.forEach((r) => {
-    counts[r.status] = (counts[r.status] || 0) + 1;
-  });
-  const rate = total > 0 ? Math.round(((counts.present + counts.late) / total) * 1000) / 10 : null;
-  return { total, ...counts, rate };
+  return buildAttendanceSummary(records);
 }
 
 // POST /api/attendance — bulk mark/update a class's attendance for one date

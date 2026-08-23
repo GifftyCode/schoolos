@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 6 + real document upload/download + Documents page, not yet live-tested.
+Last updated: Feature 7 (Assessments & Results) complete, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 25 commits so far (`git log --oneline` to see history).
+Git: 29 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -492,28 +492,101 @@ Two more things you flagged:
    every document a parent has uploaded across all their applications,
    with working downloads.
 
-**⚠️ Not yet live-tested.**
+**✅ Confirmed working** (per your testing).
 
-## Your next local test (do this before Feature 7)
+## Patch: staff can also upload on an applicant's behalf
 
-1. **As a parent** with a draft or submitted application: open it →
-   Documents → **Upload** a real PDF or image for one item → confirm it
-   shows the filename and upload date.
-2. **As staff**: open the same application → confirm you can **Download**
-   that file and it opens correctly → check the "Verified as received"
-   box for it → Save verification.
-3. **Back as the parent**: re-upload a *different* file for that same
-   document → confirm staff's verification checkbox reset to unchecked
-   (proving the "new file needs re-verification" behavior actually works).
-4. Try downloading a document from an application that **isn't yours**
-   (different parent account, or direct API call) — should be rejected.
-5. Check the parent's **Documents** page (sidebar) → confirm the uploaded
-   file(s) appear there with working downloads, aggregated across any
-   applications you've submitted.
-6. Try uploading a disallowed file type (e.g. a `.zip` or `.exe`) — should
-   be rejected with a clear error, not a silent failure or a 500.
-7. Try uploading a file over 10MB — should show "File is too large (max
-   10MB)", not a generic error.
+Real front-office gap: documents don't only arrive through the parent
+portal (hand-delivered, emailed, scanned in). Staff can now upload for any
+application via the same pipeline. Since staff uploading directly means
+they've seen the document themselves, that upload **auto-verifies**
+immediately — unlike a parent's upload, which always needs a separate
+staff verification step afterward.
+
+**Additional test step:** as staff, open an application and use "Upload
+for applicant" on a document that has no file yet — confirm it uploads
+AND is immediately marked verified (no separate verification step needed
+for staff-sourced uploads).
+
+## Earlier test checklist (document upload/download — confirmed working)
+
+1. Parent uploads a real file for a document → shows filename/upload date.
+2. Staff downloads it, verifies it.
+3. Parent re-uploads a different file → staff verification resets to unchecked.
+4. Downloading someone else's document is rejected.
+5. Parent's Documents page shows uploaded files with working downloads.
+6. Disallowed file types (`.zip` etc.) are rejected with a clear error.
+7. Files over 10MB show "File is too large (max 10MB)."
+
+**✅ All confirmed working.**
+
+## What's built (Feature 7: Assessments & Results) ✅
+
+Builds directly on Class/Subject (Feature 3), the subject-teacher/
+class-teacher ownership patterns from Attendance and Assignments, and the
+configurable grading bands from Feature 2 that had sat unused until now.
+
+**Backend** (`server/`)
+- `utils/attendanceSummary.js` — refactored out of duplicated code in
+  `attendanceController`/`subjectAttendanceController`; now also used by
+  report cards. Three consumers, one calculation.
+- `utils/grading.js` — `getGradeForPercentage()` is the ONLY place a grade
+  letter gets computed, always against `SchoolSettings.gradingBands`.
+- `models/Assessment.js` / `models/Result.js` — exam/test/coursework/quiz
+  definitions scoped to class+subject+term, with a `weight` field for
+  term-average calculation; one score per student per assessment.
+- `resultController.getResultsSheet` — roster + scores + **live class
+  rank** (standard competition ranking, ties share a rank).
+- `models/ReportCard.js` — deliberately lightweight: only comments/
+  conduct/publish state are stored. Subject grades and attendance are
+  **computed live** from Results/Attendance every time a report card is
+  requested, never cached — they can't drift from the source data.
+- `reportCardController.getReportCard` — aggregates every assessment in
+  the student's class for a term, computes each subject's
+  weight-normalized average (only counting assessments with an entered
+  result), an overall average, and an attendance summary using the term's
+  actual start/end dates from Settings. **Access gated like the daily
+  attendance register**: full/preview access is leadership or the
+  class teacher only, not every subject teacher — parents/students only
+  ever see it once published.
+
+**Frontend** (`client/`)
+- `TeacherAssessmentsView` + `ResultsEntryModal` (score/comment entry with
+  live rank column)
+- `StudentResultsView` / `ParentResultsView` (tabbed across children) with
+  a "View report card" button
+- `ReportCardModal` — year/term pickers, subject table, overall row,
+  attendance cards, editable comments + publish toggle for the class
+  teacher/leadership, read-only + "not yet published" message otherwise
+- **Nav bug fixed**: the teacher role has been missing a Results sidebar
+  entry entirely since Feature 1 — nobody caught it until this feature
+  needed it. Added.
+- Build verified clean. **Not yet live-tested.**
+
+## Your next local test (do this before Feature 8)
+
+1. **Settings** → confirm your academic year has at least one term with
+   real start/end dates (needed for the attendance section of report cards).
+2. **As a teacher**: Results → New assessment → pick a class/subject you
+   teach → pick the term → save. Click into it → enter scores for a few
+   students (leave one blank) → Save results → confirm the **rank** column
+   updates correctly (highest score = rank 1, ties share a rank).
+3. **As the same or another teacher**, create a second assessment in the
+   same subject/term with a different weight, enter scores.
+4. **As a student** in that class: Results → confirm both assessments show
+   with correct %/grade (cross-check the grade against your configured
+   grading bands in Settings).
+5. Click **View report card** → pick the right year/term → as a
+   non-class-teacher this should say "not yet published." Confirm.
+6. **As the class teacher** (or admin) for that class: open the same
+   student's report card → confirm you see the full breakdown (this is the
+   staff preview, works before publishing) → the subject average should
+   match a weighted calculation of the two assessments, not a simple mean.
+7. Add a **conduct** note and a comment, save, then **Publish**.
+8. **Back as the student/parent**: confirm the report card is now visible
+   with the comments and correct attendance numbers for that term's date range.
+9. As a teacher who does NOT teach that subject/class, confirm they can't
+   reach the results-entry screen or a full report-card preview for that student.
 
 ## Earlier test checklist (readiness gating + two-sided documents patch)
 
@@ -568,16 +641,19 @@ for the gating logic itself:
    policies, forms, certificates, secure access control) — the parent
    Documents page currently only shows admissions documents; the
    school-wide version is a separate, larger, not-yet-built module.
-6. Assessments, Results, Report cards.
+6. **Timetable-based (period-level) results/attendance** — Assessments and
+   Attendance are both term/subject-scoped, not tied to actual class
+   periods, since Timetable isn't built (see item 2).
 7. Finance: fee structures, invoices, payments, receipts.
 8. Communications, Notifications, Events, Calendar.
 9. Library, Transport, Boarding, Inventory, HR/Leave.
-10. Reporting/Analytics (a school-wide attendance trends dashboard would sit
-    here, on top of `getClassAttendanceSummary`), Audit logs, security hardening.
+10. Reporting/Analytics (school-wide dashboards on top of the per-class/
+    per-student data that now exists for attendance and results), Audit
+    logs, security hardening.
 11. A proper first-admin bootstrap script (currently manual — see below).
 12. Automatic parent notification on absence/discrepancy/new assignment/
-    admissions status change (spec calls for this; needs the Notifications
-    module first).
+    new results/admissions status change (spec calls for this; needs the
+    Notifications module first).
 
 ## Demo/seed accounts
 
