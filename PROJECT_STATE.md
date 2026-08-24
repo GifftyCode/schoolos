@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 7 (Assessments & Results) complete, not yet live-tested.
+Last updated: Feature 7 + missing "Add term" UI fix, not yet live-tested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 29 commits so far (`git log --oneline` to see history).
+Git: 31 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -562,6 +562,14 @@ configurable grading bands from Feature 2 that had sat unused until now.
   entry entirely since Feature 1 — nobody caught it until this feature
   needed it. Added.
 - Build verified clean. **Not yet live-tested.**
+
+## Patch: missing "Add term" UI
+
+You hit a real dead end testing Feature 7: the backend for adding a term
+has existed since Feature 2, but there was never a form for it in Settings
+— flagged as deferred at the time, forgotten until Assessments actually
+needed a term to exist. Fixed: each academic year in Settings now lists
+its terms and has an "Add term" button. No backend changes needed.
 
 ## Your next local test (do this before Feature 8)
 

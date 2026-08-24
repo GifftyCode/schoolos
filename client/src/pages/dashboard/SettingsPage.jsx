@@ -16,6 +16,10 @@ export default function SettingsPage() {
   const [yearModalOpen, setYearModalOpen] = useState(false);
   const [yearForm, setYearForm] = useState({ label: "", startDate: "", endDate: "" });
   const [yearError, setYearError] = useState("");
+  const [termModalYearId, setTermModalYearId] = useState(null); // which year's "Add term" modal is open
+  const [termForm, setTermForm] = useState({ name: "", startDate: "", endDate: "" });
+  const [termError, setTermError] = useState("");
+  const [savingTerm, setSavingTerm] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -67,6 +71,22 @@ export default function SettingsPage() {
   const activateYear = async (yearId) => {
     const { data } = await settingsApi.activateAcademicYear(yearId);
     setSettings(data.settings);
+  };
+
+  const onCreateTerm = async (e) => {
+    e.preventDefault();
+    setTermError("");
+    setSavingTerm(true);
+    try {
+      const { data } = await settingsApi.addTerm(termModalYearId, termForm);
+      setSettings(data.settings);
+      setTermModalYearId(null);
+      setTermForm({ name: "", startDate: "", endDate: "" });
+    } catch (err) {
+      setTermError(getErrorMessage(err));
+    } finally {
+      setSavingTerm(false);
+    }
   };
 
   if (loading || !form) {
@@ -130,17 +150,34 @@ export default function SettingsPage() {
         ) : (
           <ul className="mt-4 divide-y divide-navy-100">
             {settings.academicYears.map((y) => (
-              <li key={y._id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="text-sm font-medium text-navy-900">
-                    {y.label} {y.isCurrent && <span className="ml-2 rounded-full bg-champagne-400/20 px-2 py-0.5 text-xs text-champagne-600">Current</span>}
-                  </p>
-                  <p className="text-xs text-navy-500">
-                    {new Date(y.startDate).toLocaleDateString()} – {new Date(y.endDate).toLocaleDateString()} · {y.terms.length} term(s)
-                  </p>
+              <li key={y._id} className="py-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-navy-900">
+                      {y.label} {y.isCurrent && <span className="ml-2 rounded-full bg-champagne-400/20 px-2 py-0.5 text-xs text-champagne-600">Current</span>}
+                    </p>
+                    <p className="text-xs text-navy-500">
+                      {new Date(y.startDate).toLocaleDateString()} – {new Date(y.endDate).toLocaleDateString()} · {y.terms.length} term(s)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" onClick={() => setTermModalYearId(y._id)}>
+                      <Plus className="h-4 w-4" /> Add term
+                    </Button>
+                    {!y.isCurrent && (
+                      <Button variant="ghost" onClick={() => activateYear(y._id)}>Set as current</Button>
+                    )}
+                  </div>
                 </div>
-                {!y.isCurrent && (
-                  <Button variant="ghost" onClick={() => activateYear(y._id)}>Set as current</Button>
+
+                {y.terms.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-1">
+                    {y.terms.map((t) => (
+                      <li key={t._id} className="text-xs text-navy-500">
+                        <span className="font-medium text-navy-700">{t.name}</span> — {new Date(t.startDate).toLocaleDateString()} to {new Date(t.endDate).toLocaleDateString()}
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </li>
             ))}
@@ -157,6 +194,22 @@ export default function SettingsPage() {
             <TextField label="End date" type="date" required value={yearForm.endDate} onChange={(e) => setYearForm({ ...yearForm, endDate: e.target.value })} />
           </div>
           <Button type="submit" className="w-full">Add academic year</Button>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(termModalYearId)} onClose={() => setTermModalYearId(null)} title="Add term">
+        <form onSubmit={onCreateTerm} className="space-y-4">
+          <Alert type="error">{termError}</Alert>
+          <TextField label="Term name" placeholder="Term 1" required value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })} />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField label="Start date" type="date" required value={termForm.startDate} onChange={(e) => setTermForm({ ...termForm, startDate: e.target.value })} />
+            <TextField label="End date" type="date" required value={termForm.endDate} onChange={(e) => setTermForm({ ...termForm, endDate: e.target.value })} />
+          </div>
+          <p className="-mt-2 text-xs text-navy-400">
+            These dates matter — Attendance summaries on report cards use a term's exact
+            start/end dates, so set them to match the real school calendar.
+          </p>
+          <Button type="submit" loading={savingTerm} className="w-full">Add term</Button>
         </form>
       </Modal>
     </div>
