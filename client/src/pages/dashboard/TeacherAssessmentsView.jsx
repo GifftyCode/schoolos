@@ -83,10 +83,7 @@ export default function TeacherAssessmentsView() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl text-navy-900">Assessments</h1>
-          <p className="mt-1 text-sm text-navy-500">Exams, tests, coursework and quizzes.</p>
-        </div>
+        <p className="text-sm text-navy-500">Exams, tests, coursework and quizzes.</p>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> New assessment
         </Button>

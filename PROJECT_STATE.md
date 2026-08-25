@@ -1,8 +1,8 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 7 + missing "Add term" UI fix, not yet live-tested.
+Last updated: Feature 7 + report card fixes + missing grading bands UI, not yet retested.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 31 commits so far (`git log --oneline` to see history).
+Git: 35 commits so far (`git log --oneline` to see history).
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -570,6 +570,51 @@ has existed since Feature 2, but there was never a form for it in Settings
 — flagged as deferred at the time, forgotten until Assessments actually
 needed a term to exist. Fixed: each academic year in Settings now lists
 its terms and has an "Add term" button. No backend changes needed.
+
+## Patch: report card "placeholder" bug + missing staff entry point
+
+Two real gaps caught testing Feature 7 (you correctly identified steps
+6-9 couldn't be confirmed):
+
+1. **Report card showed a placeholder with no data.** `ReportCardModal`
+   defaulted its year/term to whichever year is marked globally "current"
+   in Settings, not the year the student's actual class belongs to — those
+   can diverge, and when they do, the report card queries a term with zero
+   matching assessments. Fixed: now resolves the student's class first,
+   defaults to THAT class's year/term.
+2. **No staff UI to open a report card at all.** It only existed on the
+   student's own page and the parent's page — nothing on the teacher/admin
+   side ever called it. Not a testing gap, a genuinely missing feature.
+   New: Results page (staff view) now has an "Assessments" / "Report
+   Cards" tab — the Report Cards tab is class-teacher-scoped (same
+   ownership rule as the daily attendance register — a subject teacher who
+   isn't the class teacher has nothing to manage there, by design) with a
+   roster and "View report card" button per student.
+
+**⚠️ Not yet retested** — please redo steps 5-9 of the checklist below,
+they were the ones blocked by these two gaps.
+
+## Patch: missing grading bands UI + confirmed design decisions
+
+Same pattern as the "Add term" gap: grading bands (the A/B/C/D/F scale,
+configurable per school) have been fully wired on the backend since
+Feature 2 — but there was never a Settings page section to view or edit
+them, so there was genuinely nowhere to "cross-check" a grade against.
+Fixed: Settings now has a "Grading system" section, an editable table
+(grade/min%/max%/remark) with add/remove rows.
+
+Also confirmed, no code changes needed — these already worked as intended:
+- **Assignments (homework) and Assessments (exams/tests) stay separate by
+  design.** A teacher can manually create a "coursework" assessment and
+  enter a derived score if they want assignment work to count toward the
+  report card — no automatic linking, per your explicit preference.
+- **Only the class teacher or admin can publish a report card** — a
+  subject teacher gets no publish button and would be rejected server-side too.
+- **A subject teacher can only enter results for assessments they created**
+  in their own subject — already enforced.
+- **Report card "collation" is automatic**, not manual — it live-computes
+  the cross-subject average the moment it's opened; the class teacher's
+  actual job is just reviewing it, adding comments, and publishing.
 
 ## Your next local test (do this before Feature 8)
 

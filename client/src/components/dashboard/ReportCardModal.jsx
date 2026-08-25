@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { reportCardApi } from "../../api/reportCardApi";
 import { settingsApi } from "../../api/settingsApi";
+import { studentApi } from "../../api/studentApi";
+import { classApi } from "../../api/classApi";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { SelectField } from "../ui/SelectField";
@@ -18,15 +20,39 @@ export function ReportCardModal({ studentId, onClose }) {
   const [comments, setComments] = useState({ classTeacherComment: "", principalComment: "", conduct: "" });
 
   useEffect(() => {
-    settingsApi.get().then(({ data }) => {
-      setAcademicYears(data.settings.academicYears);
-      const current = data.settings.academicYears.find((y) => y.isCurrent) || data.settings.academicYears[0];
-      if (current) {
-        setAcademicYearId(current._id);
-        if (current.terms.length > 0) setTermId(current.terms[current.terms.length - 1]._id);
+    // Deliberately anchored to the STUDENT'S ACTUAL CLASS's academic year,
+    // not just "whichever year is marked globally current" in Settings —
+    // those can silently diverge (e.g. old test data, a class created
+    // under a since-superseded year), and defaulting to the wrong year
+    // means the report card queries for a term with zero matching
+    // assessments and renders an empty "placeholder" even though real
+    // scores exist under the correct term.
+    async function loadDefaults() {
+      const settingsRes = await settingsApi.get();
+      const years = settingsRes.data.settings.academicYears;
+      setAcademicYears(years);
+
+      let targetYear = years.find((y) => y.isCurrent) || years[0];
+      try {
+        const studentRes = await studentApi.get(studentId);
+        const classId = studentRes.data.student.class;
+        if (classId) {
+          const classRes = await classApi.get(classId);
+          const classYear = years.find((y) => y._id === classRes.data.class.academicYearId);
+          if (classYear) targetYear = classYear;
+        }
+      } catch {
+        // Fall back to the global current year if the student/class lookup
+        // fails for any reason — still better than nothing selected.
       }
-    });
-  }, []);
+
+      if (targetYear) {
+        setAcademicYearId(targetYear._id);
+        if (targetYear.terms.length > 0) setTermId(targetYear.terms[targetYear.terms.length - 1]._id);
+      }
+    }
+    loadDefaults();
+  }, [studentId]);
 
   const selectedYear = academicYears.find((y) => y._id === academicYearId);
 

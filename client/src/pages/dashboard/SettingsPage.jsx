@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { settingsApi } from "../../api/settingsApi";
 import { TextField } from "../../components/ui/TextField";
 import { Button } from "../../components/ui/Button";
@@ -20,6 +20,9 @@ export default function SettingsPage() {
   const [termForm, setTermForm] = useState({ name: "", startDate: "", endDate: "" });
   const [termError, setTermError] = useState("");
   const [savingTerm, setSavingTerm] = useState(false);
+  const [gradingBands, setGradingBands] = useState([]);
+  const [gradingError, setGradingError] = useState("");
+  const [savingGrading, setSavingGrading] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -35,6 +38,7 @@ export default function SettingsPage() {
       studentEmailDomain: data.settings.studentEmailDomain || "",
       admissionsApplicationFee: data.settings.admissionsApplicationFee ?? 0,
     });
+    setGradingBands(data.settings.gradingBands);
     setLoading(false);
   };
 
@@ -86,6 +90,33 @@ export default function SettingsPage() {
       setTermError(getErrorMessage(err));
     } finally {
       setSavingTerm(false);
+    }
+  };
+
+  const updateBand = (index, field, value) =>
+    setGradingBands((bands) => bands.map((b, i) => (i === index ? { ...b, [field]: value } : b)));
+
+  const addBand = () =>
+    setGradingBands((bands) => [...bands, { grade: "", minScore: 0, maxScore: 0, remark: "" }]);
+
+  const removeBand = (index) =>
+    setGradingBands((bands) => bands.filter((_, i) => i !== index));
+
+  const saveGradingBands = async () => {
+    setGradingError("");
+    setSavingGrading(true);
+    try {
+      const payload = gradingBands.map((b) => ({
+        grade: b.grade, remark: b.remark || undefined,
+        minScore: Number(b.minScore), maxScore: Number(b.maxScore),
+      }));
+      const { data } = await settingsApi.updateGradingBands(payload);
+      setSettings(data.settings);
+      setGradingBands(data.settings.gradingBands);
+    } catch (err) {
+      setGradingError(getErrorMessage(err));
+    } finally {
+      setSavingGrading(false);
     }
   };
 
@@ -183,6 +214,61 @@ export default function SettingsPage() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="rounded-lg border border-navy-100 bg-white p-6">
+        <h2 className="font-display text-lg text-navy-900">Grading system</h2>
+        <p className="mt-1 text-sm text-navy-500">
+          Every grade shown anywhere in the platform — Results, Report Cards — is computed
+          from these bands. Nothing is hardcoded; change them here and it applies everywhere immediately.
+        </p>
+
+        {gradingError && <div className="mt-3"><Alert type="error">{gradingError}</Alert></div>}
+
+        <div className="mt-4 space-y-2">
+          <div className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] gap-2 text-xs font-semibold uppercase tracking-wide text-navy-400">
+            <span>Grade</span>
+            <span>Min %</span>
+            <span>Max %</span>
+            <span>Remark</span>
+            <span />
+          </div>
+          {gradingBands.map((band, i) => (
+            <div key={i} className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] items-center gap-2">
+              <input
+                value={band.grade}
+                onChange={(e) => updateBand(i, "grade", e.target.value)}
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              />
+              <input
+                type="number" min="0" max="100" value={band.minScore}
+                onChange={(e) => updateBand(i, "minScore", e.target.value)}
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              />
+              <input
+                type="number" min="0" max="100" value={band.maxScore}
+                onChange={(e) => updateBand(i, "maxScore", e.target.value)}
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              />
+              <input
+                value={band.remark || ""}
+                onChange={(e) => updateBand(i, "remark", e.target.value)}
+                placeholder="e.g. Excellent"
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              />
+              <button onClick={() => removeBand(i)} className="text-navy-400 hover:text-red-600" aria-label="Remove band">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center gap-2">
+          <Button variant="outline" onClick={addBand}>
+            <Plus className="h-4 w-4" /> Add band
+          </Button>
+          <Button onClick={saveGradingBands} loading={savingGrading}>Save grading system</Button>
+        </div>
       </div>
 
       <Modal open={yearModalOpen} onClose={() => setYearModalOpen(false)} title="Add academic year">
