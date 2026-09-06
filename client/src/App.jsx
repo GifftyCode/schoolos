@@ -16,6 +16,7 @@ import AssignmentsPage from "./pages/dashboard/AssignmentsPage";
 import AdmissionsPage from "./pages/dashboard/AdmissionsPage";
 import DocumentsPage from "./pages/dashboard/DocumentsPage";
 import AssessmentsPage from "./pages/dashboard/AssessmentsPage";
+import FinancePage from "./pages/dashboard/FinancePage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -131,8 +132,21 @@ export default function App() {
                 <Route path="/dashboard/results" element={<AssessmentsPage />} />
               </Route>
 
-              {/* Remaining feature routes mount here module by module:
-                  /dashboard/finance, etc. */}
+              <Route
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT,
+                      ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.PARENT,
+                    ]}
+                  />
+                }
+              >
+                <Route path="/dashboard/finance" element={<FinancePage />} />
+                <Route path="/dashboard/fees" element={<FinancePage />} />
+              </Route>
+
+              {/* Remaining feature routes mount here module by module */}
             </Route>
           </Route>
 

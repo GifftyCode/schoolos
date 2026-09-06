@@ -27,6 +27,9 @@ const styles = {
   paid: "bg-emerald-50 text-emerald-700",
   verified: "bg-emerald-50 text-emerald-700",
   pending_verification: "bg-amber-50 text-amber-700",
+  partially_paid: "bg-amber-50 text-amber-700",
+  overdue: "bg-red-50 text-red-700",
+  cancelled: "bg-navy-100 text-navy-500",
 };
 
 export function StatusBadge({ status }) {

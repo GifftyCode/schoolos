@@ -1,0 +1,20 @@
+import { api } from "./axios";
+
+export const financeApi = {
+  summary: () => api.get("/finance/summary").then((r) => r.data),
+
+  listFeeStructures: (params) => api.get("/finance/fee-structures", { params }).then((r) => r.data),
+  createFeeStructure: (payload) => api.post("/finance/fee-structures", payload).then((r) => r.data),
+  getFeeStructure: (id) => api.get(`/finance/fee-structures/${id}`).then((r) => r.data),
+  updateFeeStructure: (id, payload) => api.patch(`/finance/fee-structures/${id}`, payload).then((r) => r.data),
+
+  listInvoices: (params) => api.get("/finance/invoices", { params }).then((r) => r.data),
+  createInvoice: (payload) => api.post("/finance/invoices", payload).then((r) => r.data),
+  generateBulkInvoices: (payload) => api.post("/finance/invoices/bulk", payload).then((r) => r.data),
+  getInvoice: (id) => api.get(`/finance/invoices/${id}`).then((r) => r.data),
+  cancelInvoice: (id) => api.patch(`/finance/invoices/${id}/cancel`).then((r) => r.data),
+  recordPayment: (id, payload) => api.post(`/finance/invoices/${id}/payments`, payload).then((r) => r.data),
+
+  studentPayments: (studentId) => api.get(`/finance/payments/student/${studentId}`).then((r) => r.data),
+  getReceipt: (paymentId) => api.get(`/finance/payments/${paymentId}/receipt`).then((r) => r.data),
+};

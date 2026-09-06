@@ -1,0 +1,43 @@
+import mongoose from "mongoose";
+
+const invoiceItemSchema = new mongoose.Schema(
+  { name: { type: String, required: true }, category: { type: String, default: "other" }, amount: { type: Number, required: true, min: 0 } },
+  { _id: false }
+);
+
+const invoiceSchema = new mongoose.Schema(
+  {
+    invoiceNumber: { type: String, required: true, unique: true },
+    student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true },
+    feeStructure: { type: mongoose.Schema.Types.ObjectId, ref: "FeeStructure", default: null },
+
+    academicYearId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    academicYearLabel: { type: String, required: true },
+    termId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    termLabel: { type: String, required: true },
+
+    items: {
+      type: [invoiceItemSchema],
+      validate: { validator: (v) => v.length > 0, message: "At least one item is required" },
+    },
+    discountAmount: { type: Number, default: 0, min: 0 },
+    discountReason: { type: String, trim: true },
+
+    totalAmount: { type: Number, required: true, min: 0 },
+    amountPaid: { type: Number, default: 0, min: 0 },
+
+    dueDate: { type: Date, required: true },
+    status: { type: String, enum: ["unpaid", "partially_paid", "paid", "overdue", "cancelled"], default: "unpaid" },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
+);
+
+invoiceSchema.virtual("balance").get(function () {
+  return Math.max(Math.round((this.totalAmount - this.amountPaid) * 100) / 100, 0);
+});
+
+invoiceSchema.index({ student: 1, createdAt: -1 });
+invoiceSchema.index({ status: 1, dueDate: 1 });
+
+export default mongoose.model("Invoice", invoiceSchema);

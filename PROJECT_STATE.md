@@ -1,8 +1,22 @@
 # PROJECT STATE — Ivory Hall School Platform
 
-Last updated: Feature 7 + report card fixes + missing grading bands UI, not yet retested.
+Last updated: Feature 8 (Finance: fee structures, invoices, payments) complete, not yet live-tested. Recovered from a sandbox environment reset mid-build — see note below.
 Working directory in the build environment: `/home/claude/school-platform`
-Git: 35 commits so far (`git log --oneline` to see history).
+Git: 20 commits so far (`git log --oneline` to see history — note commit
+messages got simplified when the project was pushed to a real GitHub repo
+partway through; the detailed history above this point reflects the
+original build commits before that).
+
+## Note: environment reset recovery
+
+Partway through Feature 8, the sandbox this gets built in was reset and
+lost its filesystem. Nothing was actually lost — every zip handed over
+included full git history, and the last one (through the grading bands
+fix) was re-uploaded and restored successfully. The Finance backend that
+existed only in the lost session was rebuilt from scratch (same code,
+re-typed) and is now safely committed. If this happens again: just
+re-upload your most recent zip and ask to continue — the git history in
+it is the real source of truth, this file is a summary layered on top.
 
 ## How to resume this project (fresh chat or Claude Code)
 
@@ -678,18 +692,91 @@ for the gating logic itself:
     unready application, hit the block, and confirm "Override and accept
     anyway" actually works and records the override in the timeline note.
 
+## What's built (Feature 8: Finance — fee structures, invoices, payments) ✅
+
+Same honesty-scoped decision as Admissions' application fee: no payment
+gateway is integrated (Stripe/Paystack still "planned"). Finance staff
+record payments manually — like confirming a bank transfer — rather than
+a checkout button that doesn't actually charge anyone.
+
+**Backend** (`server/`)
+- `models/FeeStructure.js` — reusable fee template per year group + term
+  (e.g. "Year 9 Day — Term 1"), itemized (tuition/boarding/transport/etc.)
+- `models/Invoice.js` — a student's actual bill. **Items are snapshotted**
+  at creation from whichever fee structure was used — editing that
+  structure later never retroactively changes an invoice already issued.
+- `models/Payment.js` — manually-recorded payments with auto-generated
+  receipt numbers (`RCT-0001`)
+- `utils/financeHelpers.js` — `computeInvoiceStatus()` is the only place
+  invoice status gets decided (unpaid/partially_paid/paid/overdue/
+  cancelled); computed live in API responses so "became overdue purely
+  because time passed" doesn't need a background cron job
+- `invoiceController`: single invoice creation (manual items or from a fee
+  structure), **bulk generation** across a year group (skips students who
+  already have an invoice from that exact fee structure — safe to
+  re-click), role-scoped listing (finance staff: everything; parent:
+  own children only via `?studentId=`), payment recording (hard-capped at
+  the outstanding balance), cancellation (blocked once anything's been paid)
+- `financeSummaryController`: real aggregated dashboard numbers — total
+  revenue, revenue this term, outstanding fees, invoice status counts, a
+  **live** overdue count (not the possibly-stale stored status). Nothing hardcoded.
+
+**Frontend** (`client/`)
+- `FeeStructuresPanel` — create form (year/term/year-group/boarding scope
+  + itemized lines) + list
+- `CreateInvoiceModal` (single) / `BulkGenerateModal` (year-group-wide,
+  pre-selects matching students, reports skipped duplicates)
+- `InvoiceDetailModal` — items/discount/total/paid/balance, payment
+  history, record-payment form, cancel — shared by staff (full actions)
+  and parents (read-only)
+- `ReceiptModal` — printable via browser print (no PDF library — same
+  scope pattern as everywhere else "no infra for X yet" applies)
+- `FinanceDashboard` (staff, real summary cards + Invoices/Fee Structures
+  tabs) / `ParentFeesView` (tabbed across children)
+- Routes at both `/dashboard/finance` (staff nav) and `/dashboard/fees`
+  (parent nav — pre-existing nav config used different paths per role)
+- Build verified clean. **Not yet live-tested.**
+
+## Your next local test (do this before Feature 9)
+
+1. **As admin/accountant**: Settings → confirm you have an academic
+   year+term with real dates. Finance → Fee Structures → create one for a
+   year group you have real students in (e.g. "Year 9 Day — Term 1") with
+   2-3 items.
+2. Finance → Invoices → **Bulk generate** → pick that fee structure → set
+   a due date → confirm it lists the matching students, pre-selected →
+   generate → confirm the right number of invoices were created.
+3. Click into one invoice → confirm items/total match what you configured.
+4. **Record a partial payment** (less than the total) → confirm status
+   becomes "Partially paid" and the balance is correct.
+5. Record a second payment covering the rest → confirm status flips to "Paid".
+6. Try to **cancel** a different, unpaid invoice → should succeed. Try to
+   cancel one with a payment on it → should be rejected.
+7. Click **View receipt** on a payment → confirm it shows correct details
+   and the Print button works.
+8. **As the parent** of that student: Fees → confirm the same invoice
+   shows with the correct status, and you can view (but not record
+   payments on) it.
+9. Try recording a payment as a parent directly via the API — should be rejected.
+10. Set an invoice's due date in the past (or wait), reload the list —
+    confirm it now shows "Overdue" even though nothing was written to the
+    database to make that happen (this is the live-computed status working).
+11. Check the Finance dashboard summary cards reflect real numbers matching
+    what you just did (revenue, outstanding, overdue count).
+
 ## What's explicitly NOT built yet
 
 1. **Public marketing website** — can be built in parallel any time.
 2. **Timetable** (time slots/periods) — deferred; see "Known simplification" above.
-3. **Cloud file storage** (Cloudinary/S3) — Admissions documents now use
-   REAL local-disk upload/download (Feature 6 patch), but should move to
-   cloud storage before a production deploy (local disk doesn't survive
-   redeploys on ephemeral hosts). Assignments still uses text/links, not
-   uploads — same underlying gap, not yet addressed there.
-4. **Payment gateway** (Stripe/Paystack) — deferred; the admissions
-   application fee is recorded but marked paid manually by staff. Finance
-   (Feature 8 candidate) will need this for real fee collection.
+3. **Cloud file storage** (Cloudinary/S3) — Admissions documents use REAL
+   local-disk upload/download, but should move to cloud storage before a
+   production deploy (local disk doesn't survive redeploys on ephemeral
+   hosts). Assignments still uses text/links, not uploads — same
+   underlying gap, not yet addressed there.
+4. **Payment gateway** (Stripe/Paystack) — Finance now has real invoicing
+   and payment tracking (Feature 8), but payments are recorded manually by
+   staff, not collected online. This is the natural next upgrade to
+   Finance specifically, whenever it's prioritized.
 5. **General Document Management** (spec §34 — staff docs, school
    policies, forms, certificates, secure access control) — the parent
    Documents page currently only shows admissions documents; the
@@ -697,16 +784,15 @@ for the gating logic itself:
 6. **Timetable-based (period-level) results/attendance** — Assessments and
    Attendance are both term/subject-scoped, not tied to actual class
    periods, since Timetable isn't built (see item 2).
-7. Finance: fee structures, invoices, payments, receipts.
-8. Communications, Notifications, Events, Calendar.
-9. Library, Transport, Boarding, Inventory, HR/Leave.
-10. Reporting/Analytics (school-wide dashboards on top of the per-class/
-    per-student data that now exists for attendance and results), Audit
-    logs, security hardening.
-11. A proper first-admin bootstrap script (currently manual — see below).
-12. Automatic parent notification on absence/discrepancy/new assignment/
-    new results/admissions status change (spec calls for this; needs the
-    Notifications module first).
+7. Communications, Notifications, Events, Calendar.
+8. Library, Transport, Boarding, Inventory, HR/Leave.
+9. Reporting/Analytics (school-wide dashboards on top of the per-class/
+   per-student data that now exists for attendance, results, and finance),
+   Audit logs, security hardening.
+10. A proper first-admin bootstrap script (currently manual — see below).
+11. Automatic parent notification on absence/discrepancy/new assignment/
+    new results/admissions status change/invoice due (spec calls for this;
+    needs the Notifications module first).
 
 ## Demo/seed accounts
 
