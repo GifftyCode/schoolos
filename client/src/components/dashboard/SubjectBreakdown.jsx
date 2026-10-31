@@ -23,7 +23,7 @@ export function SubjectBreakdown({ data }) {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 <strong>{formatDay(d.date)}</strong>: present on the daily
-                register, but marked absent from {d.missedSubjects.map((s) => s.name).join(", ")}.
+                register, but marked absent from {d.missedSubjects.map((s) => (s.period ? `${s.name} (${s.period}, ${s.startTime})` : s.name)).join(", ")}.
               </span>
             </div>
           ))}

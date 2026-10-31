@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Link } from "react-router-dom";
-import { CalendarClock, UserRoundCheck } from "lucide-react";
+import { AlertTriangle, CalendarClock, UserRoundCheck } from "lucide-react";
+import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
-import type { AdmissionsBlock, TodayLesson } from "@/types/dashboard";
+import type { AdmissionsBlock, ChildSnapshot, TodayLesson } from "@/types/dashboard";
 
 export const STATUS_LABELS: Record<string, string> = {
   submitted: "Submitted",
@@ -61,9 +62,39 @@ export function TodaysLessons({ lessons, perspective }: { lessons: TodayLesson[]
           ))}
         </ol>
       )}
-      <Link to="/dashboard/timetable" className="mt-4 inline-block text-sm font-medium text-accent-strong underline-offset-4 hover:underline">
-        View full timetable
-      </Link>
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
+        {perspective === "teacher" && (
+          <Link to="/dashboard/attendance" className="text-sm font-medium text-accent-strong underline-offset-4 hover:underline">
+            Take registers
+          </Link>
+        )}
+        <Link to="/dashboard/timetable" className="text-sm font-medium text-accent-strong underline-offset-4 hover:underline">
+          View full timetable
+        </Link>
+      </div>
     </Panel>
+  );
+}
+
+/** Lessons skipped while in school, the signal parents most want to hear about early. */
+export function MissedLessonsAlert({ lessons, who }: { lessons: ChildSnapshot["missedLessons"]; who: "your child" | "you" }) {
+  if (lessons.length === 0) return null;
+  return (
+    <div role="status" className="rounded-control border border-warning/30 bg-warning-soft p-3.5 text-sm text-warning">
+      <p className="flex items-center gap-2 font-semibold">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {lessons.length === 1 ? "A lesson was missed this week" : `${lessons.length} lessons were missed this week`}
+      </p>
+      <p className="mt-1 opacity-90">
+        {who === "you" ? "You were" : "Your child was"} in school but marked absent from:
+      </p>
+      <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+        {lessons.map((m) => (
+          <li key={`${m.date}-${m.subject}-${m.period}`}>
+            {m.subject}{m.period ? `, ${m.period}${m.startTime ? ` (${m.startTime})` : ""}` : ""} · {formatDate(m.date, { weekday: "short", day: "numeric", month: "short" })}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

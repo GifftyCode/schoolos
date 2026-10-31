@@ -48,6 +48,8 @@ export interface AttendanceSummary {
 export interface ChildSnapshot {
   attendance: AttendanceSummary;
   lessonsToday: TodayLesson[];
+  /** Lessons missed in the last 7 days while the student was in school. */
+  missedLessons: { date: string; subject: string; period: string | null; startTime: string | null }[];
   outstandingFees: number;
   upcomingAssignments: { _id: string; title: string; dueDate: string }[];
 }

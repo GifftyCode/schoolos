@@ -14,7 +14,7 @@ import type {
   AccountantDashboard, AdmissionsDashboardData, ChildSnapshot, HrDashboard, ParentDashboard,
   StudentDashboard, TeacherDashboard,
 } from "@/types/dashboard";
-import { Panel, TodaysLessons, pipelineItems } from "./shared";
+import { MissedLessonsAlert, Panel, TodaysLessons, pipelineItems } from "./shared";
 
 export function AccountantHome({ data }: { data: AccountantDashboard }) {
   const { finance: f, recentPayments } = data;
@@ -159,6 +159,7 @@ export function ParentHome({ data }: { data: ParentDashboard }) {
               <h2 className="font-display text-xl font-medium text-fg">{c.name}</h2>
               <p className="text-sm text-fg-muted">{c.className ?? "Class not assigned"} · {c.studentId}</p>
             </div>
+            <MissedLessonsAlert lessons={c.missedLessons ?? []} who="your child" />
             <div className="grid grid-cols-2 gap-4">
               <StatTile label="Attendance, 30 days" value={formatPercent(c.attendance.rate)} icon={ClipboardCheck} to="/dashboard/attendance"
                 tone={c.attendance.rate !== null && c.attendance.rate < 90 ? "warning" : "default"}
@@ -203,6 +204,7 @@ export function StudentHome({ data }: { data: StudentDashboard }) {
         <StatTile label="Class" value={s.className ?? "—"} icon={GraduationCap} />
         <StatTile label="Assignments due soon" value={formatNumber(s.upcomingAssignments.length)} icon={CalendarClock} to="/dashboard/assignments" />
       </div>
+      <MissedLessonsAlert lessons={s.missedLessons ?? []} who="you" />
       <TodaysLessons lessons={s.lessonsToday} perspective="class" />
       <Panel title="Upcoming assignments" description="Not yet submitted, due in the next two weeks.">
         <AssignmentList items={s.upcomingAssignments} />

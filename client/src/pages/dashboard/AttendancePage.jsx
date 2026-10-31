@@ -5,6 +5,7 @@ import { Tabs } from "../../components/ui/Tabs";
 import MarkAttendancePanel from "./MarkAttendancePanel";
 import SubjectAttendancePanel from "./SubjectAttendancePanel";
 import MyAttendanceView from "./MyAttendanceView";
+import { MyLessons } from "@/features/attendance/MyLessons";
 import ChildrenAttendanceView from "./ChildrenAttendanceView";
 
 const MARKER_ROLES = [
@@ -14,7 +15,8 @@ const MARKER_ROLES = [
 
 export default function AttendancePage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("daily");
+  const isTeaching = [ROLES.TEACHER, ROLES.FORM_TUTOR].includes(user?.role);
+  const [tab, setTab] = useState(isTeaching ? "lessons" : "daily");
 
   if (MARKER_ROLES.includes(user?.role)) {
     return (
@@ -23,6 +25,7 @@ export default function AttendancePage() {
         <div className="mt-6">
           <Tabs
             tabs={[
+              ...(isTeaching ? [{ label: "My lessons", value: "lessons" }] : []),
               { label: "Daily Register", value: "daily" },
               { label: "By Subject", value: "subject" },
             ]}
@@ -31,7 +34,9 @@ export default function AttendancePage() {
           />
         </div>
         <div className="mt-6">
-          {tab === "daily" ? <MarkAttendancePanel /> : <SubjectAttendancePanel />}
+          {tab === "lessons" && <MyLessons />}
+          {tab === "daily" && <MarkAttendancePanel />}
+          {tab === "subject" && <SubjectAttendancePanel />}
         </div>
       </div>
     );
