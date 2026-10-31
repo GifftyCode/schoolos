@@ -8,8 +8,17 @@ import { Button } from "../ui/Button";
 import { SelectField } from "../ui/SelectField";
 import { TextField } from "../ui/TextField";
 import { Alert } from "../ui/Alert";
+import { FileDown } from "lucide-react";
+import { downloadFile } from "@/lib/download";
+import { getErrorMessage } from "../../utils/getErrorMessage";
+
+const ordinal = (n) => {
+  const v = n % 100;
+  return `${n}${v >= 11 && v <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th")}`;
+};
 
 export function ReportCardModal({ studentId, onClose }) {
+  const [downloading, setDownloading] = useState(false);
   const [academicYears, setAcademicYears] = useState([]);
   const [academicYearId, setAcademicYearId] = useState("");
   const [termId, setTermId] = useState("");
@@ -101,6 +110,17 @@ export function ReportCardModal({ studentId, onClose }) {
     }
   };
 
+  const downloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await downloadFile(`/report-cards/${studentId}/pdf`, { academicYearId, termId }, "Report-card.pdf");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <Modal open onClose={onClose} title="Report card" maxWidth="max-w-2xl">
       <div className="flex gap-3">
@@ -128,13 +148,29 @@ export function ReportCardModal({ studentId, onClose }) {
             <div>
               <p className="font-display text-lg text-fg">{data.student.name}</p>
               <p className="text-sm text-fg-muted">{data.student.studentId} · {data.student.yearGroup} · {data.academicYearLabel}, {data.termLabel}</p>
+              {data.position && (
+                <p className="mt-0.5 text-sm font-medium text-fg">Position {ordinal(data.position)} of {data.classSize}</p>
+              )}
             </div>
-            {data.canEdit && (
-              <Button variant={data.published ? "outline-solid" : "primary"} onClick={togglePublish} loading={saving}>
-                {data.published ? "Unpublish" : "Publish"}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={downloadPdf} loading={downloading}>
+                <FileDown className="h-4 w-4" aria-hidden="true" /> PDF
               </Button>
-            )}
+              {data.canEdit && (
+                <Button variant={data.published ? "outline" : "primary"} onClick={togglePublish} loading={saving}>
+                  {data.published ? "Unpublish" : "Publish"}
+                </Button>
+              )}
+            </div>
           </div>
+          {data.canEdit && data.pendingAssessments > 0 && (
+            <div className="mt-3">
+              <Alert type="warning">
+                {data.pendingAssessments} assessment{data.pendingAssessments > 1 ? "s" : ""} in this term {data.pendingAssessments > 1 ? "are" : "is"} still
+                awaiting moderation and not included yet. Publish this card once leadership has approved them.
+              </Alert>
+            </div>
+          )}
           {!data.published && (
             <p className="mt-1 text-xs text-warning">Not yet published — only staff can see this preview.</p>
           )}

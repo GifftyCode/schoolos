@@ -1,14 +1,11 @@
-import Assessment from "../models/Assessment.js";
-import Result from "../models/Result.js";
-import Attendance from "../models/Attendance.js";
 import ReportCard from "../models/ReportCard.js";
 import Student from "../models/Student.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { assertCanViewStudent, isClassTeacherOf } from "../utils/studentAccess.js";
-import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
-import { getGradeForPercentage } from "../utils/grading.js";
+import { computeReportCard } from "../services/reportCardService.js";
+import { renderReportCard, renderTranscript } from "../services/pdfReports.js";
 import { ROLES } from "../utils/roles.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
@@ -63,56 +60,20 @@ export const getReportCard = asyncHandler(async (req, res) => {
     return res.json({ success: true, data: base });
   }
 
-  const assessments = await Assessment.find({ class: student.class, academicYearId, termId }).populate("subject", "name code");
-  const results = await Result.find({ student: student._id, assessment: { $in: assessments.map((a) => a._id) } });
-  const resultByAssessment = new Map(results.map((r) => [r.assessment.toString(), r]));
-
-  const bySubject = new Map();
-  for (const a of assessments) {
-    const key = a.subject._id.toString();
-    if (!bySubject.has(key)) {
-      bySubject.set(key, { subjectId: a.subject._id, name: a.subject.name, code: a.subject.code, assessments: [] });
-    }
-    const result = resultByAssessment.get(a._id.toString());
-    const percentage = result ? Math.round((result.score / a.maxScore) * 1000) / 10 : null;
-    bySubject.get(key).assessments.push({
-      name: a.name, type: a.type, maxScore: a.maxScore, weight: a.weight,
-      score: result ? result.score : null, percentage, comment: result?.comment || "",
-    });
-  }
-
-  const subjects = Array.from(bySubject.values())
-    .map((s) => {
-      const entered = s.assessments.filter((x) => x.percentage !== null);
-      const totalWeight = entered.reduce((sum, x) => sum + x.weight, 0);
-      const average = totalWeight > 0
-        ? Math.round((entered.reduce((sum, x) => sum + x.percentage * x.weight, 0) / totalWeight) * 10) / 10
-        : null;
-      return {
-        subjectId: s.subjectId, name: s.name, code: s.code, assessments: s.assessments,
-        average, grade: getGradeForPercentage(average, settings.gradingBands),
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  const subjectsWithAverage = subjects.filter((s) => s.average !== null);
-  const overallAverage = subjectsWithAverage.length > 0
-    ? Math.round((subjectsWithAverage.reduce((sum, s) => sum + s.average, 0) / subjectsWithAverage.length) * 10) / 10
-    : null;
-
-  const attendanceRecords = await Attendance.find({
-    student: student._id,
-    date: { $gte: term.startDate, $lte: term.endDate },
-  });
+  const card = await computeReportCard({ student, year, term, settings });
 
   res.json({
     success: true,
     data: {
       ...base,
-      subjects,
-      overallAverage,
-      overallGrade: getGradeForPercentage(overallAverage, settings.gradingBands),
-      attendance: buildAttendanceSummary(attendanceRecords),
+      subjects: card.subjects,
+      overallAverage: card.overallAverage,
+      overallGrade: card.overallGrade,
+      position: card.position,
+      classSize: card.classSize,
+      attendance: card.attendance,
+      // Staff only: results still awaiting moderation, so a card isn't mistaken for final.
+      pendingAssessments: canManage ? card.pendingAssessments : undefined,
       classTeacherComment: reportCardDoc?.classTeacherComment || "",
       principalComment: reportCardDoc?.principalComment || "",
       conduct: reportCardDoc?.conduct || "",
@@ -181,4 +142,93 @@ export const publishReportCard = asyncHandler(async (req, res) => {
     message: published ? "Report card published" : "Report card unpublished",
     data: { reportCard },
   });
+});
+
+// ───────────────────────────── PDF downloads ─────────────────────────────
+
+const schoolInfo = (settings) => ({
+  name: settings.schoolName, address: settings.address, phone: settings.phone, email: settings.email,
+});
+const safe = (s) => String(s).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+
+function sendPdf(res, buffer, filename) {
+  res.set({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="${filename}.pdf"`,
+    "Content-Length": buffer.length,
+    "Cache-Control": "private, no-store",
+  });
+  res.send(buffer);
+}
+
+async function loadStudentForPdf(req) {
+  const student = await Student.findById(req.params.studentId)
+    .populate("user", "firstName lastName")
+    .populate("class", "name")
+    .populate("guardians.parent", "_id");
+  if (!student) throw ApiError.notFound("Student not found");
+  await assertCanViewStudent(req.user, student);
+  return student;
+}
+
+const studentInfo = (student) => ({
+  name: `${student.user.firstName} ${student.user.lastName}`,
+  studentId: student.studentId,
+  className: student.class?.name,
+  yearGroup: student.yearGroup,
+});
+
+// GET /api/report-cards/:studentId/pdf?academicYearId=&termId=
+export const downloadReportCardPdf = asyncHandler(async (req, res) => {
+  const student = await loadStudentForPdf(req);
+  const { academicYearId, termId } = req.query;
+  if (!academicYearId || !termId) throw ApiError.badRequest("academicYearId and termId are required");
+
+  const settings = await SchoolSettings.getSettings();
+  const year = settings.academicYears.id(academicYearId);
+  const term = year?.terms.id(termId);
+  if (!year || !term) throw ApiError.badRequest("Term not found");
+
+  const canManage = await canManageReportCard(req.user, student);
+  const doc = await ReportCard.findOne({ student: student._id, academicYearId, termId });
+  const published = doc?.published || false;
+  if (!published && !canManage) throw ApiError.forbidden("This report card hasn't been published yet");
+
+  const card = await computeReportCard({ student, year, term, settings });
+  const pdf = await renderReportCard({
+    school: schoolInfo(settings),
+    student: studentInfo(student),
+    yearLabel: year.label, termLabel: term.name,
+    card, published, bands: settings.gradingBands,
+    comments: { classTeacher: doc?.classTeacherComment, principal: doc?.principalComment },
+    conduct: doc?.conduct,
+  });
+  sendPdf(res, pdf, `Report-card_${safe(student.studentId)}_${safe(term.name)}_${safe(year.label)}`);
+});
+
+// GET /api/report-cards/:studentId/transcript — every PUBLISHED term, oldest first
+export const downloadTranscriptPdf = asyncHandler(async (req, res) => {
+  const student = await loadStudentForPdf(req);
+  const settings = await SchoolSettings.getSettings();
+  const docs = await ReportCard.find({ student: student._id, published: true });
+
+  const terms = [];
+  for (const d of docs) {
+    const year = settings.academicYears.id(d.academicYearId);
+    const term = year?.terms.id(d.termId);
+    if (!year || !term) continue;
+    terms.push({ year, term, card: await computeReportCard({ student, year, term, settings }) });
+  }
+  terms.sort((a, b) => new Date(a.term.startDate) - new Date(b.term.startDate));
+
+  const pdf = await renderTranscript({
+    school: schoolInfo(settings),
+    student: {
+      ...studentInfo(student),
+      admissionDate: student.admissionDate ? new Date(student.admissionDate).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : undefined,
+    },
+    terms: terms.map((t) => ({ yearLabel: t.year.label, termLabel: t.term.name, card: t.card })),
+    bands: settings.gradingBands,
+  });
+  sendPdf(res, pdf, `Transcript_${safe(student.studentId)}`);
 });

@@ -5,6 +5,7 @@ import { DataTable } from "../../components/ui/DataTable";
 import { SelectField } from "../../components/ui/SelectField";
 import { Button } from "../../components/ui/Button";
 import { ReportCardModal } from "../../components/dashboard/ReportCardModal";
+import { TranscriptButton } from "@/features/exams/TranscriptButton";
 
 export default function StudentResultsView() {
   const [academicYears, setAcademicYears] = useState([]);
@@ -39,7 +40,10 @@ export default function StudentResultsView() {
           <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
           <p className="mt-1 text-sm text-fg-muted">Your assessment scores and grades.</p>
         </div>
-        <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
+        <div className="flex gap-2">
+          {studentId && <TranscriptButton studentId={studentId} />}
+          <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
+        </div>
       </div>
 
       <div className="mt-6 flex gap-3">

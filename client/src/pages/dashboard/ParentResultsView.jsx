@@ -7,6 +7,7 @@ import { DataTable } from "../../components/ui/DataTable";
 import { SelectField } from "../../components/ui/SelectField";
 import { Button } from "../../components/ui/Button";
 import { ReportCardModal } from "../../components/dashboard/ReportCardModal";
+import { TranscriptButton } from "@/features/exams/TranscriptButton";
 
 export default function ParentResultsView() {
   const [children, setChildren] = useState([]);
@@ -49,7 +50,10 @@ export default function ParentResultsView() {
           <p className="mt-1 text-sm text-fg-muted">Assessment scores and grades.</p>
         </div>
         {activeId && (
-          <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
+          <div className="flex gap-2">
+            <TranscriptButton studentId={activeId} />
+            <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
+          </div>
         )}
       </div>
 
