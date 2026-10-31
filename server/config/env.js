@@ -1,0 +1,55 @@
+import "dotenv/config";
+import { z } from "zod";
+
+// Validated once at boot. A missing or weak secret should stop the server
+// immediately with a readable message, not surface later as a vague 500.
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().positive().default(5000),
+    MONGO_URI: z.string().min(1, "MONGO_URI is required"),
+    JWT_ACCESS_SECRET: z.string().min(16, "JWT_ACCESS_SECRET must be at least 16 characters"),
+    JWT_REFRESH_SECRET: z.string().min(16, "JWT_REFRESH_SECRET must be at least 16 characters"),
+    JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+    JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+    CLIENT_URL: z.string().url().default("http://localhost:5173"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
+    SCHOOL_NAME: z.string().default("Ivory Hall International School"),
+    DEFAULT_CURRENCY: z.string().default("NGN"),
+    DEFAULT_TIMEZONE: z.string().default("Africa/Lagos"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.NODE_ENV !== "production") return;
+    const weak = /change_this|secret|password/i;
+    for (const key of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"]) {
+      if (weak.test(v[key]) || v[key].length < 32) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} must be a random string of 32+ characters in production`,
+        });
+      }
+    }
+    if (v.JWT_ACCESS_SECRET === v.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JWT_REFRESH_SECRET"],
+        message: "Access and refresh secrets must differ",
+      });
+    }
+  });
+
+const parsed = schema.safeParse(process.env);
+
+if (!parsed.success) {
+  const lines = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
+  // logger isn't available yet (it depends on env), so write directly.
+  console.error(`\n[env] Invalid environment configuration:\n${lines.join("\n")}\n`);
+  process.exit(1);
+}
+
+export const env = Object.freeze(parsed.data);
+export const isProd = env.NODE_ENV === "production";

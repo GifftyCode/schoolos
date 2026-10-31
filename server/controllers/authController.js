@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
@@ -60,15 +61,39 @@ export const register = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await User.findOne({ email }).select("+password +refreshTokens");
+  const user = await User.findOne({ email }).select(
+    "+password +refreshTokens +failedLoginAttempts +lockUntil"
+  );
+
+  if (user?.lockUntil && user.lockUntil > new Date()) {
+    const minutes = Math.ceil((user.lockUntil - Date.now()) / 60000);
+    throw new ApiError(423, `Too many failed attempts. Try again in ${minutes} minute(s).`);
+  }
+
   if (!user || !(await user.comparePassword(password))) {
+    if (user) {
+      // Atomic increment; lock once the threshold is reached.
+      const updated = await User.findByIdAndUpdate(
+        user._id,
+        { $inc: { failedLoginAttempts: 1 } },
+        { new: true }
+      ).select("+failedLoginAttempts");
+      if (updated.failedLoginAttempts >= env.LOGIN_MAX_ATTEMPTS) {
+        await User.findByIdAndUpdate(user._id, {
+          $set: { lockUntil: new Date(Date.now() + env.LOGIN_LOCK_MINUTES * 60000), failedLoginAttempts: 0 },
+        });
+      }
+    }
     throw ApiError.unauthorized("Incorrect email or password");
   }
   if (!user.isActive) {
     throw ApiError.forbidden("This account has been deactivated. Contact the school office.");
   }
 
-  await User.findByIdAndUpdate(user._id, { lastLoginAt: new Date() });
+  await User.findByIdAndUpdate(user._id, {
+    $set: { lastLoginAt: new Date(), failedLoginAttempts: 0 },
+    $unset: { lockUntil: 1 },
+  });
   const accessToken = await issueTokens(user, res);
 
   res.json({

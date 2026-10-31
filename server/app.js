@@ -1,8 +1,14 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import morgan from "morgan";
+import compression from "compression";
+import hpp from "hpp";
+import mongoSanitize from "express-mongo-sanitize";
+import rateLimit from "express-rate-limit";
+import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
+import { env } from "./config/env.js";
+import { logger } from "./config/logger.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
@@ -20,18 +26,46 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
+// Behind Render/Railway/Nginx, set TRUST_PROXY=1 so rate limits and logs
+// see the real client IP rather than the proxy's.
+app.set("trust proxy", env.TRUST_PROXY);
+app.disable("x-powered-by");
+
+app.use(
+  pinoHttp({
+    logger,
+    autoLogging: { ignore: (req) => req.url === "/api/health" },
+    customLogLevel: (req, res, err) =>
+      err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+  })
+);
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: env.CLIENT_URL,
     credentials: true, // required so the httpOnly refresh cookie is sent/received
   })
 );
+app.use(compression());
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
-if (process.env.NODE_ENV !== "test") {
-  app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
-}
+// Strip Mongo operators ($, .) from user input — blocks NoSQL injection
+// such as { "email": { "$gt": "" } }.
+app.use(mongoSanitize({ replaceWith: "_" }));
+app.use(hpp()); // collapse duplicate query params (?role=a&role=b)
+
+// Baseline limiter for the whole API; auth routes add a stricter one.
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.path === "/health",
+    message: { success: false, message: "Too many requests. Please slow down." },
+  })
+);
 
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "API is running", time: new Date().toISOString() });

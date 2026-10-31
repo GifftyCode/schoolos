@@ -28,6 +28,10 @@ const userSchema = new mongoose.Schema(
 
     lastLoginAt: { type: Date },
 
+    // Brute-force protection: consecutive failures lock the account briefly.
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockUntil: { type: Date, select: false },
+
     // Hashed refresh tokens currently valid for this user (supports multiple
     // devices; each login adds one, each logout/rotate removes one).
     refreshTokens: [{ type: String, select: false }],
@@ -54,6 +58,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
   const obj = this.toObject();
   delete obj.password;
   delete obj.refreshTokens;
+  delete obj.failedLoginAttempts;
+  delete obj.lockUntil;
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
   return obj;

@@ -1,4 +1,5 @@
 import { ApiError } from "../utils/ApiError.js";
+import { logger } from "../config/logger.js";
 
 export function notFoundHandler(req, res, next) {
   next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
@@ -38,7 +39,7 @@ export function errorHandler(err, req, res, next) {
   message = message || "Something went wrong on our end";
 
   if (statusCode >= 500) {
-    console.error("[error]", err);
+    (req.log || logger).error({ err }, "[error]");
   }
 
   res.status(statusCode).json({

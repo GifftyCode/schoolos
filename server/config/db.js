@@ -1,22 +1,25 @@
 import mongoose from "mongoose";
+import { env } from "./env.js";
+import { logger } from "./logger.js";
 
 export async function connectDB() {
-  const uri = process.env.MONGO_URI;
-  if (!uri) {
-    throw new Error("MONGO_URI is not set in environment variables");
-  }
-
   mongoose.set("strictQuery", true);
 
   try {
-    await mongoose.connect(uri);
-    console.log(`[db] connected -> ${mongoose.connection.host}/${mongoose.connection.name}`);
+    await mongoose.connect(env.MONGO_URI, {
+      serverSelectionTimeoutMS: 10_000,
+      maxPoolSize: 20,
+    });
+    logger.info(`[db] connected -> ${mongoose.connection.host}/${mongoose.connection.name}`);
   } catch (err) {
-    console.error("[db] connection failed:", err.message);
+    logger.fatal({ err: err.message }, "[db] connection failed");
     process.exit(1);
   }
 
-  mongoose.connection.on("disconnected", () => {
-    console.warn("[db] disconnected");
-  });
+  mongoose.connection.on("disconnected", () => logger.warn("[db] disconnected"));
+  mongoose.connection.on("reconnected", () => logger.info("[db] reconnected"));
+}
+
+export async function disconnectDB() {
+  await mongoose.connection.close();
 }
