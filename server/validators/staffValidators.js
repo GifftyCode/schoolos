@@ -10,7 +10,7 @@ export const createStaffSchema = z.object({
   lastName: z.string().trim().min(1),
   email: z.string().trim().email(),
   phone: z.string().trim().optional(),
-  role: z.enum(STAFF_ROLES, { errorMap: () => ({ message: "Select a valid staff role" }) }),
+  role: z.enum(STAFF_ROLES, { error: "Select a valid staff role" }),
   department: z.string().trim().optional(),
   jobTitle: z.string().trim().optional(),
   employmentType: z.enum(["full_time", "part_time", "contract"]).optional(),

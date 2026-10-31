@@ -1,0 +1,26 @@
+import mongoose from "mongoose";
+import { beforeAll, afterAll, afterEach } from "vitest";
+
+// Must be set before any app module imports config/env.js.
+process.env.NODE_ENV = "test";
+process.env.MONGO_URI = process.env.TEST_MONGO_URI;
+process.env.JWT_ACCESS_SECRET = "test-access-secret-0123456789abcdef";
+process.env.JWT_REFRESH_SECRET = "test-refresh-secret-0123456789abcdef";
+process.env.CLIENT_URL = "http://localhost:5173";
+process.env.RESEND_API_KEY = "";
+process.env.CLOUDINARY_URL = "";
+process.env.STORAGE_DRIVER = "local";
+process.env.LOGIN_MAX_ATTEMPTS = "3";
+
+beforeAll(async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+});
+
+afterEach(async () => {
+  const { collections } = mongoose.connection;
+  await Promise.all(Object.values(collections).map((c) => c.deleteMany({})));
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+});

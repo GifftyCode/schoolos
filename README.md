@@ -32,11 +32,29 @@ npm install
 npm run dev              # http://localhost:5173
 ```
 
-### 4. Demo accounts (seeded)
-See PROJECT_STATE.md → "Demo accounts" once the seed script has been built (Phase 1 doesn't include seeding yet).
+### 4. First admin
+```
+cd server
+npm run create-admin -- --email you@school.ng --first Ada --last Obi
+```
+
+### 5. Quality checks
+```
+npm install            # root: installs Prettier
+npm run lint           # ESLint (server) + oxlint (client)
+npm run format         # Prettier; `format:check` is what CI runs
+npm test               # server tests (in-memory MongoDB replica set; first run downloads mongod)
+```
+
+### Or run everything with Docker
+```
+docker compose up --build    # client :8080, API :5000, MongoDB replica set :27017
+```
 
 ## Deployment (planned, not yet configured)
 - API: Render / Railway / Fly.io (Node host) + MongoDB Atlas
 - Frontend: Vercel / Netlify
-- File storage: Cloudinary (planned)
-- Payments: Paystack/Stripe (planned)
+- File storage: Cloudinary (set CLOUDINARY_URL; local disk otherwise, dev only)
+- Email: Resend (set RESEND_API_KEY and a verified EMAIL_FROM domain)
+- Payments: Paystack (planned)
+- CI: GitHub Actions (.github/workflows/ci.yml) runs lint, tests, build, format check, audit

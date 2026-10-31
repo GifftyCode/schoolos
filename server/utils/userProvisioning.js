@@ -16,8 +16,6 @@ export function generateTempPassword() {
 // have an account from self-registration, but not always.
 export async function findOrCreateUserByEmail({ firstName, lastName, email, phone, role }) {
   let user = await User.findOne({ email });
-  let tempPassword = null;
-
   if (user) {
     if (user.role !== role) {
       throw ApiError.conflict(
@@ -27,7 +25,7 @@ export async function findOrCreateUserByEmail({ firstName, lastName, email, phon
     return { user, tempPassword: null, isNew: false };
   }
 
-  tempPassword = generateTempPassword();
+  const tempPassword = generateTempPassword();
   user = await User.create({ firstName, lastName, email, phone, role, password: tempPassword });
   return { user, tempPassword, isNew: true };
 }

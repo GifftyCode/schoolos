@@ -9,7 +9,8 @@ export function notFoundHandler(req, res, next) {
 // next(err) and land here with a consistent JSON shape. Never leaks stack
 // traces or internals in production.
 export function errorHandler(err, req, res, next) {
-  let { statusCode, message, details } = err;
+  let { statusCode, message } = err;
+  const { details } = err;
 
   if (err.name === "ValidationError") {
     statusCode = 400;

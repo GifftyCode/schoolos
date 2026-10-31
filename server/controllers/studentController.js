@@ -69,7 +69,6 @@ export const createStudent = asyncHandler(async (req, res) => {
           );
         }
 
-        let isNew = false;
         if (!parentUser) {
           const tempPassword = generateTempPassword();
           [parentUser] = await User.create(
@@ -79,8 +78,7 @@ export const createStudent = asyncHandler(async (req, res) => {
             }],
             { session }
           );
-          isNew = true;
-          const cred = { role: "parent", email: g.email, tempPassword, isNew };
+          const cred = { role: "parent", email: g.email, tempPassword, isNew: true };
           credentials.push(cred);
           newGuardians.push({ user: parentUser, cred });
         }

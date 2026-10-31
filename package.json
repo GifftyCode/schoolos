@@ -1,0 +1,15 @@
+{
+  "name": "school-platform",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "format": "prettier --write \"{client/src,server}/**/*.{js,jsx,ts,tsx,json,css}\" --log-level warn",
+    "format:check": "prettier --check \"{client/src,server}/**/*.{js,jsx,ts,tsx,json,css}\" --log-level warn",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3"
+  }
+}

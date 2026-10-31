@@ -6,7 +6,6 @@ import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
-import { ROLES } from "../utils/roles.js";
 
 const populateClass = (query) =>
   query
