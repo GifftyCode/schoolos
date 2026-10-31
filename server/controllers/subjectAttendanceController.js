@@ -9,6 +9,14 @@ import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { isSubjectTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
+import Staff from "../models/Staff.js";
+import SchoolSettings from "../models/SchoolSettings.js";
+import TimetableEntry from "../models/TimetableEntry.js";
+import Substitution from "../models/Substitution.js";
+import { schoolToday } from "../utils/schoolDate.js";
+import { findTermForDate, isoWeekday } from "../utils/timetable.js";
+import { closureDays } from "../services/calendarService.js";
+import { buildWeek } from "../services/timetableService.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
@@ -22,14 +30,59 @@ async function assertCanMarkSubject(user, classId, subjectId) {
   throw ApiError.forbidden();
 }
 
+/**
+ * Confirms the lesson really is on the timetable for that date and returns who
+ * is teaching it that day: the substitute if cover is arranged, else the
+ * teacher of record. Period marks are only ever accepted for real lessons.
+ */
+async function resolveLesson({ classId, subjectId, slotId, day }) {
+  if (day > schoolToday()) throw ApiError.badRequest("You can't take attendance for a lesson that hasn't happened yet");
+  const dow = isoWeekday(day);
+  if (dow > 5) throw ApiError.badRequest("There are no lessons at weekends");
+
+  const settings = await SchoolSettings.getSettings();
+  const hit = findTermForDate(settings, day);
+  if (!hit) throw ApiError.badRequest("No school term is in session on that date");
+  const closed = (await closureDays(day, day)).get(day.toISOString().slice(0, 10));
+  if (closed) throw ApiError.badRequest(`The school is closed that day (${closed})`);
+
+  const entry = await TimetableEntry.findOne({ termId: hit.term._id, class: classId, subject: subjectId, slot: slotId, dayOfWeek: dow });
+  if (!entry) throw ApiError.badRequest("That lesson isn't on the timetable for this date");
+
+  const [cover, cls] = await Promise.all([
+    Substitution.findOne({ entry: entry._id, date: day }),
+    Class.findById(classId).select("subjects"),
+  ]);
+  const base = cls?.subjects.find((s) => String(s.subject) === String(subjectId))?.teacher ?? null;
+  return { entry, teacherId: cover ? cover.substitute : base, covered: Boolean(cover) };
+}
+
+async function assertCanMarkLesson(user, lesson) {
+  if (LEADERSHIP_ROLES.includes(user.role)) return;
+  if (user.role === ROLES.TEACHER || user.role === ROLES.FORM_TUTOR) {
+    const staff = await Staff.findOne({ user: user._id });
+    if (staff && lesson.teacherId && String(staff._id) === String(lesson.teacherId)) return;
+    throw ApiError.forbidden(
+      lesson.covered ? "This lesson is being covered by another teacher today" : "You are not the teacher of this lesson"
+    );
+  }
+  throw ApiError.forbidden();
+}
+
 function buildSummary(records) {
   return buildAttendanceSummary(records);
 }
 
 // POST /api/attendance/subject — bulk mark a class's attendance for ONE subject on one date
 export const markSubjectAttendance = asyncHandler(async (req, res) => {
-  const { classId, subjectId, date, entries } = req.body;
-  await assertCanMarkSubject(req.user, classId, subjectId);
+  const { classId, subjectId, slotId, date, entries } = req.body;
+  const day = normalizeDate(date);
+  if (slotId) {
+    // Period-level: the timetable decides whether this lesson exists and who may mark it.
+    await assertCanMarkLesson(req.user, await resolveLesson({ classId, subjectId, slotId, day }));
+  } else {
+    await assertCanMarkSubject(req.user, classId, subjectId);
+  }
 
   const [classDoc, subjectExists] = await Promise.all([
     Class.findById(classId),
@@ -41,17 +94,16 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
     throw ApiError.badRequest("This subject is not assigned to this class");
   }
 
-  const day = normalizeDate(date);
-
   const studentIds = entries.map((e) => e.studentId);
   const validCount = await Student.countDocuments({ _id: { $in: studentIds }, class: classId });
   if (validCount !== studentIds.length) {
     throw ApiError.badRequest("One or more students are not currently in this class — refresh and try again");
   }
 
+  const slot = slotId ?? null;
   const ops = entries.map((e) => ({
     updateOne: {
-      filter: { student: e.studentId, subject: subjectId, date: day },
+      filter: { student: e.studentId, subject: subjectId, date: day, slot },
       update: {
         $set: { class: classId, status: e.status, remarks: e.remarks || "", markedBy: req.user._id },
       },
@@ -60,21 +112,30 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
   }));
   await SubjectAttendance.bulkWrite(ops);
 
-  const saved = await SubjectAttendance.find({ class: classId, subject: subjectId, date: day });
+  // A period mark supersedes an older whole-day subject mark for the same students,
+  // otherwise the same lesson would be counted twice.
+  if (slot) {
+    await SubjectAttendance.deleteMany({ student: { $in: studentIds }, subject: subjectId, date: day, slot: null });
+  }
+
+  const saved = await SubjectAttendance.find({ class: classId, subject: subjectId, date: day, slot });
   res.json({ success: true, message: "Subject attendance saved", data: { date: day, entries: saved } });
 });
 
 // GET /api/attendance/subject?classId=&subjectId=&date= — roster merged with existing marks
 export const getSubjectAttendanceSheet = asyncHandler(async (req, res) => {
-  const { classId, subjectId, date } = req.query;
+  const { classId, subjectId, date, slotId } = req.query;
   if (!classId || !subjectId || !date) throw ApiError.badRequest("classId, subjectId and date are required");
-  await assertCanMarkSubject(req.user, classId, subjectId);
-
   const day = normalizeDate(date);
+  if (slotId) {
+    await assertCanMarkLesson(req.user, await resolveLesson({ classId, subjectId, slotId, day }));
+  } else {
+    await assertCanMarkSubject(req.user, classId, subjectId);
+  }
 
   const [students, records] = await Promise.all([
     Student.find({ class: classId, status: "active" }).populate("user", "firstName lastName").sort({ "user.lastName": 1 }),
-    SubjectAttendance.find({ class: classId, subject: subjectId, date: day }),
+    SubjectAttendance.find({ class: classId, subject: subjectId, date: day, slot: slotId ?? null }),
   ]);
 
   const byStudent = new Map(records.map((r) => [r.student.toString(), r]));
@@ -119,6 +180,7 @@ export const getStudentSubjectAttendance = asyncHandler(async (req, res) => {
   const [subjectRecords, dailyRecords] = await Promise.all([
     SubjectAttendance.find({ student: student._id, date: dateFilter })
       .populate("subject", "name code")
+      .populate("slot", "name startTime endTime")
       .sort({ date: -1 }),
     Attendance.find({ student: student._id, date: dateFilter }),
   ]);
@@ -156,7 +218,10 @@ export const getStudentSubjectAttendance = asyncHandler(async (req, res) => {
       discrepancies.push({
         date: daily.date,
         dailyStatus: daily.status,
-        missedSubjects: missed.map((r) => ({ subjectId: r.subject._id, name: r.subject.name, code: r.subject.code })),
+        missedSubjects: missed.map((r) => ({
+          subjectId: r.subject._id, name: r.subject.name, code: r.subject.code,
+          period: r.slot?.name ?? null, startTime: r.slot?.startTime ?? null,
+        })),
       });
     }
   }
@@ -180,4 +245,55 @@ export const getMySubjectAttendance = asyncHandler(async (req, res) => {
   if (!student) throw ApiError.notFound("No student profile is linked to this account");
   req.params.studentId = student._id.toString();
   return getStudentSubjectAttendance(req, res);
+});
+
+// GET /api/attendance/lessons?date=&teacherId=
+// The lessons a teacher is expected to take attendance for on a date, straight
+// from the timetable (cover included), with whether each has been marked yet.
+export const listMyLessons = asyncHandler(async (req, res) => {
+  const today = schoolToday();
+  const day = req.query.date ? normalizeDate(req.query.date) : today;
+  if (Number.isNaN(day.getTime())) throw ApiError.badRequest("Invalid date");
+
+  let staffId;
+  if (LEADERSHIP_ROLES.includes(req.user.role)) {
+    staffId = req.query.teacherId;
+    if (!staffId) throw ApiError.badRequest("Choose a teacher");
+  } else {
+    const staff = await Staff.findOne({ user: req.user._id });
+    if (!staff) return res.json({ success: true, data: { date: day, canMark: day <= today, lessons: [] } });
+    staffId = staff._id;
+  }
+
+  const dow = isoWeekday(day);
+  const week = dow > 5 ? null : await buildWeek({ staffId, weekOf: day });
+  const raw = week?.days.find((d) => d.dayOfWeek === dow)?.lessons ?? [];
+
+  const marks = raw.length
+    ? await SubjectAttendance.aggregate([
+        { $match: { date: day, slot: { $in: raw.map((l) => l.slot._id) }, class: { $in: raw.map((l) => l.class._id) } } },
+        {
+          $group: {
+            _id: { class: "$class", subject: "$subject", slot: "$slot" },
+            total: { $sum: 1 },
+            absent: { $sum: { $cond: [{ $eq: ["$status", "absent"] }, 1, 0] } },
+            late: { $sum: { $cond: [{ $eq: ["$status", "late"] }, 1, 0] } },
+          },
+        },
+      ])
+    : [];
+  const markKey = (c, s, sl) => `${c}:${s}:${sl}`;
+  const markMap = new Map(marks.map((m) => [markKey(m._id.class, m._id.subject, m._id.slot), m]));
+
+  const lessons = raw.map((l) => {
+    const m = markMap.get(markKey(l.class._id, l.subject._id, l.slot._id));
+    const coveredAway = l.cover && String(l.cover.substitute?._id) !== String(staffId);
+    return {
+      ...l,
+      coveredAway: Boolean(coveredAway), // someone else is taking it today
+      marked: m ? { total: m.total, absent: m.absent, late: m.late } : null,
+    };
+  });
+
+  res.json({ success: true, data: { date: day, canMark: day <= today, lessons } });
 });

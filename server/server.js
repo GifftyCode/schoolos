@@ -2,9 +2,14 @@ import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import app from "./app.js";
 import { connectDB, disconnectDB } from "./config/db.js";
+import SubjectAttendance from "./models/SubjectAttendance.js";
 
 async function start() {
   await connectDB();
+
+  // Subject attendance became period-level, so its unique key changed. Build the
+  // new index and drop the superseded one (safe: the new key is strictly looser).
+  await SubjectAttendance.syncIndexes();
 
   const server = app.listen(env.PORT, () => {
     logger.info(`[server] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);

@@ -2,18 +2,18 @@ import Student from "../models/Student.js";
 import Staff from "../models/Staff.js";
 import Class from "../models/Class.js";
 import Attendance from "../models/Attendance.js";
+import SubjectAttendance from "../models/SubjectAttendance.js";
 import Application from "../models/Application.js";
 import Invoice from "../models/Invoice.js";
 import Assignment from "../models/Assignment.js";
 import Submission from "../models/Submission.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { computeFinanceSummary, FINANCE_VIEW_ROLE_LIST } from "./financeSummaryController.js";
 import { lessonsToday } from "../services/timetableService.js";
 import { upcomingFor } from "../services/calendarService.js";
-import { env } from "../config/env.js";
+import { schoolToday } from "../utils/schoolDate.js";
 import { ROLES } from "../utils/roles.js";
 
 // One role-aware endpoint powering the dashboard home. Each role only ever
@@ -23,13 +23,6 @@ import { ROLES } from "../utils/roles.js";
 const LEADERSHIP = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 const TREND_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-// "Today" as the school experiences it (Africa/Lagos by default), expressed
-// as the midnight-UTC date key that attendance records use.
-function schoolToday() {
-  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: env.DEFAULT_TIMEZONE }).format(new Date());
-  return normalizeDate(ymd);
-}
 
 const PIPELINE_STATUSES = [
   "submitted", "under_review", "documents_required",
@@ -215,7 +208,8 @@ async function teacherData(user) {
 
 async function childSnapshot(student) {
   const since = new Date(Date.now() - 30 * DAY_MS);
-  const [records, invoices, assignments] = await Promise.all([
+  const weekAgo = new Date(Date.now() - 7 * DAY_MS);
+  const [records, invoices, assignments, absentLessons, presentDays] = await Promise.all([
     Attendance.find({ student: student._id, date: { $gte: since } }).select("status"),
     Invoice.find({ student: student._id, status: { $ne: "cancelled" } }).select("totalAmount amountPaid dueDate"),
     student.class
@@ -223,7 +217,24 @@ async function childSnapshot(student) {
           .select("_id title dueDate")
           .sort({ dueDate: 1 })
       : [],
+    SubjectAttendance.find({ student: student._id, status: "absent", date: { $gte: weekAgo } })
+      .populate("subject", "name")
+      .populate("slot", "name startTime")
+      .sort({ date: -1 })
+      .limit(30),
+    Attendance.find({ student: student._id, status: { $in: ["present", "late"] }, date: { $gte: weekAgo } }).select("date"),
   ]);
+  // Lessons missed while the student WAS in school that day: the "skipped a class" signal.
+  const inSchool = new Set(presentDays.map((d) => d.date.toISOString().slice(0, 10)));
+  const missedLessons = absentLessons
+    .filter((r) => inSchool.has(r.date.toISOString().slice(0, 10)))
+    .slice(0, 5)
+    .map((r) => ({
+      date: r.date.toISOString().slice(0, 10),
+      subject: r.subject.name,
+      period: r.slot?.name ?? null,
+      startTime: r.slot?.startTime ?? null,
+    }));
   const submitted = assignments.length
     ? new Set(
         (await Submission.find({ student: student._id, assignment: { $in: assignments.map((a) => a._id) } })
@@ -237,6 +248,7 @@ async function childSnapshot(student) {
   return {
     attendance: buildAttendanceSummary(records),
     lessonsToday: lessons,
+    missedLessons,
     outstandingFees: Math.round(outstanding * 100) / 100,
     upcomingAssignments: upcoming.slice(0, 5).map((a) => ({ _id: a._id, title: a.title, dueDate: a.dueDate })),
   };

@@ -8,7 +8,7 @@ import {
 } from "../controllers/attendanceController.js";
 import {
   markSubjectAttendance, getSubjectAttendanceSheet,
-  getStudentSubjectAttendance, getMySubjectAttendance,
+  getStudentSubjectAttendance, getMySubjectAttendance, listMyLessons,
 } from "../controllers/subjectAttendanceController.js";
 import { markAttendanceSchema } from "../validators/attendanceValidators.js";
 import { markSubjectAttendanceSchema } from "../validators/subjectAttendanceValidators.js";
@@ -33,6 +33,7 @@ router.get("/class/:classId/summary", protect, canMark, getClassAttendanceSummar
 // Subject-level attendance (subject-teacher-only, enforced inside the controller)
 router.post("/subject", protect, canMark, validate(markSubjectAttendanceSchema), markSubjectAttendance);
 router.get("/subject", protect, canMark, getSubjectAttendanceSheet);
+router.get("/lessons", protect, canMark, listMyLessons); // timetable-driven: today's lessons to take
 router.get("/subject/me", protect, authorize(ROLES.STUDENT), getMySubjectAttendance);
 router.get("/subject/student/:studentId", protect, getStudentSubjectAttendance); // ownership checked inside
 
