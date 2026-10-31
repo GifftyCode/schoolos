@@ -97,6 +97,11 @@
 
   --focus: #b8965a;
   --overlay: rgb(10 18 32 / 0.5);
+
+  /* Data visualisation: one hue for single-series charts, recessive grid/axes */
+  --chart-1: #3d5273;
+  --chart-grid: #e4dfd3;
+  --chart-axis: #647289;
 }
 
 /* Semantic tokens: dark */
@@ -132,6 +137,10 @@
   --focus: #dcc08a;
   --overlay: rgb(2 6 14 / 0.7);
 
+  --chart-1: #cbaa6e;
+  --chart-grid: #22314a;
+  --chart-axis: #8c9ab3;
+
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px -8px rgb(0 0 0 / 0.5);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 18px 40px -12px rgb(0 0 0 / 0.65);
   --shadow-focus: 0 0 0 4px rgb(220 192 138 / 0.28);
@@ -165,6 +174,10 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
 
   --color-focus: var(--focus);
   --color-overlay: var(--overlay);

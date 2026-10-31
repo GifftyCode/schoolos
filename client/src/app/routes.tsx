@@ -1,0 +1,272 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import {
+  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, UserCog,
+  Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
+  Baby, Library, Bus, type LucideIcon,
+} from "lucide-react";
+import { ROLES, type Role } from "@/utils/roles";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THE route registry. Routing, access control, sidebar, breadcrumbs, page
+// titles and the command palette are all derived from this one list, so a link
+// can never point at a page that doesn't exist or that the role can't open.
+//
+// To add a page: add one entry. To build a "coming soon" module: replace
+// `comingSoon` with `page`.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type NavGroup = "overview" | "people" | "academics" | "finance" | "community" | "operations" | "administration";
+
+export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "people", label: "People" },
+  { id: "academics", label: "Academics" },
+  { id: "finance", label: "Finance" },
+  { id: "community", label: "Community" },
+  { id: "operations", label: "Operations" },
+  { id: "administration", label: "Administration" },
+];
+
+export interface NavPlacement {
+  roles: readonly Role[];
+  icon: LucideIcon;
+  group: NavGroup;
+  /** Overrides the route title for these roles (e.g. "My students"). */
+  label?: string;
+}
+
+export interface AppRoute {
+  /** Path under /dashboard ("" is the dashboard home). */
+  path: string;
+  title: string;
+  /** Who may open it. Omitted = any signed-in user. */
+  roles?: readonly Role[];
+  page?: LazyExoticComponent<ComponentType>;
+  /** Set while a module isn't built yet; renders an honest placeholder. */
+  comingSoon?: string;
+  nav?: NavPlacement[];
+}
+
+const { SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL, TEACHER, FORM_TUTOR, PARENT, STUDENT } = ROLES;
+const { ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER, LIBRARIAN, TRANSPORT_MANAGER } = ROLES;
+
+const ADMINS = [SUPER_ADMIN, ADMIN] as const;
+const LEADERS = [SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL] as const;
+const TEACHING = [TEACHER, FORM_TUTOR] as const;
+const FAMILY = [PARENT, STUDENT] as const;
+const ALL_ROLES = Object.values(ROLES) as Role[];
+
+export const APP_ROUTES: AppRoute[] = [
+  {
+    path: "",
+    title: "Dashboard",
+    nav: [{ roles: ALL_ROLES, icon: LayoutDashboard, group: "overview" }],
+  },
+
+  // ── People
+  {
+    path: "students",
+    title: "Students",
+    roles: [...LEADERS, ADMISSIONS_OFFICER, TEACHER],
+    page: lazy(() => import("@/pages/dashboard/StudentsPage")),
+    nav: [
+      { roles: [...LEADERS, ADMISSIONS_OFFICER], icon: Users, group: "people" },
+      { roles: [TEACHER], icon: Users, group: "people", label: "My students" },
+    ],
+  },
+  {
+    path: "children",
+    title: "My children",
+    roles: [PARENT],
+    comingSoon: "A single view of each child's profile, class, health notes and guardians.",
+    nav: [{ roles: [PARENT], icon: Baby, group: "people" }],
+  },
+  {
+    path: "staff",
+    title: "Staff",
+    roles: [...ADMINS, HR_MANAGER],
+    page: lazy(() => import("@/pages/dashboard/StaffPage")),
+    nav: [{ roles: [...ADMINS, HR_MANAGER], icon: UserCog, group: "people" }],
+  },
+  {
+    path: "admissions",
+    title: "Admissions",
+    roles: [...LEADERS, ADMISSIONS_OFFICER, PARENT],
+    page: lazy(() => import("@/pages/dashboard/AdmissionsPage")),
+    nav: [
+      { roles: [...LEADERS, PARENT], icon: GraduationCap, group: "people" },
+      { roles: [ADMISSIONS_OFFICER], icon: GraduationCap, group: "people", label: "Applications" },
+    ],
+  },
+  {
+    path: "documents",
+    title: "Documents",
+    roles: [PARENT],
+    page: lazy(() => import("@/pages/dashboard/DocumentsPage")),
+    nav: [{ roles: [PARENT], icon: FolderOpen, group: "people" }],
+  },
+
+  // ── Academics
+  {
+    path: "academics",
+    title: "Academics",
+    roles: LEADERS,
+    page: lazy(() => import("@/pages/dashboard/AcademicsPage")),
+    nav: [{ roles: LEADERS, icon: BookOpen, group: "academics" }],
+  },
+  {
+    path: "classes",
+    title: "My classes",
+    roles: TEACHING,
+    page: lazy(() => import("@/pages/dashboard/MyClassesPage")),
+    nav: [{ roles: TEACHING, icon: BookOpen, group: "academics" }],
+  },
+  {
+    path: "timetable",
+    title: "Timetable",
+    roles: [...LEADERS, ...TEACHING, STUDENT],
+    comingSoon: "Weekly periods, rooms, clash detection and substitute cover.",
+    nav: [{ roles: [...LEADERS, ...TEACHING, STUDENT], icon: CalendarClock, group: "academics" }],
+  },
+  {
+    path: "attendance",
+    title: "Attendance",
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    page: lazy(() => import("@/pages/dashboard/AttendancePage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: ClipboardCheck, group: "academics" }],
+  },
+  {
+    path: "assignments",
+    title: "Assignments",
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    page: lazy(() => import("@/pages/dashboard/AssignmentsPage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: FileText, group: "academics" }],
+  },
+  {
+    path: "results",
+    title: "Results",
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    page: lazy(() => import("@/pages/dashboard/AssessmentsPage")),
+    nav: [
+      { roles: LEADERS, icon: GraduationCap, group: "academics", label: "Exams & results" },
+      { roles: [...TEACHING, ...FAMILY], icon: GraduationCap, group: "academics" },
+    ],
+  },
+
+  // ── Finance
+  {
+    path: "finance",
+    title: "Finance",
+    roles: [...LEADERS, ACCOUNTANT],
+    page: lazy(() => import("@/pages/dashboard/FinancePage")),
+    nav: [{ roles: [...LEADERS, ACCOUNTANT], icon: Wallet, group: "finance" }],
+  },
+  {
+    path: "fees",
+    title: "Fees",
+    roles: [PARENT],
+    page: lazy(() => import("@/pages/dashboard/FinancePage")),
+    nav: [{ roles: [PARENT], icon: Wallet, group: "finance" }],
+  },
+
+  // ── Community
+  {
+    path: "communications",
+    title: "Communications",
+    roles: LEADERS,
+    comingSoon: "Announcements, bulk email and SMS to parents, staff and classes.",
+    nav: [{ roles: LEADERS, icon: Megaphone, group: "community" }],
+  },
+  {
+    path: "messages",
+    title: "Messages",
+    roles: [...TEACHING, ...FAMILY],
+    comingSoon: "Secure parent–teacher conversations and class threads.",
+    nav: [{ roles: [...TEACHING, ...FAMILY], icon: MessageSquare, group: "community" }],
+  },
+  {
+    path: "calendar",
+    title: "Calendar & events",
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    comingSoon: "Term dates, exams, holidays, parent evenings and school events.",
+    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: CalendarDays, group: "community" }],
+  },
+
+  // ── Operations
+  {
+    path: "library",
+    title: "Library",
+    roles: [LIBRARIAN],
+    comingSoon: "Catalogue, loans, returns and fines.",
+    nav: [{ roles: [LIBRARIAN], icon: Library, group: "operations" }],
+  },
+  {
+    path: "transport",
+    title: "Transport",
+    roles: [TRANSPORT_MANAGER],
+    comingSoon: "Routes, vehicles, drivers and student pick-up lists.",
+    nav: [{ roles: [TRANSPORT_MANAGER], icon: Bus, group: "operations" }],
+  },
+
+  // ── Administration
+  {
+    path: "reports",
+    title: "Reports",
+    roles: [...LEADERS, ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER],
+    comingSoon: "Exportable reports across attendance, results, finance and admissions.",
+    nav: [{ roles: [...LEADERS, ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER], icon: BarChart3, group: "administration" }],
+  },
+  {
+    path: "cms",
+    title: "Website CMS",
+    roles: ADMINS,
+    comingSoon: "Manage the public website: news, events, gallery and pages.",
+    nav: [{ roles: ADMINS, icon: Newspaper, group: "administration" }],
+  },
+  {
+    path: "settings",
+    title: "Settings",
+    roles: ADMINS,
+    page: lazy(() => import("@/pages/dashboard/SettingsPage")),
+    nav: [{ roles: ADMINS, icon: Settings, group: "administration" }],
+  },
+];
+
+// ── Derived helpers ──────────────────────────────────────────────────────────
+
+export const toPath = (route: AppRoute) => (route.path ? `/dashboard/${route.path}` : "/dashboard");
+
+export interface NavItem {
+  label: string;
+  to: string;
+  Icon: LucideIcon;
+}
+export interface NavSection {
+  id: NavGroup;
+  label: string;
+  items: NavItem[];
+}
+
+export function getNavForRole(role: Role | undefined): NavSection[] {
+  if (!role) return [];
+  const sections = new Map<NavGroup, NavItem[]>();
+  for (const route of APP_ROUTES) {
+    const placement = route.nav?.find((n) => n.roles.includes(role));
+    if (!placement) continue;
+    const items = sections.get(placement.group) ?? [];
+    items.push({ label: placement.label ?? route.title, to: toPath(route), Icon: placement.icon });
+    sections.set(placement.group, items);
+  }
+  return NAV_GROUPS.filter((g) => sections.has(g.id)).map((g) => ({
+    id: g.id,
+    label: g.label,
+    items: sections.get(g.id)!,
+  }));
+}
+
+/** Title for the current URL (for breadcrumbs and document.title). */
+export function titleForPath(pathname: string): string {
+  const clean = pathname.replace(/\/+$/, "");
+  const match = APP_ROUTES.find((r) => toPath(r) === clean);
+  return match?.title ?? "Dashboard";
+}

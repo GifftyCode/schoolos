@@ -41,6 +41,8 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ["danger", "danger-soft", 4.5],
   ["info", "info-soft", 4.5],
   ["danger", "surface", 4.5],
+  ["chart-1", "surface", 3], // graphical objects need 3:1
+  ["chart-axis", "surface", 4.5],
 ];
 
 describe.each([
