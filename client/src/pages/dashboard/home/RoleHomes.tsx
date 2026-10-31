@@ -14,7 +14,7 @@ import type {
   AccountantDashboard, AdmissionsDashboardData, ChildSnapshot, HrDashboard, ParentDashboard,
   StudentDashboard, TeacherDashboard,
 } from "@/types/dashboard";
-import { Panel, pipelineItems } from "./shared";
+import { Panel, TodaysLessons, pipelineItems } from "./shared";
 
 export function AccountantHome({ data }: { data: AccountantDashboard }) {
   const { finance: f, recentPayments } = data;
@@ -104,6 +104,7 @@ export function TeacherHome({ data }: { data: TeacherDashboard }) {
         <StatTile label="Submissions to grade" value={formatNumber(t.submissionsToGrade)} icon={FileCheck2} to="/dashboard/assignments" tone={t.submissionsToGrade ? "warning" : "default"} hint={t.submissionsToGrade ? "Waiting for your feedback" : "Nothing waiting"} />
         <StatTile label="Assignments due this week" value={formatNumber(t.assignmentsDueSoon)} icon={CalendarClock} to="/dashboard/assignments" />
       </div>
+      <TodaysLessons lessons={t.lessonsToday} perspective="teacher" />
       {t.registers.length > 0 && (
         <Panel title="Today's registers" description="Classes where you are the class teacher.">
           <ul className="divide-y divide-line">
@@ -165,6 +166,19 @@ export function ParentHome({ data }: { data: ParentDashboard }) {
               <StatTile label="Fees outstanding" value={formatCurrency(c.outstandingFees, data.currency, { compact: true })} icon={Wallet} to="/dashboard/fees"
                 tone={c.outstandingFees > 0 ? "warning" : "success"} hint={c.outstandingFees > 0 ? "Review invoices" : "Fully paid"} />
             </div>
+            {c.lessonsToday.length > 0 && (
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Today</h3>
+                <ul className="space-y-1.5 text-sm">
+                  {c.lessonsToday.map((l) => (
+                    <li key={l.entryId} className="flex justify-between gap-3">
+                      <span className="truncate text-fg">{l.subject}</span>
+                      <span className="shrink-0 tabular-nums text-fg-subtle">{l.start}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Upcoming assignments</h3>
               <AssignmentList items={c.upcomingAssignments} />
@@ -189,6 +203,7 @@ export function StudentHome({ data }: { data: StudentDashboard }) {
         <StatTile label="Class" value={s.className ?? "—"} icon={GraduationCap} />
         <StatTile label="Assignments due soon" value={formatNumber(s.upcomingAssignments.length)} icon={CalendarClock} to="/dashboard/assignments" />
       </div>
+      <TodaysLessons lessons={s.lessonsToday} perspective="class" />
       <Panel title="Upcoming assignments" description="Not yet submitted, due in the next two weeks.">
         <AssignmentList items={s.upcomingAssignments} />
       </Panel>

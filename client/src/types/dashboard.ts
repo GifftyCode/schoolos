@@ -24,6 +24,17 @@ export interface FinanceBlock {
   totalRevenue?: number;
   invoiceCounts?: { unpaid: number; partiallyPaid: number; paid: number; cancelled: number; overdue: number };
 }
+export interface TodayLesson {
+  entryId: string;
+  start: string;
+  end: string;
+  period: string;
+  subject: string;
+  className: string;
+  room: string | null;
+  teacher: string | null;
+  covered: boolean;
+}
 export interface AttendanceSummary {
   total: number;
   present: number;
@@ -34,6 +45,7 @@ export interface AttendanceSummary {
 }
 export interface ChildSnapshot {
   attendance: AttendanceSummary;
+  lessonsToday: TodayLesson[];
   outstandingFees: number;
   upcomingAssignments: { _id: string; title: string; dueDate: string }[];
 }
@@ -65,6 +77,7 @@ export interface HrDashboard {
 export interface TeacherDashboard {
   kind: "teacher";
   teacher: null | {
+    lessonsToday: TodayLesson[];
     classes: number;
     students: number;
     submissionsToGrade: number;

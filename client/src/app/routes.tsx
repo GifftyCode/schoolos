@@ -124,9 +124,9 @@ export const APP_ROUTES: AppRoute[] = [
   {
     path: "timetable",
     title: "Timetable",
-    roles: [...LEADERS, ...TEACHING, STUDENT],
-    comingSoon: "Weekly periods, rooms, clash detection and substitute cover.",
-    nav: [{ roles: [...LEADERS, ...TEACHING, STUDENT], icon: CalendarClock, group: "academics" }],
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    page: lazy(() => import("@/pages/dashboard/TimetablePage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: CalendarClock, group: "academics" }],
   },
   {
     path: "attendance",

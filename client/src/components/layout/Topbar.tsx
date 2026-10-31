@@ -24,7 +24,7 @@ function Breadcrumbs() {
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex items-center gap-1.5 text-sm">
-        <li>
+        <li className={isHome ? undefined : "hidden sm:block"}>
           {isHome ? (
             <span aria-current="page" className="font-medium text-fg">Dashboard</span>
           ) : (
@@ -33,7 +33,7 @@ function Breadcrumbs() {
         </li>
         {!isHome && (
           <>
-            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5 text-fg-subtle" /></li>
+            <li aria-hidden="true" className="hidden sm:block"><ChevronRight className="h-3.5 w-3.5 text-fg-subtle" /></li>
             <li aria-current="page" className="truncate font-medium text-fg">{titleForPath(pathname)}</li>
           </>
         )}
