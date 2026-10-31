@@ -57,6 +57,11 @@ export default function LoginPage() {
           value={form.password}
           onChange={onChange}
         />
+        <div className="-mt-1 text-right">
+          <Link to="/forgot-password" className="text-xs font-medium text-navy-700 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" loading={loading} className="w-full">
           Sign in
         </Button>

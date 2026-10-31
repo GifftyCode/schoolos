@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { authApi } from "../../api/authApi";
+import { TextField } from "../../components/ui/TextField";
+import { Button } from "../../components/ui/Button";
+import { Alert } from "../../components/ui/Alert";
+import { getErrorMessage } from "../../utils/getErrorMessage";
+import { parseFieldErrors } from "../../utils/parseFieldErrors";
+
+export default function ResetPasswordPage() {
+  const [params] = useSearchParams();
+  const token = params.get("token");
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ password: "", confirm: "" });
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setFieldErrors({});
+    if (form.password !== form.confirm) {
+      setFieldErrors({ confirm: "Passwords do not match" });
+      return;
+    }
+    setLoading(true);
+    try {
+      await authApi.resetPassword(token, form.password);
+      setDone(true);
+      setTimeout(() => navigate("/login", { replace: true }), 2500);
+    } catch (err) {
+      setFieldErrors(parseFieldErrors(err));
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!token) {
+    return (
+      <>
+        <h1 className="font-display text-2xl text-navy-900">Link not valid</h1>
+        <div className="mt-6">
+          <Alert type="error">This reset link is missing its token. Request a new one.</Alert>
+        </div>
+        <p className="mt-6 text-center text-sm">
+          <Link to="/forgot-password" className="font-medium text-navy-900 hover:underline">
+            Request a new link
+          </Link>
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="font-display text-2xl text-navy-900">Choose a new password</h1>
+      <p className="mt-1.5 text-sm text-navy-500">Use at least 8 characters.</p>
+
+      {done ? (
+        <div className="mt-8">
+          <Alert type="success">Password updated. Redirecting you to sign in…</Alert>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
+          <Alert type="error">{error}</Alert>
+          <TextField
+            label="New password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={form.password}
+            error={fieldErrors.password}
+            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+          />
+          <TextField
+            label="Confirm new password"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={form.confirm}
+            error={fieldErrors.confirm}
+            onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))}
+          />
+          <Button type="submit" loading={loading} className="w-full">
+            Update password
+          </Button>
+        </form>
+      )}
+    </>
+  );
+}

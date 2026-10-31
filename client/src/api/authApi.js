@@ -8,4 +8,12 @@ export const authApi = {
   me: () => api.get("/auth/me").then((r) => r.data),
   changePassword: (payload) =>
     api.post("/auth/change-password", payload).then((r) => r.data),
+  forgotPassword: (email) =>
+    api.post("/auth/forgot-password", { email }).then((r) => r.data),
+  resetPassword: (token, password) =>
+    api.post("/auth/reset-password", { token, password }).then((r) => r.data),
+  verifyEmail: (token) =>
+    api.post("/auth/verify-email", { token }).then((r) => r.data),
+  resendVerification: () =>
+    api.post("/auth/resend-verification").then((r) => r.data),
 };
