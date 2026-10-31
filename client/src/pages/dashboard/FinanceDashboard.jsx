@@ -1,3 +1,7 @@
+import { formatCurrency, formatNumber } from "@/lib/format";
+import { StatTile } from "@/components/charts/StatTile";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Wallet, Landmark, AlertCircle, CheckCircle2, CalendarRange } from "lucide-react";
 import { useEffect, useState } from "react";
 import { financeApi } from "../../api/financeApi";
 import { Tabs } from "../../components/ui/Tabs";
@@ -14,31 +18,21 @@ export default function FinanceDashboard() {
 
   useEffect(() => { financeApi.summary().then(({ data }) => setSummary(data)); }, []);
 
-  const cards = summary && [
-    { label: "Total revenue", value: `${summary.currency} ${summary.totalRevenue.toLocaleString()}` },
-    { label: "Revenue this term", value: `${summary.currency} ${summary.revenueThisTerm.toLocaleString()}` },
-    { label: "Outstanding fees", value: `${summary.currency} ${summary.outstandingFees.toLocaleString()}` },
-    { label: "Overdue invoices", value: summary.invoiceCounts.overdue },
-    { label: "Paid invoices", value: summary.invoiceCounts.paid },
-  ];
-
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Finance</h1>
-      <p className="mt-1 text-sm text-navy-500">Fees, invoices and payments.</p>
+      <PageHeader title="Finance" description="Fees, invoices and payments." />
 
-      {cards && (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {cards.map((c) => (
-            <div key={c.label} className="rounded-lg border border-navy-100 bg-white p-4">
-              <p className="text-xs uppercase tracking-wide text-navy-500">{c.label}</p>
-              <p className="mt-1 font-display text-xl text-navy-900">{c.value}</p>
-            </div>
-          ))}
+      {summary && (
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+          <StatTile label="Total revenue" icon={Wallet} value={formatCurrency(summary.totalRevenue, summary.currency, { compact: true })} />
+          <StatTile label="Revenue this term" icon={CalendarRange} value={formatCurrency(summary.revenueThisTerm, summary.currency, { compact: true })} />
+          <StatTile label="Outstanding fees" icon={Landmark} value={formatCurrency(summary.outstandingFees, summary.currency, { compact: true })} />
+          <StatTile label="Overdue invoices" icon={AlertCircle} value={formatNumber(summary.invoiceCounts.overdue)} tone={summary.invoiceCounts.overdue ? "danger" : "default"} hint={summary.invoiceCounts.overdue ? "Needs follow-up" : "All caught up"} />
+          <StatTile label="Paid invoices" icon={CheckCircle2} value={formatNumber(summary.invoiceCounts.paid)} />
         </div>
       )}
 
-      <div className="mt-6">
+      <div>
         <Tabs
           tabs={[
             { label: "Invoices", value: "invoices" },

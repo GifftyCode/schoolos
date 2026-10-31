@@ -13,8 +13,8 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (booting) {
     return (
-      <div className="flex h-screen items-center justify-center bg-ivory-50" role="status" aria-label="Loading">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+      <div className="flex h-screen items-center justify-center bg-canvas" role="status" aria-label="Loading">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
       </div>
     );
   }

@@ -10,6 +10,7 @@ import { SelectField } from "../ui/SelectField";
 import { Alert } from "../ui/Alert";
 import { StatusBadge } from "../ui/StatusBadge";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { formatDateTime, formatDay } from "@/lib/format";
 
 const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.ADMISSIONS_OFFICER];
 
@@ -47,7 +48,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
     return (
       <Modal open onClose={onClose} title={loadError ? "Couldn't load application" : "Loading…"}>
         {loadError ? <Alert type="error">{loadError}</Alert> : (
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
         )}
       </Modal>
     );
@@ -57,7 +58,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
     <Modal open onClose={onClose} title={`${app.studentFirstName} ${app.studentLastName}`} maxWidth="max-w-2xl">
       <div className="flex items-center gap-2">
         <StatusBadge status={app.status} />
-        <span className="text-sm text-navy-500">
+        <span className="text-sm text-fg-muted">
           Applying for {app.yearGroupApplyingFor} · {app.boardingPreference === "boarding" ? "Boarding" : "Day"}
         </span>
       </div>
@@ -77,8 +78,8 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
         </div>
       )}
       {isOwner && app.status === "accepted" && app.offerResponse?.accepted === null && (
-        <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-medium text-emerald-800">An offer has been made — congratulations!</p>
+        <div className="mt-4 rounded-md border border-success/30 bg-success-soft p-4">
+          <p className="text-sm font-medium text-success">An offer has been made — congratulations!</p>
           <div className="mt-3 flex gap-2">
             <Button
               onClick={async () => {
@@ -102,14 +103,14 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
         </div>
       )}
       {app.status === "enrolled" && (
-        <p className="mt-4 text-sm text-emerald-700">
+        <p className="mt-4 text-sm text-success">
           Enrolled — Student ID {app.enrolledStudent?.studentId}.
         </p>
       )}
 
       {/* Application details */}
       <Section title="Student">
-        <Field label="Date of birth" value={new Date(app.dateOfBirth).toLocaleDateString()} />
+        <Field label="Date of birth" value={formatDay(app.dateOfBirth)} />
         <Field label="Gender" value={app.gender} />
         <Field label="Nationality" value={app.nationality || "—"} />
       </Section>
@@ -138,7 +139,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
               </Button>
             )}
             {!["submitted", "documents_required"].includes(app.status) && app.status !== "draft" && (
-              <p className="text-sm text-navy-500">Reviewed.</p>
+              <p className="text-sm text-fg-muted">Reviewed.</p>
             )}
           </Section>
 
@@ -150,7 +151,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
 
       {!isStaff && app.interview?.scheduledAt && (
         <Section title="Interview">
-          <Field label="Scheduled for" value={new Date(app.interview.scheduledAt).toLocaleString()} />
+          <Field label="Scheduled for" value={formatDateTime(app.interview.scheduledAt)} />
           {app.interview.location && <Field label="Location" value={app.interview.location} />}
           <Field label="Status" value={app.interview.completed ? "Completed" : "Upcoming"} />
         </Section>
@@ -158,7 +159,7 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
 
       {!isStaff && app.assessment?.scheduledAt && (
         <Section title="Entrance assessment">
-          {app.assessment.scheduledAt && <Field label="Scheduled for" value={new Date(app.assessment.scheduledAt).toLocaleString()} />}
+          {app.assessment.scheduledAt && <Field label="Scheduled for" value={formatDateTime(app.assessment.scheduledAt)} />}
           <Field label="Status" value={app.assessment.completed ? "Completed" : "Upcoming"} />
         </Section>
       )}
@@ -167,9 +168,9 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
         <ul className="space-y-2">
           {app.timeline.slice().reverse().map((t, i) => (
             <li key={i} className="text-sm">
-              <span className="font-medium text-navy-900 capitalize">{t.status.replace(/_/g, " ")}</span>
-              {t.note && <span className="text-navy-500"> — {t.note}</span>}
-              <span className="ml-2 text-xs text-navy-400">{new Date(t.changedAt).toLocaleString()}</span>
+              <span className="font-medium text-fg capitalize">{t.status.replace(/_/g, " ")}</span>
+              {t.note && <span className="text-fg-muted"> — {t.note}</span>}
+              <span className="ml-2 text-xs text-fg-subtle">{formatDateTime(t.changedAt)}</span>
             </li>
           ))}
         </ul>
@@ -184,8 +185,8 @@ export function ApplicationDetailModal({ applicationId, onClose, onEdit }) {
 
 function Section({ title, children }) {
   return (
-    <section className="mt-6 border-t border-navy-100 pt-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">{title}</h3>
+    <section className="mt-6 border-t border-line pt-4">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{title}</h3>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -193,7 +194,7 @@ function Section({ title, children }) {
 
 function Field({ label, value }) {
   return (
-    <p className="text-sm"><span className="text-navy-500">{label}:</span> <span className="text-charcoal">{value}</span></p>
+    <p className="text-sm"><span className="text-fg-muted">{label}:</span> <span className="text-fg">{value}</span></p>
   );
 }
 
@@ -260,18 +261,18 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
 
   return (
     <div>
-      <ul className="divide-y divide-navy-100 rounded-md border border-navy-100">
+      <ul className="divide-y divide-line rounded-md border border-line">
         {checklist.map((d) => (
           <li key={d.name} className="p-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-navy-900">{d.name}</p>
+                <p className="text-sm font-medium text-fg">{d.name}</p>
                 {d.fileName ? (
-                  <p className="text-xs text-navy-500">
-                    {d.fileName} · uploaded {new Date(d.uploadedAt).toLocaleDateString()}
+                  <p className="text-xs text-fg-muted">
+                    {d.fileName} · uploaded {formatDay(d.uploadedAt)}
                   </p>
                 ) : (
-                  <p className="text-xs text-navy-400">No file uploaded yet</p>
+                  <p className="text-xs text-fg-subtle">No file uploaded yet</p>
                 )}
               </div>
 
@@ -306,14 +307,14 @@ function DocumentsChecklist({ app, isStaff, isOwner, onChanged, setError }) {
               </div>
             </div>
 
-            <label className="mt-2 flex items-center gap-2 text-xs text-navy-500">
+            <label className="mt-2 flex items-center gap-2 text-xs text-fg-muted">
               <input type="checkbox" checked={d.verifiedByStaff} disabled={!isStaff} onChange={() => toggleStaff(d.name)} />
               Verified as received by the school office
             </label>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-navy-400">
+      <p className="mt-2 text-xs text-fg-subtle">
         A parent uploading a file marks it provided automatically, but still needs school
         verification before an offer can be made. Staff can upload on an applicant's behalf too
         (for documents received in person, by email, or scanned in) — that upload counts as
@@ -391,7 +392,7 @@ function InterviewForm({ app, onChanged, setError }) {
           <TextField label="Location" value={form.location} onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))} />
         </div>
         <TextField label="Notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
-        <label className="flex items-center gap-2 text-sm text-navy-700">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <input type="checkbox" checked={form.completed} onChange={(e) => setForm((f) => ({ ...f, completed: e.target.checked }))} />
           The interview has taken place
         </label>
@@ -448,13 +449,13 @@ function AssessmentForm({ app, onChanged, setError }) {
           <TextField label="Score" type="number" value={form.score} onChange={(e) => setForm((f) => ({ ...f, score: e.target.value }))} />
         </div>
         <TextField label="Notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
-        <label className="flex items-center gap-2 text-sm text-navy-700">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <input type="checkbox" checked={form.completed} onChange={(e) => setForm((f) => ({ ...f, completed: e.target.checked }))} />
           The assessment has taken place
         </label>
         {hasResult && (
           <p className="text-sm">
-            Result: <span className={`font-medium ${passed ? "text-emerald-700" : "text-red-600"}`}>
+            Result: <span className={`font-medium ${passed ? "text-success" : "text-danger"}`}>
               {app.assessment.score}/{app.assessment.passMark} pass mark — {passed ? "Passed" : "Did not meet pass mark"}
             </span>
           </p>
@@ -499,7 +500,7 @@ function DecisionForm({ app, onChanged, setError }) {
   if (!canDecide) {
     return (
       <Section title="Decision">
-        <p className="text-sm text-navy-500">
+        <p className="text-sm text-fg-muted">
           Decision recorded: <span className="font-medium capitalize">{app.decision?.outcome}</span>
           {app.decision?.notes && ` — ${app.decision.notes}`}
         </p>
@@ -511,7 +512,7 @@ function DecisionForm({ app, onChanged, setError }) {
     <Section title="Decision">
       <div className="space-y-3">
         {outcome === "accepted" && (
-          <ul className="space-y-1 rounded-md border border-navy-100 bg-navy-50/40 p-3 text-sm">
+          <ul className="space-y-1 rounded-md border border-line bg-sunken/40 p-3 text-sm">
             <ReadinessRow ok={documentsVerified} label="All documents verified by staff" />
             <ReadinessRow ok={interviewDone} label={app.interview?.scheduledAt ? "Interview completed" : "No interview scheduled"} />
             <ReadinessRow ok={assessmentDone} label={app.assessment?.scheduledAt ? "Assessment completed" : "No assessment scheduled"} />
@@ -519,7 +520,7 @@ function DecisionForm({ app, onChanged, setError }) {
         )}
 
         {blockedReason && (
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
             <p>{blockedReason}</p>
             <Button variant="outline" className="mt-2" onClick={() => save(true)} loading={saving}>
               Override and accept anyway
@@ -537,7 +538,7 @@ function DecisionForm({ app, onChanged, setError }) {
           Record decision
         </Button>
         {outcome === "accepted" && !readyToAccept && (
-          <p className="text-xs text-navy-400">
+          <p className="text-xs text-fg-subtle">
             Not all readiness checks are met — you'll be offered an override if you proceed.
           </p>
         )}
@@ -548,8 +549,8 @@ function DecisionForm({ app, onChanged, setError }) {
 
 function ReadinessRow({ ok, label }) {
   return (
-    <li className={`flex items-center gap-2 ${ok ? "text-emerald-700" : "text-navy-500"}`}>
-      <span className={`inline-block h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-navy-300"}`} />
+    <li className={`flex items-center gap-2 ${ok ? "text-success" : "text-fg-muted"}`}>
+      <span className={`inline-block h-1.5 w-1.5 rounded-full ${ok ? "bg-success" : "bg-line-strong"}`} />
       {label}
     </li>
   );
@@ -567,13 +568,13 @@ function EnrollCredentialsModal({ result, onClose }) {
 
   return (
     <Modal open onClose={onClose} title="Enrolled!">
-      <p className="text-sm text-navy-600">
+      <p className="text-sm text-fg-muted">
         Your child's student account is ready — Student ID {result.student.studentId}. Save
         these sign-in details, they're shown only once.
       </p>
-      <div className="mt-4 space-y-2 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
-        <div><span className="text-navy-500">Email:</span> <span className="font-medium">{result.credentials.email}</span></div>
-        <div><span className="text-navy-500">Temporary password:</span> <span className="font-mono font-medium">{result.credentials.tempPassword}</span></div>
+      <div className="mt-4 space-y-2 rounded-md border border-line bg-sunken/50 p-4 text-sm">
+        <div><span className="text-fg-muted">Email:</span> <span className="font-medium">{result.credentials.email}</span></div>
+        <div><span className="text-fg-muted">Temporary password:</span> <span className="font-mono font-medium">{result.credentials.tempPassword}</span></div>
       </div>
       <Button variant="outline" className="mt-4 w-full" onClick={copy}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

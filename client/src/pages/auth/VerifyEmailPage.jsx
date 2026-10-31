@@ -33,10 +33,10 @@ export default function VerifyEmailPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">Email verification</h1>
+      <h1 className="font-display text-2xl text-fg">Email verification</h1>
       <div className="mt-8" aria-live="polite">
         {state === "loading" && (
-          <p className="flex items-center gap-2 text-sm text-navy-500">
+          <p className="flex items-center gap-2 text-sm text-fg-muted">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Verifying your email…
           </p>
         )}
@@ -44,7 +44,7 @@ export default function VerifyEmailPage() {
         {state === "error" && <Alert type="error">{message}</Alert>}
       </div>
       <p className="mt-6 text-center text-sm">
-        <Link to={user ? "/dashboard" : "/login"} className="font-medium text-navy-900 hover:underline">
+        <Link to={user ? "/dashboard" : "/login"} className="font-medium text-fg hover:underline">
           {user ? "Go to dashboard" : "Go to sign in"}
         </Link>
       </p>

@@ -97,7 +97,7 @@ export function ApplicationFormModal({ existingApplication, onClose, onSaved }) 
         <Alert type="error">{error}</Alert>
 
         <fieldset className="space-y-4">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Student</legend>
+          <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Student</legend>
           <div className="grid grid-cols-2 gap-3">
             <TextField label="First name" name="studentFirstName" required value={form.studentFirstName} onChange={onChange} error={fieldErrors.studentFirstName} />
             <TextField label="Last name" name="studentLastName" required value={form.studentLastName} onChange={onChange} error={fieldErrors.studentLastName} />
@@ -119,8 +119,8 @@ export function ApplicationFormModal({ existingApplication, onClose, onSaved }) 
           </div>
         </fieldset>
 
-        <fieldset className="space-y-4 border-t border-navy-100 pt-4">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Previous school (optional)</legend>
+        <fieldset className="space-y-4 border-t border-line pt-4">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Previous school (optional)</legend>
           <TextField label="School name" name="previousSchoolName" value={form.previousSchoolName} onChange={onChange} />
           <div className="grid grid-cols-2 gap-3">
             <TextField label="Last year group completed" name="previousSchoolYearGroup" value={form.previousSchoolYearGroup} onChange={onChange} />
@@ -128,8 +128,8 @@ export function ApplicationFormModal({ existingApplication, onClose, onSaved }) 
           </div>
         </fieldset>
 
-        <fieldset className="space-y-4 border-t border-navy-100 pt-4">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Medical & emergency (optional)</legend>
+        <fieldset className="space-y-4 border-t border-line pt-4">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Medical & emergency (optional)</legend>
           <TextField label="Allergies" name="allergies" value={form.allergies} onChange={onChange} />
           <TextField label="Medical conditions" name="conditions" value={form.conditions} onChange={onChange} />
           <div className="grid grid-cols-2 gap-3">

@@ -42,12 +42,12 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <>
-        <h1 className="font-display text-2xl text-navy-900">Link not valid</h1>
+        <h1 className="font-display text-2xl text-fg">Link not valid</h1>
         <div className="mt-6">
           <Alert type="error">This reset link is missing its token. Request a new one.</Alert>
         </div>
         <p className="mt-6 text-center text-sm">
-          <Link to="/forgot-password" className="font-medium text-navy-900 hover:underline">
+          <Link to="/forgot-password" className="font-medium text-fg hover:underline">
             Request a new link
           </Link>
         </p>
@@ -57,10 +57,10 @@ export default function ResetPasswordPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">
+      <h1 className="font-display text-2xl text-fg">
         {isInvite ? "Set up your account" : "Choose a new password"}
       </h1>
-      <p className="mt-1.5 text-sm text-navy-500">
+      <p className="mt-1.5 text-sm text-fg-muted">
         {isInvite ? "Create a password to finish setting up your account. " : ""}Use at least 8 characters.
       </p>
 

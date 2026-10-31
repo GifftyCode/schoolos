@@ -70,7 +70,7 @@ export default function ClassesPanel({ canManage, mineOnly = false }) {
   return (
     <div>
       <div className="flex items-center justify-between py-4">
-        <p className="text-sm text-navy-500">
+        <p className="text-sm text-fg-muted">
           {mineOnly ? "Classes you teach or are the form tutor for." : "All classes across the school."}
         </p>
         {canManage && (
@@ -86,7 +86,7 @@ export default function ClassesPanel({ canManage, mineOnly = false }) {
         emptyMessage={mineOnly ? "You aren't assigned to any classes yet." : "No classes yet — add your first one above."}
         columns={[
           { key: "name", header: "Class", render: (r) => (
-            <button onClick={() => setOpenClassId(r._id)} className="font-medium text-navy-900 hover:underline">
+            <button onClick={() => setOpenClassId(r._id)} className="font-medium text-fg hover:underline">
               {r.name}
             </button>
           ) },

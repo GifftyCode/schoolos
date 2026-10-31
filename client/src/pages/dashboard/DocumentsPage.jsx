@@ -5,6 +5,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { formatDay } from "@/lib/format";
 
 export default function DocumentsPage() {
   const [rows, setRows] = useState([]);
@@ -31,8 +32,8 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Documents</h1>
-      <p className="mt-1 text-sm text-navy-500">
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Documents</h1>
+      <p className="mt-1 text-sm text-fg-muted">
         Documents you've uploaded for admissions applications. School-wide policy
         and form documents will appear here too once that module is built.
       </p>
@@ -48,7 +49,7 @@ export default function DocumentsPage() {
             { key: "document", header: "Document", render: (r) => r.documentName },
             { key: "student", header: "For", render: (r) => r.studentName },
             { key: "file", header: "File", render: (r) => r.fileName },
-            { key: "uploaded", header: "Uploaded", render: (r) => new Date(r.uploadedAt).toLocaleDateString() },
+            { key: "uploaded", header: "Uploaded", render: (r) => formatDay(r.uploadedAt) },
             { key: "verified", header: "Verified", render: (r) => (
               <StatusBadge status={r.verifiedByStaff ? "verified" : "pending_verification"} />
             ) },

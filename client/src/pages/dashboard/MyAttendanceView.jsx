@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { attendanceApi } from "../../api/attendanceApi";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { SubjectBreakdown } from "../../components/dashboard/SubjectBreakdown";
+import { formatDay } from "@/lib/format";
 
 export function SummaryCards({ summary }) {
   const cards = [
@@ -14,9 +15,9 @@ export function SummaryCards({ summary }) {
   return (
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
       {cards.map((c) => (
-        <div key={c.label} className="rounded-lg border border-navy-100 bg-white p-4">
-          <p className="text-xs uppercase tracking-wide text-navy-500">{c.label}</p>
-          <p className="mt-1 font-display text-2xl text-navy-900">{c.value}</p>
+        <div key={c.label} className="rounded-card border border-line bg-surface shadow-soft p-4">
+          <p className="text-xs uppercase tracking-wide text-fg-muted">{c.label}</p>
+          <p className="mt-1 font-display text-2xl text-fg">{c.value}</p>
         </div>
       ))}
     </div>
@@ -25,24 +26,24 @@ export function SummaryCards({ summary }) {
 
 export function RecordsTable({ records }) {
   if (records.length === 0) {
-    return <p className="mt-6 text-sm text-navy-500">No attendance recorded in this period.</p>;
+    return <p className="mt-6 text-sm text-fg-muted">No attendance recorded in this period.</p>;
   }
   return (
-    <div className="mt-6 overflow-hidden rounded-lg border border-navy-100 bg-white">
-      <table className="min-w-full divide-y divide-navy-100 text-sm">
-        <thead className="bg-navy-50/60">
+    <div className="mt-6 overflow-hidden rounded-card border border-line bg-surface shadow-soft">
+      <table className="min-w-full divide-y divide-line text-sm">
+        <thead className="bg-sunken/60">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Date</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Status</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Remarks</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Date</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Status</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Remarks</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-navy-100">
+        <tbody className="divide-y divide-line">
           {records.map((r) => (
             <tr key={r._id}>
-              <td className="px-4 py-3">{new Date(r.date).toLocaleDateString()}</td>
+              <td className="px-4 py-3">{formatDay(r.date)}</td>
               <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-              <td className="px-4 py-3 text-navy-500">{r.remarks || "—"}</td>
+              <td className="px-4 py-3 text-fg-muted">{r.remarks || "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -69,14 +70,14 @@ export default function MyAttendanceView() {
   }, []);
 
   if (loading) {
-    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />;
+    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />;
   }
-  if (!data) return <p className="text-sm text-navy-500">No attendance record found.</p>;
+  if (!data) return <p className="text-sm text-fg-muted">No attendance record found.</p>;
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">My Attendance</h1>
-      <p className="mt-1 text-sm text-navy-500">Last 30 days.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">My Attendance</h1>
+      <p className="mt-1 text-sm text-fg-muted">Last 30 days.</p>
       <SummaryCards summary={data.summary} />
       <RecordsTable records={data.records} />
       <SubjectBreakdown data={subjectData} />

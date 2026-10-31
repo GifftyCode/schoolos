@@ -64,7 +64,7 @@ export function BulkGenerateModal({ onClose, onGenerated }) {
             {result.created} invoice(s) created{result.skipped.length ? `, ${result.skipped.length} skipped` : ""}.
           </Alert>
           {result.skipped.length > 0 && (
-            <p className="mt-2 text-xs text-navy-500">
+            <p className="mt-2 text-xs text-fg-muted">
               Skipped students already had an invoice from this fee structure, or weren't found.
             </p>
           )}
@@ -84,14 +84,14 @@ export function BulkGenerateModal({ onClose, onGenerated }) {
           {selectedStructure && (
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-sm font-medium text-navy-900">
+                <span className="text-sm font-medium text-fg">
                   Students in {selectedStructure.yearGroup} ({selectedIds.size} of {students.length} selected)
                 </span>
               </div>
               {students.length === 0 ? (
-                <p className="text-sm text-navy-500">No active students found in this year group.</p>
+                <p className="text-sm text-fg-muted">No active students found in this year group.</p>
               ) : (
-                <ul className="max-h-56 divide-y divide-navy-100 overflow-y-auto rounded-md border border-navy-100">
+                <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-md border border-line">
                   {students.map((s) => (
                     <li key={s._id} className="flex items-center gap-2 px-3 py-2 text-sm">
                       <input type="checkbox" checked={selectedIds.has(s._id)} onChange={() => toggleStudent(s._id)} />

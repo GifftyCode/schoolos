@@ -33,8 +33,8 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">Create a parent account</h1>
-      <p className="mt-1.5 text-sm text-navy-500">
+      <h1 className="font-display text-2xl text-fg">Create a parent account</h1>
+      <p className="mt-1.5 text-sm text-fg-muted">
         Staff and student accounts are created by the school office.
       </p>
 
@@ -61,9 +61,9 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-navy-500">
+      <p className="mt-6 text-center text-sm text-fg-muted">
         Already have an account?{" "}
-        <Link to="/login" className="font-medium text-navy-900 hover:underline">
+        <Link to="/login" className="font-medium text-fg hover:underline">
           Sign in
         </Link>
       </p>

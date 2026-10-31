@@ -52,7 +52,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy-950 text-ivory-50 lg:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-white/5 bg-navy-950 text-ivory-50 lg:flex",
         "transition-[width] duration-300 ease-premium",
         collapsed ? "w-[4.75rem]" : "w-72"
       )}

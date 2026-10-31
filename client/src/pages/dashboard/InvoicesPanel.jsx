@@ -9,6 +9,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { InvoiceDetailModal } from "../../components/dashboard/InvoiceDetailModal";
 import { CreateInvoiceModal } from "../../components/dashboard/CreateInvoiceModal";
 import { BulkGenerateModal } from "../../components/dashboard/BulkGenerateModal";
+import { formatCurrency, formatDay } from "@/lib/format";
 
 const STATUS_OPTIONS = [
   ["", "All statuses"], ["unpaid", "Unpaid"], ["partially_paid", "Partially paid"],
@@ -39,7 +40,7 @@ export default function InvoicesPanel({ currency }) {
   return (
     <div>
       <div className="flex items-center justify-between py-4">
-        <p className="text-sm text-navy-500">Invoices issued to students.</p>
+        <p className="text-sm text-fg-muted">Invoices issued to students.</p>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setBulkOpen(true)}>
             <Users className="h-4 w-4" /> Bulk generate
@@ -64,15 +65,15 @@ export default function InvoicesPanel({ currency }) {
           emptyMessage="No invoices match this filter."
           columns={[
             { key: "number", header: "Invoice", render: (r) => (
-              <button onClick={() => setViewingId(r._id)} className="font-medium text-navy-900 hover:underline">
+              <button onClick={() => setViewingId(r._id)} className="font-medium text-fg hover:underline">
                 {r.invoiceNumber}
               </button>
             ) },
             { key: "student", header: "Student", render: (r) => `${r.student.user.firstName} ${r.student.user.lastName}` },
             { key: "term", header: "Term", render: (r) => `${r.academicYearLabel}, ${r.termLabel}` },
-            { key: "total", header: "Total", render: (r) => `${currency} ${r.totalAmount.toLocaleString()}` },
-            { key: "balance", header: "Balance", render: (r) => `${currency} ${r.balance.toLocaleString()}` },
-            { key: "due", header: "Due", render: (r) => new Date(r.dueDate).toLocaleDateString() },
+            { key: "total", header: "Total", render: (r) => formatCurrency(r.totalAmount, currency) },
+            { key: "balance", header: "Balance", render: (r) => formatCurrency(r.balance, currency) },
+            { key: "due", header: "Due", render: (r) => formatDay(r.dueDate) },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
           ]}
         />

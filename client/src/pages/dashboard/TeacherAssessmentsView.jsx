@@ -14,6 +14,7 @@ import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 import { ResultsEntryModal } from "../../components/dashboard/ResultsEntryModal";
+import { formatDay } from "@/lib/format";
 
 const emptyForm = {
   classId: "", subjectId: "", termId: "", name: "", type: "exam",
@@ -83,7 +84,7 @@ export default function TeacherAssessmentsView() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-navy-500">Exams, tests, coursework and quizzes.</p>
+        <p className="text-sm text-fg-muted">Exams, tests, coursework and quizzes.</p>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> New assessment
         </Button>
@@ -96,7 +97,7 @@ export default function TeacherAssessmentsView() {
           emptyMessage="No assessments yet — create your first one above."
           columns={[
             { key: "name", header: "Name", render: (r) => (
-              <button onClick={() => setEnteringId(r._id)} className="font-medium text-navy-900 hover:underline">
+              <button onClick={() => setEnteringId(r._id)} className="font-medium text-fg hover:underline">
                 {r.name}
               </button>
             ) },
@@ -104,7 +105,7 @@ export default function TeacherAssessmentsView() {
             { key: "subject", header: "Subject", render: (r) => r.subject.name },
             { key: "term", header: "Term", render: (r) => r.termLabel },
             { key: "type", header: "Type", render: (r) => r.type },
-            { key: "date", header: "Date", render: (r) => new Date(r.date).toLocaleDateString() },
+            { key: "date", header: "Date", render: (r) => formatDay(r.date) },
             { key: "maxScore", header: "Max score" },
           ]}
         />
@@ -149,7 +150,7 @@ export default function TeacherAssessmentsView() {
             <TextField label="Max score" name="maxScore" type="number" min="1" value={form.maxScore} onChange={onChange} error={fieldErrors.maxScore} />
             <TextField label="Weight %" name="weight" type="number" min="0" value={form.weight} onChange={onChange} error={fieldErrors.weight} />
           </div>
-          <p className="-mt-2 text-xs text-navy-400">
+          <p className="-mt-2 text-xs text-fg-subtle">
             Weight controls how much this counts toward the subject's term average — doesn't need
             to sum to 100 across all of a subject's assessments.
           </p>

@@ -59,7 +59,7 @@ export function SubmissionsReviewModal({ assignmentId, onClose }) {
   if (!roster) {
     return (
       <Modal open onClose={onClose} title="Loading…">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       </Modal>
     );
   }
@@ -67,22 +67,22 @@ export function SubmissionsReviewModal({ assignmentId, onClose }) {
   return (
     <Modal open onClose={onClose} title="Submissions" maxWidth="max-w-2xl">
       <Alert type="error">{error}</Alert>
-      <p className="text-sm text-navy-500">
+      <p className="text-sm text-fg-muted">
         {roster.filter((r) => r.submission).length} of {roster.length} students have submitted.
       </p>
 
-      <ul className="mt-4 divide-y divide-navy-100">
+      <ul className="mt-4 divide-y divide-line">
         {roster.map((row) => (
           <li key={row.studentId} className="py-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-navy-900">{row.name}</p>
-                <p className="text-xs text-navy-400">{row.studentCode}</p>
+                <p className="text-sm font-medium text-fg">{row.name}</p>
+                <p className="text-xs text-fg-subtle">{row.studentCode}</p>
               </div>
               <div className="flex items-center gap-3">
                 <StatusBadge status={statusFor(row)} />
                 {row.submission?.score !== null && row.submission?.score !== undefined && (
-                  <span className="text-sm text-navy-500">{row.submission.score}/{maxScore}</span>
+                  <span className="text-sm text-fg-muted">{row.submission.score}/{maxScore}</span>
                 )}
                 {row.submission && (
                   <Button variant="ghost" onClick={() => openGrade(row)}>
@@ -93,12 +93,12 @@ export function SubmissionsReviewModal({ assignmentId, onClose }) {
             </div>
 
             {expandedId === row.studentId && (
-              <div className="mt-3 rounded-md border border-navy-100 bg-navy-50/40 p-3">
+              <div className="mt-3 rounded-md border border-line bg-sunken/40 p-3">
                 {row.submission.content && (
-                  <p className="mb-2 whitespace-pre-wrap text-sm text-charcoal">{row.submission.content}</p>
+                  <p className="mb-2 whitespace-pre-wrap text-sm text-fg">{row.submission.content}</p>
                 )}
                 {row.submission.resourceUrl && (
-                  <a href={row.submission.resourceUrl} target="_blank" rel="noreferrer" className="mb-2 block text-sm text-navy-700 underline">
+                  <a href={row.submission.resourceUrl} target="_blank" rel="noreferrer" className="mb-2 block text-sm text-fg underline">
                     {row.submission.resourceUrl}
                   </a>
                 )}

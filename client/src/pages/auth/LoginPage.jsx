@@ -34,8 +34,8 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">Welcome back</h1>
-      <p className="mt-1.5 text-sm text-navy-500">Sign in to your Ivory Hall account.</p>
+      <h1 className="font-display text-2xl text-fg">Welcome back</h1>
+      <p className="mt-1.5 text-sm text-fg-muted">Sign in to your Ivory Hall account.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         <Alert type="error">{error}</Alert>
@@ -58,7 +58,7 @@ export default function LoginPage() {
           onChange={onChange}
         />
         <div className="-mt-1 text-right">
-          <Link to="/forgot-password" className="text-xs font-medium text-navy-700 hover:underline">
+          <Link to="/forgot-password" className="text-xs font-medium text-fg hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -67,9 +67,9 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-navy-500">
+      <p className="mt-6 text-center text-sm text-fg-muted">
         New parent?{" "}
-        <Link to="/register" className="font-medium text-navy-900 hover:underline">
+        <Link to="/register" className="font-medium text-fg hover:underline">
           Create an account
         </Link>
       </p>

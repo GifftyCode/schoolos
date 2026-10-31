@@ -4,6 +4,7 @@ import { assignmentApi } from "../../api/assignmentApi";
 import { Tabs } from "../../components/ui/Tabs";
 import { DataTable } from "../../components/ui/DataTable";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { formatDay } from "@/lib/format";
 
 export default function ParentAssignmentsView() {
   const [children, setChildren] = useState([]);
@@ -27,11 +28,11 @@ export default function ParentAssignmentsView() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Assignments</h1>
-      <p className="mt-1 text-sm text-navy-500">Homework and coursework status.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Assignments</h1>
+      <p className="mt-1 text-sm text-fg-muted">Homework and coursework status.</p>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-navy-500">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
       ) : (
         <>
           {children.length > 1 && (
@@ -51,12 +52,12 @@ export default function ParentAssignmentsView() {
               columns={[
                 { key: "title", header: "Title" },
                 { key: "subject", header: "Subject", render: (r) => r.subject.name },
-                { key: "dueDate", header: "Due", render: (r) => new Date(r.dueDate).toLocaleDateString() },
+                { key: "dueDate", header: "Due", render: (r) => formatDay(r.dueDate) },
                 { key: "status", header: "Status", render: (r) => (
                   <span className="flex items-center gap-2">
                     <StatusBadge status={r.mySubmission.status} />
                     {r.mySubmission.score !== null && r.mySubmission.score !== undefined && (
-                      <span className="text-xs text-navy-500">{r.mySubmission.score}/{r.maxScore}</span>
+                      <span className="text-xs text-fg-muted">{r.mySubmission.score}/{r.maxScore}</span>
                     )}
                   </span>
                 ) },

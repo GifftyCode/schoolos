@@ -19,8 +19,8 @@ export default function AssessmentsPage() {
   if (MARKER_ROLES.includes(user?.role)) {
     return (
       <div>
-        <h1 className="font-display text-2xl text-navy-900">Results</h1>
-        <div className="mt-4">
+        <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
+        <div className="mt-6">
           <Tabs
             tabs={[
               { label: "Assessments", value: "assessments" },

@@ -29,8 +29,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">Forgot your password?</h1>
-      <p className="mt-1.5 text-sm text-navy-500">
+      <h1 className="font-display text-2xl text-fg">Forgot your password?</h1>
+      <p className="mt-1.5 text-sm text-fg-muted">
         Enter your email and we&apos;ll send you a link to choose a new one.
       </p>
 
@@ -58,8 +58,8 @@ export default function ForgotPasswordPage() {
         </form>
       )}
 
-      <p className="mt-6 text-center text-sm text-navy-500">
-        <Link to="/login" className="inline-flex items-center gap-1 font-medium text-navy-900 hover:underline">
+      <p className="mt-6 text-center text-sm text-fg-muted">
+        <Link to="/login" className="inline-flex items-center gap-1 font-medium text-fg hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to sign in
         </Link>
       </p>

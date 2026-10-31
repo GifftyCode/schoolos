@@ -49,7 +49,7 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
   if (!sheet) {
     return (
       <Modal open onClose={onClose} title="Loading…">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       </Modal>
     );
   }
@@ -59,38 +59,38 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
       <Alert type="error">{error}</Alert>
       {message && <div className="mb-3"><Alert type="success">{message}</Alert></div>}
 
-      <div className="overflow-hidden rounded-lg border border-navy-100">
-        <table className="min-w-full divide-y divide-navy-100 text-sm">
-          <thead className="bg-navy-50/60">
+      <div className="overflow-hidden rounded-lg border border-line">
+        <table className="min-w-full divide-y divide-line text-sm">
+          <thead className="bg-sunken/60">
             <tr>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Student</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Score (/{maxScore})</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Rank</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Comment</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Student</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Score (/{maxScore})</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Rank</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Comment</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-navy-100">
+          <tbody className="divide-y divide-line">
             {sheet.map((row) => (
               <tr key={row.studentId}>
                 <td className="px-3 py-2 whitespace-nowrap">
-                  <p className="font-medium text-navy-900">{row.name}</p>
-                  <p className="text-xs text-navy-400">{row.studentCode}</p>
+                  <p className="font-medium text-fg">{row.name}</p>
+                  <p className="text-xs text-fg-subtle">{row.studentCode}</p>
                 </td>
                 <td className="px-3 py-2">
                   <input
                     type="number" min="0" max={maxScore}
                     value={row.score ?? ""}
                     onChange={(e) => setScore(row.studentId, e.target.value)}
-                    className="w-20 rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                    className="w-20 rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
                 </td>
-                <td className="px-3 py-2 text-navy-500">{row.rank ?? "—"}</td>
+                <td className="px-3 py-2 text-fg-muted">{row.rank ?? "—"}</td>
                 <td className="px-3 py-2">
                   <input
                     value={row.comment || ""}
                     onChange={(e) => setComment(row.studentId, e.target.value)}
                     placeholder="Optional"
-                    className="w-full min-w-32 rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                    className="w-full min-w-32 rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
                 </td>
               </tr>

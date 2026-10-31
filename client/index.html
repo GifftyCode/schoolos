@@ -11,7 +11,7 @@
       // Apply the saved theme before first paint so there is no light/dark flash.
       (function () {
         try {
-          var p = localStorage.getItem("ih-theme") || "light";
+          var p = localStorage.getItem("ih-theme") || "system";
           var dark = p === "dark" || (p === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
           document.documentElement.dataset.theme = dark ? "dark" : "light";
         } catch (e) {

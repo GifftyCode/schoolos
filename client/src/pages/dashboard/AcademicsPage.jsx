@@ -12,8 +12,8 @@ export default function AcademicsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Academics</h1>
-      <p className="mt-1 text-sm text-navy-500">Classes and subjects for the current academic year.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Academics</h1>
+      <p className="mt-1 text-sm text-fg-muted">Classes and subjects for the current academic year.</p>
 
       <div className="mt-6">
         <Tabs

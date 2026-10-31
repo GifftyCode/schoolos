@@ -64,11 +64,11 @@ export function CreateInvoiceModal({ onClose, onCreated }) {
         </SelectField>
 
         <div>
-          <span className="mb-1.5 block text-sm font-medium text-navy-900">Student</span>
+          <span className="mb-1.5 block text-sm font-medium text-fg">Student</span>
           {selectedStudent ? (
-            <div className="flex items-center justify-between rounded-md border border-navy-100 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm">
               <span>{selectedStudent.user.firstName} {selectedStudent.user.lastName} ({selectedStudent.studentId})</span>
-              <button type="button" onClick={() => setSelectedStudent(null)} className="text-navy-500 hover:text-red-600">Change</button>
+              <button type="button" onClick={() => setSelectedStudent(null)} className="text-fg-muted hover:text-danger">Change</button>
             </div>
           ) : (
             <>
@@ -77,10 +77,10 @@ export function CreateInvoiceModal({ onClose, onCreated }) {
                 <Button type="submit" variant="outline" className="self-start">Search</Button>
               </form>
               {studentResults.length > 0 && (
-                <ul className="mt-2 divide-y divide-navy-100 rounded-md border border-navy-100">
+                <ul className="mt-2 divide-y divide-line rounded-md border border-line">
                   {studentResults.map((s) => (
                     <li key={s._id}>
-                      <button type="button" onClick={() => { setSelectedStudent(s); setStudentResults([]); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-navy-50">
+                      <button type="button" onClick={() => { setSelectedStudent(s); setStudentResults([]); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-sunken">
                         {s.user.firstName} {s.user.lastName} ({s.studentId})
                       </button>
                     </li>

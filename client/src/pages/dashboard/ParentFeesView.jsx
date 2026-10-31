@@ -5,6 +5,7 @@ import { Tabs } from "../../components/ui/Tabs";
 import { DataTable } from "../../components/ui/DataTable";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { InvoiceDetailModal } from "../../components/dashboard/InvoiceDetailModal";
+import { formatCurrency, formatDay } from "@/lib/format";
 
 export default function ParentFeesView() {
   const [children, setChildren] = useState([]);
@@ -30,11 +31,11 @@ export default function ParentFeesView() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Fees</h1>
-      <p className="mt-1 text-sm text-navy-500">Invoices and payment history.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Fees</h1>
+      <p className="mt-1 text-sm text-fg-muted">Invoices and payment history.</p>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-navy-500">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
       ) : (
         <>
           {children.length > 1 && (
@@ -54,14 +55,14 @@ export default function ParentFeesView() {
               emptyMessage="No invoices yet."
               columns={[
                 { key: "number", header: "Invoice", render: (r) => (
-                  <button onClick={() => setViewingId(r._id)} className="font-medium text-navy-900 hover:underline">
+                  <button onClick={() => setViewingId(r._id)} className="font-medium text-fg hover:underline">
                     {r.invoiceNumber}
                   </button>
                 ) },
                 { key: "term", header: "Term", render: (r) => `${r.academicYearLabel}, ${r.termLabel}` },
-                { key: "total", header: "Total", render: (r) => `${currency} ${r.totalAmount.toLocaleString()}` },
-                { key: "balance", header: "Balance", render: (r) => `${currency} ${r.balance.toLocaleString()}` },
-                { key: "due", header: "Due", render: (r) => new Date(r.dueDate).toLocaleDateString() },
+                { key: "total", header: "Total", render: (r) => formatCurrency(r.totalAmount, currency) },
+                { key: "balance", header: "Balance", render: (r) => formatCurrency(r.balance, currency) },
+                { key: "due", header: "Due", render: (r) => formatDay(r.dueDate) },
                 { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
               ]}
             />

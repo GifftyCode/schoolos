@@ -10,6 +10,7 @@ import { SelectField } from "../../components/ui/SelectField";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
+import { formatCurrency } from "@/lib/format";
 
 const emptyItem = { name: "", category: "tuition", amount: "" };
 const emptyForm = { name: "", academicYearId: "", termId: "", yearGroup: "", boardingStatus: "both", items: [{ ...emptyItem }] };
@@ -75,7 +76,7 @@ export default function FeeStructuresPanel({ canManage }) {
   return (
     <div>
       <div className="flex items-center justify-between py-4">
-        <p className="text-sm text-navy-500">Reusable fee templates you can bulk-generate invoices from.</p>
+        <p className="text-sm text-fg-muted">Reusable fee templates you can bulk-generate invoices from.</p>
         {canManage && (
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" /> New fee structure
@@ -92,7 +93,7 @@ export default function FeeStructuresPanel({ canManage }) {
           { key: "yearGroup", header: "Year group" },
           { key: "term", header: "Term", render: (r) => `${r.academicYearLabel}, ${r.termLabel}` },
           { key: "boarding", header: "Applies to", render: (r) => r.boardingStatus === "both" ? "Day & boarding" : r.boardingStatus === "day" ? "Day only" : "Boarding only" },
-          { key: "total", header: "Total", render: (r) => `${currency} ${r.totalAmount.toLocaleString()}` },
+          { key: "total", header: "Total", render: (r) => formatCurrency(r.totalAmount, currency) },
         ]}
       />
 
@@ -123,17 +124,17 @@ export default function FeeStructuresPanel({ canManage }) {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-sm font-medium text-navy-900">Fee items</span>
+            <span className="mb-1.5 block text-sm font-medium text-fg">Fee items</span>
             <div className="space-y-2">
               {form.items.map((item, i) => (
                 <div key={i} className="flex items-end gap-2">
                   <input
                     placeholder="Item name" value={item.name} onChange={(e) => updateItem(i, "name", e.target.value)}
-                    className="flex-1 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                    className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
                   <select
                     value={item.category} onChange={(e) => updateItem(i, "category", e.target.value)}
-                    className="rounded-md border border-navy-100 px-2 py-2 text-sm"
+                    className="rounded-md border border-line px-2 py-2 text-sm"
                   >
                     {["tuition", "boarding", "transport", "meals", "activity", "examination", "registration", "other"].map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -141,9 +142,9 @@ export default function FeeStructuresPanel({ canManage }) {
                   </select>
                   <input
                     type="number" min="0" placeholder="Amount" value={item.amount} onChange={(e) => updateItem(i, "amount", e.target.value)}
-                    className="w-28 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                    className="w-28 rounded-md border border-line px-3 py-2 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
-                  <button type="button" onClick={() => removeItem(i)} className="text-navy-400 hover:text-red-600">
+                  <button type="button" onClick={() => removeItem(i)} className="text-fg-subtle hover:text-danger">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -154,7 +155,7 @@ export default function FeeStructuresPanel({ canManage }) {
             </Button>
           </div>
 
-          <p className="text-sm font-medium text-navy-900">Total: {currency} {total.toLocaleString()}</p>
+          <p className="text-sm font-medium text-fg">Total: {formatCurrency(total, currency)}</p>
 
           <Button type="submit" loading={saving} className="w-full">Create fee structure</Button>
         </form>

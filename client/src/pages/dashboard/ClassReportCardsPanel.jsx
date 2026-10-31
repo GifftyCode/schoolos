@@ -34,7 +34,7 @@ export default function ClassReportCardsPanel() {
 
   return (
     <div>
-      <p className="text-sm text-navy-500">
+      <p className="text-sm text-fg-muted">
         {isLeadership
           ? "View or manage any class's report cards."
           : "Report cards for classes you're the class teacher for — publishing and comments belong to the class teacher, not individual subject teachers."}
@@ -48,7 +48,7 @@ export default function ClassReportCardsPanel() {
       </div>
 
       {!classId ? (
-        <p className="mt-8 text-sm text-navy-500">
+        <p className="mt-8 text-sm text-fg-muted">
           {classes.length === 0
             ? "You're not the class teacher for any class yet."
             : "Select a class to see its students."}

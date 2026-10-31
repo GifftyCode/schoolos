@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { Modal } from "../../components/ui/Modal";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { formatDay } from "@/lib/format";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -121,17 +122,17 @@ export default function SettingsPage() {
   };
 
   if (loading || !form) {
-    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />;
+    return <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />;
   }
 
   return (
     <div className="max-w-2xl space-y-8">
       <div>
-        <h1 className="font-display text-2xl text-navy-900">School settings</h1>
-        <p className="mt-1 text-sm text-navy-500">Core information used across the whole platform.</p>
+        <h1 className="font-display text-3xl font-medium tracking-tight text-fg">School settings</h1>
+        <p className="mt-1 text-sm text-fg-muted">Core information used across the whole platform.</p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 rounded-lg border border-navy-100 bg-white p-6">
+      <form onSubmit={onSubmit} className="space-y-4 rounded-card border border-line bg-surface shadow-soft p-6">
         {message.text && <Alert type={message.type}>{message.text}</Alert>}
         <TextField label="School name" value={form.schoolName} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} required />
         <div className="grid grid-cols-2 gap-3">
@@ -149,7 +150,7 @@ export default function SettingsPage() {
           value={form.studentEmailDomain}
           onChange={(e) => setForm({ ...form, studentEmailDomain: e.target.value })}
         />
-        <p className="-mt-2 text-xs text-navy-400">
+        <p className="-mt-2 text-xs text-fg-subtle">
           Used to auto-generate a login email for students enrolled without one
           (e.g. john.doe.stu0012@{form.studentEmailDomain || "yourdomain.edu"}).
         </p>
@@ -159,36 +160,36 @@ export default function SettingsPage() {
           value={form.admissionsApplicationFee}
           onChange={(e) => setForm({ ...form, admissionsApplicationFee: e.target.value })}
         />
-        <p className="-mt-2 text-xs text-navy-400">
+        <p className="-mt-2 text-xs text-fg-subtle">
           Charged per application. No payment gateway is connected yet, so
           admissions staff mark this paid manually once received.
         </p>
         <Button type="submit" loading={saving}>Save changes</Button>
       </form>
 
-      <div className="rounded-lg border border-navy-100 bg-white p-6">
+      <div className="rounded-card border border-line bg-surface shadow-soft p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg text-navy-900">Academic years</h2>
+          <h2 className="font-display text-lg font-medium text-fg">Academic years</h2>
           <Button variant="outline" onClick={() => setYearModalOpen(true)}>
             <Plus className="h-4 w-4" /> Add year
           </Button>
         </div>
 
         {settings.academicYears.length === 0 ? (
-          <p className="mt-4 text-sm text-navy-500">
+          <p className="mt-4 text-sm text-fg-muted">
             No academic years yet. Add one to start assigning terms, classes and results.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-navy-100">
+          <ul className="mt-4 divide-y divide-line">
             {settings.academicYears.map((y) => (
               <li key={y._id} className="py-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-navy-900">
-                      {y.label} {y.isCurrent && <span className="ml-2 rounded-full bg-champagne-400/20 px-2 py-0.5 text-xs text-champagne-600">Current</span>}
+                    <p className="text-sm font-medium text-fg">
+                      {y.label} {y.isCurrent && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent-strong">Current</span>}
                     </p>
-                    <p className="text-xs text-navy-500">
-                      {new Date(y.startDate).toLocaleDateString()} – {new Date(y.endDate).toLocaleDateString()} · {y.terms.length} term(s)
+                    <p className="text-xs text-fg-muted">
+                      {formatDay(y.startDate)} – {formatDay(y.endDate)} · {y.terms.length} term(s)
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -204,8 +205,8 @@ export default function SettingsPage() {
                 {y.terms.length > 0 && (
                   <ul className="mt-2 space-y-1 pl-1">
                     {y.terms.map((t) => (
-                      <li key={t._id} className="text-xs text-navy-500">
-                        <span className="font-medium text-navy-700">{t.name}</span> — {new Date(t.startDate).toLocaleDateString()} to {new Date(t.endDate).toLocaleDateString()}
+                      <li key={t._id} className="text-xs text-fg-muted">
+                        <span className="font-medium text-fg">{t.name}</span> — {formatDay(t.startDate)} to {formatDay(t.endDate)}
                       </li>
                     ))}
                   </ul>
@@ -216,9 +217,9 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="rounded-lg border border-navy-100 bg-white p-6">
-        <h2 className="font-display text-lg text-navy-900">Grading system</h2>
-        <p className="mt-1 text-sm text-navy-500">
+      <div className="rounded-card border border-line bg-surface shadow-soft p-6">
+        <h2 className="font-display text-lg font-medium text-fg">Grading system</h2>
+        <p className="mt-1 text-sm text-fg-muted">
           Every grade shown anywhere in the platform — Results, Report Cards — is computed
           from these bands. Nothing is hardcoded; change them here and it applies everywhere immediately.
         </p>
@@ -226,7 +227,7 @@ export default function SettingsPage() {
         {gradingError && <div className="mt-3"><Alert type="error">{gradingError}</Alert></div>}
 
         <div className="mt-4 space-y-2">
-          <div className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] gap-2 text-xs font-semibold uppercase tracking-wide text-navy-400">
+          <div className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] gap-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">
             <span>Grade</span>
             <span>Min %</span>
             <span>Max %</span>
@@ -238,25 +239,25 @@ export default function SettingsPage() {
               <input
                 value={band.grade}
                 onChange={(e) => updateBand(i, "grade", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
                 type="number" min="0" max="100" value={band.minScore}
                 onChange={(e) => updateBand(i, "minScore", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
                 type="number" min="0" max="100" value={band.maxScore}
                 onChange={(e) => updateBand(i, "maxScore", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
                 value={band.remark || ""}
                 onChange={(e) => updateBand(i, "remark", e.target.value)}
                 placeholder="e.g. Excellent"
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
-              <button onClick={() => removeBand(i)} className="text-navy-400 hover:text-red-600" aria-label="Remove band">
+              <button onClick={() => removeBand(i)} className="text-fg-subtle hover:text-danger" aria-label="Remove band">
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
@@ -291,7 +292,7 @@ export default function SettingsPage() {
             <TextField label="Start date" type="date" required value={termForm.startDate} onChange={(e) => setTermForm({ ...termForm, startDate: e.target.value })} />
             <TextField label="End date" type="date" required value={termForm.endDate} onChange={(e) => setTermForm({ ...termForm, endDate: e.target.value })} />
           </div>
-          <p className="-mt-2 text-xs text-navy-400">
+          <p className="-mt-2 text-xs text-fg-subtle">
             These dates matter — Attendance summaries on report cards use a term's exact
             start/end dates, so set them to match the real school calendar.
           </p>

@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { formatDateTime, formatDay } from "@/lib/format";
 
 export default function StudentAssignmentsView() {
   const [rows, setRows] = useState([]);
@@ -22,8 +23,8 @@ export default function StudentAssignmentsView() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Assignments</h1>
-      <p className="mt-1 text-sm text-navy-500">Homework and coursework for your class.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Assignments</h1>
+      <p className="mt-1 text-sm text-fg-muted">Homework and coursework for your class.</p>
 
       <div className="mt-6">
         <DataTable
@@ -32,17 +33,17 @@ export default function StudentAssignmentsView() {
           emptyMessage="No assignments yet."
           columns={[
             { key: "title", header: "Title", render: (r) => (
-              <button onClick={() => setOpenId(r._id)} className="font-medium text-navy-900 hover:underline">
+              <button onClick={() => setOpenId(r._id)} className="font-medium text-fg hover:underline">
                 {r.title}
               </button>
             ) },
             { key: "subject", header: "Subject", render: (r) => r.subject.name },
-            { key: "dueDate", header: "Due", render: (r) => new Date(r.dueDate).toLocaleDateString() },
+            { key: "dueDate", header: "Due", render: (r) => formatDay(r.dueDate) },
             { key: "status", header: "Status", render: (r) => (
               <span className="flex items-center gap-2">
                 <StatusBadge status={r.mySubmission.status} />
                 {r.mySubmission.score !== null && r.mySubmission.score !== undefined && (
-                  <span className="text-xs text-navy-500">{r.mySubmission.score}/{r.maxScore}</span>
+                  <span className="text-xs text-fg-muted">{r.mySubmission.score}/{r.maxScore}</span>
                 )}
               </span>
             ) },
@@ -99,30 +100,30 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
   if (!assignment) {
     return (
       <Modal open onClose={onClose} title="Loading…">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       </Modal>
     );
   }
 
   return (
     <Modal open onClose={onClose} title={assignment.title} maxWidth="max-w-lg">
-      <div className="space-y-1 text-sm text-navy-500">
+      <div className="space-y-1 text-sm text-fg-muted">
         <p>{assignment.subject.name} · {assignment.class.name}</p>
-        <p>Due {new Date(assignment.dueDate).toLocaleDateString()} · Max score {assignment.maxScore}</p>
+        <p>Due {formatDay(assignment.dueDate)} · Max score {assignment.maxScore}</p>
       </div>
 
-      <p className="mt-4 whitespace-pre-wrap text-sm text-charcoal">{assignment.instructions}</p>
+      <p className="mt-4 whitespace-pre-wrap text-sm text-fg">{assignment.instructions}</p>
       {assignment.resourceUrl && (
-        <a href={assignment.resourceUrl} target="_blank" rel="noreferrer" className="mt-2 block text-sm text-navy-700 underline">
+        <a href={assignment.resourceUrl} target="_blank" rel="noreferrer" className="mt-2 block text-sm text-fg underline">
           {assignment.resourceUrl}
         </a>
       )}
 
       {isGraded ? (
-        <div className="mt-6 rounded-md border border-navy-100 bg-navy-50/50 p-4">
-          <p className="font-display text-lg text-navy-900">{submission.score}/{assignment.maxScore}</p>
-          {submission.feedback && <p className="mt-2 text-sm text-navy-600">{submission.feedback}</p>}
-          <p className="mt-2 text-xs text-navy-400">This submission has been graded and can no longer be changed.</p>
+        <div className="mt-6 rounded-md border border-line bg-sunken/50 p-4">
+          <p className="font-display text-lg text-fg">{submission.score}/{assignment.maxScore}</p>
+          {submission.feedback && <p className="mt-2 text-sm text-fg-muted">{submission.feedback}</p>}
+          <p className="mt-2 text-xs text-fg-subtle">This submission has been graded and can no longer be changed.</p>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
@@ -131,10 +132,10 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
             <Alert type="error">The deadline has passed — this assignment no longer accepts submissions.</Alert>
           )}
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-navy-900">Your response</span>
+            <span className="mb-1.5 block text-sm font-medium text-fg">Your response</span>
             <textarea
               rows={5} value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+              className="w-full rounded-md border border-line px-3.5 py-2.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
             />
           </label>
           <TextField
@@ -145,8 +146,8 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
             {submission ? "Resubmit" : "Submit"}
           </Button>
           {submission && (
-            <p className="text-center text-xs text-navy-400">
-              Submitted {new Date(submission.submittedAt).toLocaleString()}
+            <p className="text-center text-xs text-fg-subtle">
+              Submitted {formatDateTime(submission.submittedAt)}
               {submission.isLate && " (late)"}
             </p>
           )}

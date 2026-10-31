@@ -60,7 +60,7 @@ export default function SubjectsPanel({ canManage }) {
   return (
     <div>
       <div className="flex items-center justify-between py-4">
-        <p className="text-sm text-navy-500">Subjects taught across the school.</p>
+        <p className="text-sm text-fg-muted">Subjects taught across the school.</p>
         {canManage && (
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" /> Add subject

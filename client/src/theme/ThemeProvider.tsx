@@ -6,9 +6,8 @@ import {
   type ThemePreference,
 } from "./ThemeContext";
 
-// Until every screen is migrated to semantic tokens, the default is "light".
-// Once the whole app is converted this becomes "system".
-const DEFAULT_PREFERENCE: ThemePreference = "light";
+// Follow the visitor's operating-system preference until they choose.
+const DEFAULT_PREFERENCE: ThemePreference = "system";
 
 const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#faf7f1", dark: "#0a1220" };
 

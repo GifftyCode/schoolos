@@ -13,6 +13,7 @@ import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 import { SubmissionsReviewModal } from "../../components/dashboard/SubmissionsReviewModal";
+import { formatDay } from "@/lib/format";
 
 const emptyForm = {
   classId: "", subjectId: "", title: "", instructions: "",
@@ -82,8 +83,8 @@ export default function TeacherAssignmentsView() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl text-navy-900">Assignments</h1>
-          <p className="mt-1 text-sm text-navy-500">Homework and coursework you've set.</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Assignments</h1>
+          <p className="mt-1 text-sm text-fg-muted">Homework and coursework you've set.</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> New assignment
@@ -97,13 +98,13 @@ export default function TeacherAssignmentsView() {
           emptyMessage="No assignments yet — create your first one above."
           columns={[
             { key: "title", header: "Title", render: (r) => (
-              <button onClick={() => setReviewingId(r._id)} className="font-medium text-navy-900 hover:underline">
+              <button onClick={() => setReviewingId(r._id)} className="font-medium text-fg hover:underline">
                 {r.title}
               </button>
             ) },
             { key: "class", header: "Class", render: (r) => r.class.name },
             { key: "subject", header: "Subject", render: (r) => r.subject.name },
-            { key: "dueDate", header: "Due", render: (r) => new Date(r.dueDate).toLocaleDateString() },
+            { key: "dueDate", header: "Due", render: (r) => formatDay(r.dueDate) },
             { key: "maxScore", header: "Max score" },
           ]}
         />
@@ -130,12 +131,12 @@ export default function TeacherAssignmentsView() {
 
           <TextField label="Title" name="title" required value={form.title} onChange={onChange} error={fieldErrors.title} />
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-navy-900">Instructions</span>
+            <span className="mb-1.5 block text-sm font-medium text-fg">Instructions</span>
             <textarea
               name="instructions" required rows={4} value={form.instructions} onChange={onChange}
-              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+              className="w-full rounded-md border border-line px-3.5 py-2.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
             />
-            {fieldErrors.instructions && <span className="mt-1 block text-xs text-red-600">{fieldErrors.instructions}</span>}
+            {fieldErrors.instructions && <span className="mt-1 block text-xs text-danger">{fieldErrors.instructions}</span>}
           </label>
           <TextField
             label="Resource link (optional)" name="resourceUrl" type="url"
@@ -147,7 +148,7 @@ export default function TeacherAssignmentsView() {
             <TextField label="Max score" name="maxScore" type="number" min="1" value={form.maxScore} onChange={onChange} error={fieldErrors.maxScore} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-navy-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <input type="checkbox" name="allowLateSubmission" checked={form.allowLateSubmission} onChange={onChange} />
             Allow submissions after the due date
           </label>

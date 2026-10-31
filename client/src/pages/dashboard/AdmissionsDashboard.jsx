@@ -12,8 +12,8 @@ export default function AdmissionsDashboard() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-navy-900">Admissions</h1>
-      <p className="mt-1 text-sm text-navy-500">Review and manage prospective student applications.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Admissions</h1>
+      <p className="mt-1 text-sm text-fg-muted">Review and manage prospective student applications.</p>
 
       <div className="mt-6">
         <Tabs

@@ -131,8 +131,8 @@ export default function StudentsPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl text-navy-900">{isTeacher ? "My Students" : "Students"}</h1>
-          <p className="mt-1 text-sm text-navy-500">
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{isTeacher ? "My Students" : "Students"}</h1>
+          <p className="mt-1 text-sm text-fg-muted">
             {isTeacher
               ? "Students in the classes you teach."
               : "Enrolled students and their guardians."}
@@ -175,7 +175,7 @@ export default function StudentsPage() {
           <Alert type="error">{formError}</Alert>
 
           <fieldset className="space-y-4">
-            <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Student details</legend>
+            <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Student details</legend>
             <div className="grid grid-cols-2 gap-3">
               <TextField label="First name" name="firstName" required value={form.firstName} onChange={onChange} error={fieldErrors.firstName} />
               <TextField label="Last name" name="lastName" required value={form.lastName} onChange={onChange} error={fieldErrors.lastName} />
@@ -206,8 +206,8 @@ export default function StudentsPage() {
             <TextField label="Nationality" name="nationality" value={form.nationality} onChange={onChange} error={fieldErrors.nationality} />
           </fieldset>
 
-          <fieldset className="space-y-4 border-t border-navy-100 pt-4">
-            <legend className="text-xs font-semibold uppercase tracking-wide text-navy-500">Primary guardian</legend>
+          <fieldset className="space-y-4 border-t border-line pt-4">
+            <legend className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Primary guardian</legend>
             <div className="grid grid-cols-2 gap-3">
               <TextField label="First name" name="guardianFirstName" required value={form.guardianFirstName} onChange={onChange} error={fieldErrors.guardianFirstName} />
               <TextField label="Last name" name="guardianLastName" required value={form.guardianLastName} onChange={onChange} error={fieldErrors.guardianLastName} />
@@ -224,7 +224,7 @@ export default function StudentsPage() {
                 error={fieldErrors.guardianRelationship}
               />
             </div>
-            <p className="text-xs text-navy-400">
+            <p className="text-xs text-fg-subtle">
               "Guardian" doesn't have to mean parent — enter whatever relationship
               is accurate. If this email already belongs to an existing <strong>parent</strong>{" "}
               account, they'll be linked automatically instead of a duplicate being
@@ -259,21 +259,21 @@ function CredentialsModal({ data, onClose }) {
 
   return (
     <Modal open onClose={onClose} title="Enrollment complete">
-      <p className="text-sm text-navy-600">
+      <p className="text-sm text-fg-muted">
         {data.studentName} is enrolled. If you left the student email blank, one was
         generated automatically — share the student's sign-in details directly; they
         are shown only once. New guardians are emailed an invitation to set their own
         password, and guardians already on the system were simply linked.
       </p>
-      <div className="mt-4 space-y-3 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
+      <div className="mt-4 space-y-3 rounded-md border border-line bg-sunken/50 p-4 text-sm">
         {data.credentials.map((c) => (
           <div key={c.email}>
-            <p className="text-xs uppercase tracking-wide text-navy-500">{c.role}</p>
-            <p><span className="text-navy-500">Email:</span> <span className="font-medium">{c.email}</span></p>
+            <p className="text-xs uppercase tracking-wide text-fg-muted">{c.role}</p>
+            <p><span className="text-fg-muted">Email:</span> <span className="font-medium">{c.email}</span></p>
             {c.tempPassword ? (
-              <p><span className="text-navy-500">Temporary password:</span> <span className="font-mono font-medium">{c.tempPassword}</span></p>
+              <p><span className="text-fg-muted">Temporary password:</span> <span className="font-mono font-medium">{c.tempPassword}</span></p>
             ) : (
-              <p className="text-emerald-700">Invitation emailed — they will set their own password.</p>
+              <p className="text-success">Invitation emailed — they will set their own password.</p>
             )}
           </div>
         ))}

@@ -83,7 +83,7 @@ export function ClassDetailModal({ classId, onClose, canManage }) {
   if (!classDoc) {
     return (
       <Modal open onClose={onClose} title="Loading…" maxWidth="max-w-2xl">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       </Modal>
     );
   }
@@ -97,8 +97,8 @@ export function ClassDetailModal({ classId, onClose, canManage }) {
 
       {/* Class teacher */}
       <section className="mt-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">Class teacher</h3>
-        <p className="mt-1.5 text-sm text-charcoal">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Class teacher</h3>
+        <p className="mt-1.5 text-sm text-fg">
           {classDoc.classTeacher
             ? `${classDoc.classTeacher.user.firstName} ${classDoc.classTeacher.user.lastName}`
             : "Not assigned yet"}
@@ -122,23 +122,23 @@ export function ClassDetailModal({ classId, onClose, canManage }) {
       </section>
 
       {/* Subjects */}
-      <section className="mt-6 border-t border-navy-100 pt-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">Subjects</h3>
+      <section className="mt-6 border-t border-line pt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Subjects</h3>
         {classDoc.subjects.length === 0 ? (
-          <p className="mt-1.5 text-sm text-navy-500">No subjects assigned yet.</p>
+          <p className="mt-1.5 text-sm text-fg-muted">No subjects assigned yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-navy-100">
+          <ul className="mt-2 divide-y divide-line">
             {classDoc.subjects.map((s) => (
               <li key={s.subject._id} className="flex items-center justify-between py-2 text-sm">
                 <span>
-                  <span className="font-medium text-navy-900">{s.subject.name}</span>{" "}
-                  <span className="text-navy-400">({s.subject.code})</span>
+                  <span className="font-medium text-fg">{s.subject.name}</span>{" "}
+                  <span className="text-fg-subtle">({s.subject.code})</span>
                   {s.teacher && (
-                    <span className="text-navy-500"> — {s.teacher.user.firstName} {s.teacher.user.lastName}</span>
+                    <span className="text-fg-muted"> — {s.teacher.user.firstName} {s.teacher.user.lastName}</span>
                   )}
                 </span>
                 {canManage && (
-                  <button onClick={() => onRemoveSubject(s.subject._id)} className="text-navy-400 hover:text-red-600">
+                  <button onClick={() => onRemoveSubject(s.subject._id)} className="text-fg-subtle hover:text-danger">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
@@ -179,19 +179,19 @@ export function ClassDetailModal({ classId, onClose, canManage }) {
       </section>
 
       {/* Roster */}
-      <section className="mt-6 border-t border-navy-100 pt-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">
+      <section className="mt-6 border-t border-line pt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
           Students ({students.length}{classDoc.capacity ? ` / ${classDoc.capacity}` : ""})
         </h3>
         {students.length === 0 ? (
-          <p className="mt-1.5 text-sm text-navy-500">No students in this class yet.</p>
+          <p className="mt-1.5 text-sm text-fg-muted">No students in this class yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-navy-100">
+          <ul className="mt-2 divide-y divide-line">
             {students.map((s) => (
               <li key={s._id} className="flex items-center justify-between py-2 text-sm">
-                <span>{s.user.firstName} {s.user.lastName} <span className="text-navy-400">({s.studentId})</span></span>
+                <span>{s.user.firstName} {s.user.lastName} <span className="text-fg-subtle">({s.studentId})</span></span>
                 {canManage && (
-                  <button onClick={() => onRemoveStudent(s._id)} className="text-navy-400 hover:text-red-600">
+                  <button onClick={() => onRemoveStudent(s._id)} className="text-fg-subtle hover:text-danger">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
@@ -214,11 +214,11 @@ export function ClassDetailModal({ classId, onClose, canManage }) {
         )}
 
         {studentResults.length > 0 && (
-          <ul className="mt-2 divide-y divide-navy-100 rounded-md border border-navy-100">
+          <ul className="mt-2 divide-y divide-line rounded-md border border-line">
             {studentResults.map((s) => (
               <li key={s._id} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>{s.user.firstName} {s.user.lastName} <span className="text-navy-400">({s.studentId})</span></span>
-                <button onClick={() => onAddStudent(s._id)} className="flex items-center gap-1 text-navy-700 hover:text-navy-900">
+                <span>{s.user.firstName} {s.user.lastName} <span className="text-fg-subtle">({s.studentId})</span></span>
+                <button onClick={() => onAddStudent(s._id)} className="flex items-center gap-1 text-fg hover:text-fg">
                   <UserPlus className="h-4 w-4" /> Add
                 </button>
               </li>

@@ -5,6 +5,7 @@ import { TextField } from "../../components/ui/TextField";
 import { SelectField } from "../../components/ui/SelectField";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { ApplicationDetailModal } from "../../components/dashboard/ApplicationDetailModal";
+import { formatDay } from "@/lib/format";
 
 const STATUS_OPTIONS = [
   ["", "All statuses"], ["submitted", "Submitted"], ["under_review", "Under review"],
@@ -46,9 +47,9 @@ export default function ApplicationsListPanel({ summary }) {
       {cards && (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {cards.map((c) => (
-            <div key={c.label} className="rounded-lg border border-navy-100 bg-white p-4">
-              <p className="text-xs uppercase tracking-wide text-navy-500">{c.label}</p>
-              <p className="mt-1 font-display text-2xl text-navy-900">{c.value}</p>
+            <div key={c.label} className="rounded-card border border-line bg-surface shadow-soft p-4">
+              <p className="text-xs uppercase tracking-wide text-fg-muted">{c.label}</p>
+              <p className="mt-1 font-display text-2xl text-fg">{c.value}</p>
             </div>
           ))}
         </div>
@@ -68,7 +69,7 @@ export default function ApplicationsListPanel({ summary }) {
           emptyMessage="No applications match this filter."
           columns={[
             { key: "name", header: "Student", render: (r) => (
-              <button onClick={() => setViewingId(r._id)} className="font-medium text-navy-900 hover:underline">
+              <button onClick={() => setViewingId(r._id)} className="font-medium text-fg hover:underline">
                 {r.studentFirstName} {r.studentLastName}
               </button>
             ) },
@@ -76,7 +77,7 @@ export default function ApplicationsListPanel({ summary }) {
             { key: "yearGroup", header: "Year group", render: (r) => r.yearGroupApplyingFor },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
             { key: "fee", header: "Fee", render: (r) => <StatusBadge status={r.applicationFee.status} /> },
-            { key: "updated", header: "Last updated", render: (r) => new Date(r.updatedAt).toLocaleDateString() },
+            { key: "updated", header: "Last updated", render: (r) => formatDay(r.updatedAt) },
           ]}
         />
       </div>

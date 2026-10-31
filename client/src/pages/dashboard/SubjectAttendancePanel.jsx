@@ -10,10 +10,10 @@ import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 const STATUSES = [
-  { value: "present", label: "Present", active: "bg-emerald-100 text-emerald-700 border-emerald-300" },
-  { value: "late", label: "Late", active: "bg-amber-100 text-amber-700 border-amber-300" },
-  { value: "absent", label: "Absent", active: "bg-red-100 text-red-700 border-red-300" },
-  { value: "excused", label: "Excused", active: "bg-navy-200 text-navy-700 border-navy-300" },
+  { value: "present", label: "Present", active: "bg-success-soft text-success border-success/30" },
+  { value: "late", label: "Late", active: "bg-warning-soft text-warning border-warning/30" },
+  { value: "absent", label: "Absent", active: "bg-danger-soft text-danger border-danger/40" },
+  { value: "excused", label: "Excused", active: "bg-sunken text-fg border-line-strong" },
 ];
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -102,7 +102,7 @@ export default function SubjectAttendancePanel() {
 
   return (
     <div>
-      <p className="text-sm text-navy-500">
+      <p className="text-sm text-fg-muted">
         Mark whether each student attended a specific subject today — separate from the
         daily register, so a student present at register but missing from a subject
         shows up as a discrepancy on their attendance history.
@@ -141,7 +141,7 @@ export default function SubjectAttendancePanel() {
       </div>
 
       {classId && availableSubjects.length === 0 && (
-        <p className="mt-4 text-sm text-navy-500">You don't teach any subject in this class.</p>
+        <p className="mt-4 text-sm text-fg-muted">You don't teach any subject in this class.</p>
       )}
 
       {message.text && (
@@ -149,30 +149,30 @@ export default function SubjectAttendancePanel() {
       )}
 
       {!subjectId ? (
-        <p className="mt-8 text-sm text-navy-500">
+        <p className="mt-8 text-sm text-fg-muted">
           {classes.length === 0 ? "You have no classes to mark subject attendance for yet." : "Select a class and subject to begin."}
         </p>
       ) : loading ? (
-        <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       ) : sheet.length === 0 ? (
-        <p className="mt-8 text-sm text-navy-500">This class has no active students yet.</p>
+        <p className="mt-8 text-sm text-fg-muted">This class has no active students yet.</p>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-lg border border-navy-100 bg-white">
+        <div className="mt-6 overflow-hidden rounded-card border border-line bg-surface shadow-soft">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-navy-100 text-sm">
-              <thead className="bg-navy-50/60">
+            <table className="min-w-full divide-y divide-line text-sm">
+              <thead className="bg-sunken/60">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Student</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Remarks</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Student</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Remarks</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-line">
                 {sheet.map((row) => (
                   <tr key={row.studentId}>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="font-medium text-navy-900">{row.name}</p>
-                      <p className="text-xs text-navy-400">{row.studentCode}</p>
+                      <p className="font-medium text-fg">{row.name}</p>
+                      <p className="text-xs text-fg-subtle">{row.studentCode}</p>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1.5">
@@ -182,7 +182,7 @@ export default function SubjectAttendancePanel() {
                             type="button"
                             onClick={() => setStatus(row.studentId, s.value)}
                             className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                              row.status === s.value ? s.active : "border-navy-100 text-navy-400 hover:border-navy-300"
+                              row.status === s.value ? s.active : "border-line text-fg-subtle hover:border-line-strong"
                             }`}
                           >
                             {s.label}
@@ -195,7 +195,7 @@ export default function SubjectAttendancePanel() {
                         value={row.remarks || ""}
                         onChange={(e) => setRemarks(row.studentId, e.target.value)}
                         placeholder="Optional"
-                        className="w-full min-w-40 rounded-md border border-navy-100 px-2.5 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
+                        className="w-full min-w-40 rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                       />
                     </td>
                   </tr>
@@ -203,7 +203,7 @@ export default function SubjectAttendancePanel() {
               </tbody>
             </table>
           </div>
-          <div className="border-t border-navy-100 px-4 py-3">
+          <div className="border-t border-line px-4 py-3">
             <Button onClick={onSave} loading={saving}>Save subject attendance</Button>
           </div>
         </div>

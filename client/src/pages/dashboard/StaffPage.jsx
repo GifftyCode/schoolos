@@ -75,8 +75,8 @@ export default function StaffPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl text-navy-900">Staff</h1>
-          <p className="mt-1 text-sm text-navy-500">Teachers, administrators and support staff.</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Staff</h1>
+          <p className="mt-1 text-sm text-fg-muted">Teachers, administrators and support staff.</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" /> Add staff
@@ -153,7 +153,7 @@ function CredentialsModal({ credentials, onClose }) {
   if (credentials.invited) {
     return (
       <Modal open onClose={onClose} title="Invitation sent">
-        <p className="text-sm text-navy-600">
+        <p className="text-sm text-fg-muted">
           {credentials.name}'s account is ready. We emailed an invitation to{" "}
           <span className="font-medium">{credentials.email}</span> so they can set their own
           password. The link is valid for 7 days.
@@ -165,14 +165,14 @@ function CredentialsModal({ credentials, onClose }) {
 
   return (
     <Modal open onClose={onClose} title="Account created">
-      <p className="text-sm text-navy-600">
+      <p className="text-sm text-fg-muted">
         {credentials.name}'s account is ready, but the invitation email could not be sent
         (email isn't configured or delivery failed). Share these sign-in details with them
         directly — this is shown only once.
       </p>
-      <div className="mt-4 space-y-2 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
-        <div><span className="text-navy-500">Email:</span> <span className="font-medium">{credentials.email}</span></div>
-        <div><span className="text-navy-500">Temporary password:</span> <span className="font-mono font-medium">{credentials.tempPassword}</span></div>
+      <div className="mt-4 space-y-2 rounded-md border border-line bg-sunken/50 p-4 text-sm">
+        <div><span className="text-fg-muted">Email:</span> <span className="font-medium">{credentials.email}</span></div>
+        <div><span className="text-fg-muted">Temporary password:</span> <span className="font-mono font-medium">{credentials.tempPassword}</span></div>
       </div>
       <Button variant="outline" className="mt-4 w-full" onClick={copy}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

@@ -117,17 +117,17 @@ export function ReportCardModal({ studentId, onClose }) {
       {message && <div className="mt-3"><Alert type="success">{message}</Alert></div>}
 
       {!data ? (
-        <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-navy-300 border-t-navy-900" />
+        <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       ) : !data.published && !data.canEdit ? (
-        <p className="mt-6 text-sm text-navy-500">
+        <p className="mt-6 text-sm text-fg-muted">
           This report card hasn't been published yet — check back once the school has finalized it.
         </p>
       ) : (
         <div className="mt-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-display text-lg text-navy-900">{data.student.name}</p>
-              <p className="text-sm text-navy-500">{data.student.studentId} · {data.student.yearGroup} · {data.academicYearLabel}, {data.termLabel}</p>
+              <p className="font-display text-lg text-fg">{data.student.name}</p>
+              <p className="text-sm text-fg-muted">{data.student.studentId} · {data.student.yearGroup} · {data.academicYearLabel}, {data.termLabel}</p>
             </div>
             {data.canEdit && (
               <Button variant={data.published ? "outline-solid" : "primary"} onClick={togglePublish} loading={saving}>
@@ -136,24 +136,24 @@ export function ReportCardModal({ studentId, onClose }) {
             )}
           </div>
           {!data.published && (
-            <p className="mt-1 text-xs text-amber-600">Not yet published — only staff can see this preview.</p>
+            <p className="mt-1 text-xs text-warning">Not yet published — only staff can see this preview.</p>
           )}
 
-          <div className="mt-4 overflow-hidden rounded-lg border border-navy-100">
-            <table className="min-w-full divide-y divide-navy-100 text-sm">
-              <thead className="bg-navy-50/60">
+          <div className="mt-4 overflow-hidden rounded-lg border border-line">
+            <table className="min-w-full divide-y divide-line text-sm">
+              <thead className="bg-sunken/60">
                 <tr>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Subject</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Average</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-navy-500">Grade</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Subject</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Average</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Grade</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-line">
                 {data.subjects.map((s) => (
                   <tr key={s.subjectId}>
                     <td className="px-3 py-2">
-                      <p className="font-medium text-navy-900">{s.name} <span className="font-normal text-navy-400">({s.code})</span></p>
-                      <p className="text-xs text-navy-400">
+                      <p className="font-medium text-fg">{s.name} <span className="font-normal text-fg-subtle">({s.code})</span></p>
+                      <p className="text-xs text-fg-subtle">
                         {s.assessments.map((a) => `${a.name}: ${a.score !== null ? `${a.score}/${a.maxScore}` : "—"}`).join(" · ")}
                       </p>
                     </td>
@@ -162,7 +162,7 @@ export function ReportCardModal({ studentId, onClose }) {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-navy-50/60 font-medium">
+              <tfoot className="bg-sunken/60 font-medium">
                 <tr>
                   <td className="px-3 py-2">Overall</td>
                   <td className="px-3 py-2">{data.overallAverage !== null ? `${data.overallAverage}%` : "—"}</td>
@@ -180,9 +180,9 @@ export function ReportCardModal({ studentId, onClose }) {
               { label: "Absent", value: data.attendance.absent },
               { label: "Excused", value: data.attendance.excused },
             ].map((c) => (
-              <div key={c.label} className="rounded-lg border border-navy-100 bg-white p-3">
-                <p className="text-xs uppercase tracking-wide text-navy-500">{c.label}</p>
-                <p className="mt-1 font-display text-lg text-navy-900">{c.value}</p>
+              <div key={c.label} className="rounded-card border border-line bg-surface shadow-soft p-3">
+                <p className="text-xs uppercase tracking-wide text-fg-muted">{c.label}</p>
+                <p className="mt-1 font-display text-lg text-fg">{c.value}</p>
               </div>
             ))}
           </div>
@@ -197,9 +197,9 @@ export function ReportCardModal({ studentId, onClose }) {
               </>
             ) : (
               <>
-                {data.conduct && <p className="text-sm"><span className="text-navy-500">Conduct:</span> {data.conduct}</p>}
-                {data.classTeacherComment && <p className="text-sm"><span className="text-navy-500">Class teacher:</span> {data.classTeacherComment}</p>}
-                {data.principalComment && <p className="text-sm"><span className="text-navy-500">Principal:</span> {data.principalComment}</p>}
+                {data.conduct && <p className="text-sm"><span className="text-fg-muted">Conduct:</span> {data.conduct}</p>}
+                {data.classTeacherComment && <p className="text-sm"><span className="text-fg-muted">Class teacher:</span> {data.classTeacherComment}</p>}
+                {data.principalComment && <p className="text-sm"><span className="text-fg-muted">Principal:</span> {data.principalComment}</p>}
               </>
             )}
           </div>

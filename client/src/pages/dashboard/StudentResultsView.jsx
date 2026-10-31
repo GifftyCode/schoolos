@@ -36,8 +36,8 @@ export default function StudentResultsView() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl text-navy-900">Results</h1>
-          <p className="mt-1 text-sm text-navy-500">Your assessment scores and grades.</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
+          <p className="mt-1 text-sm text-fg-muted">Your assessment scores and grades.</p>
         </div>
         <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
       </div>

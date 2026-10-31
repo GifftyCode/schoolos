@@ -22,6 +22,20 @@ export function formatDate(iso: string | Date, opts: Intl.DateTimeFormatOptions 
   return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", ...opts }).format(new Date(iso));
 }
 
+const SCHOOL_TZ = "Africa/Lagos";
+
+/** "26 Oct 2026" — day-month-year, as Nigerians read dates (never 10/26/2026). */
+export function formatDay(iso: string | Date): string {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: SCHOOL_TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
+
+/** "26 Oct 2026, 14:30" in school time. */
+export function formatDateTime(iso: string | Date): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: SCHOOL_TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(new Date(iso));
+}
+
 export function formatLongToday(): string {
   return new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 }
