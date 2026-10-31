@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { APP_ROUTES, getNavForRole, toPath } from "./routes";
+import { APP_ROUTES, getNavForRole, titleForPath, toPath } from "./routes";
 import { ROLES, type Role } from "@/utils/roles";
 
 const ALL = Object.values(ROLES) as Role[];
@@ -47,5 +47,28 @@ describe("route registry", () => {
       const labels = getNavForRole(role).flatMap((s) => s.items.map((i) => i.label));
       expect(new Set(labels).size, role).toBe(labels.length);
     }
+  });
+});
+
+describe("routes with parameters", () => {
+  it("titles /students/:id pages and keeps them out of the sidebar", () => {
+    expect(titleForPath("/dashboard/students/66a1b2c3d4e5f60718293a4b")).toBe("Student profile");
+    expect(titleForPath("/dashboard/students")).toBe("Students");
+    expect(titleForPath("/dashboard/nope")).toBe("Dashboard");
+    for (const role of ALL) {
+      expect(getNavForRole(role).flatMap((s) => s.items.map((i) => i.to)).some((to) => to.includes(":"))).toBe(false);
+    }
+  });
+
+  it("gives students a 'My profile' link and parents a real 'My children' page", () => {
+    expect(getNavForRole(ROLES.STUDENT).flatMap((s) => s.items.map((i) => i.to))).toContain("/dashboard/profile");
+    expect(getNavForRole(ROLES.TEACHER).flatMap((s) => s.items.map((i) => i.to))).not.toContain("/dashboard/profile");
+    expect(APP_ROUTES.find((r) => r.path === "children")?.page).toBeDefined();
+  });
+
+  it("lets the right roles open a student profile", () => {
+    const roles = APP_ROUTES.find((r) => r.path === "students/:id")!.roles!;
+    for (const r of [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.TEACHER, ROLES.FORM_TUTOR, ROLES.PARENT, ROLES.ADMISSIONS_OFFICER]) expect(roles).toContain(r);
+    for (const r of [ROLES.ACCOUNTANT, ROLES.STUDENT, ROLES.LIBRARIAN]) expect(roles).not.toContain(r);
   });
 });

@@ -2,7 +2,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, UserCog,
   Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
-  Baby, Library, Bus, ScrollText, type LucideIcon,
+  Baby, Library, Bus, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
 import { ROLES, type Role } from "@/utils/roles";
 
@@ -75,10 +75,24 @@ export const APP_ROUTES: AppRoute[] = [
     ],
   },
   {
+    // A student's full profile. Reached from lists, not from the sidebar.
+    path: "students/:id",
+    title: "Student profile",
+    roles: [...LEADERS, ADMISSIONS_OFFICER, TEACHING[0], TEACHING[1], PARENT],
+    page: lazy(() => import("@/pages/dashboard/StudentProfilePage")),
+  },
+  {
+    path: "profile",
+    title: "My profile",
+    roles: [STUDENT],
+    page: lazy(() => import("@/pages/dashboard/MyProfilePage")),
+    nav: [{ roles: [STUDENT], icon: UserRound, group: "people" }],
+  },
+  {
     path: "children",
     title: "My children",
     roles: [PARENT],
-    comingSoon: "A single view of each child's profile, class, health notes and guardians.",
+    page: lazy(() => import("@/pages/dashboard/ChildrenPage")),
     nav: [{ roles: [PARENT], icon: Baby, group: "people" }],
   },
   {
@@ -270,9 +284,11 @@ export function getNavForRole(role: Role | undefined): NavSection[] {
   }));
 }
 
-/** Title for the current URL (for breadcrumbs and document.title). */
+/** Title for the current URL (for breadcrumbs and document.title). Handles `:param` routes. */
 export function titleForPath(pathname: string): string {
   const clean = pathname.replace(/\/+$/, "");
-  const match = APP_ROUTES.find((r) => toPath(r) === clean);
-  return match?.title ?? "Dashboard";
+  const exact = APP_ROUTES.find((r) => toPath(r) === clean);
+  if (exact) return exact.title;
+  const pattern = APP_ROUTES.find((r) => r.path.includes(":") && new RegExp(`^${toPath(r).replace(/:[^/]+/g, "[^/]+")}$`).test(clean));
+  return pattern?.title ?? "Dashboard";
 }

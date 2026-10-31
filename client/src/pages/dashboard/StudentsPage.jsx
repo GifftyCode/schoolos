@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { Plus, Copy, Check } from "lucide-react";
 import { studentApi } from "../../api/studentApi";
 import { DataTable } from "../../components/ui/DataTable";
@@ -161,7 +162,11 @@ export default function StudentsPage() {
           emptyMessage="No students enrolled yet — enroll your first one above."
           columns={[
             { key: "studentId", header: "Student ID" },
-            { key: "name", header: "Name", render: (r) => `${r.user.firstName} ${r.user.lastName}` },
+            { key: "name", header: "Name", render: (r) => (
+              <Link to={`/dashboard/students/${r._id}`} className="font-medium text-fg underline-offset-4 hover:text-accent-strong hover:underline">
+                {r.user.firstName} {r.user.lastName}
+              </Link>
+            ) },
             { key: "yearGroup", header: "Year group", render: (r) => r.yearGroup || "—" },
             { key: "boarding", header: "Boarding", render: (r) => (r.boardingStatus === "boarding" ? "Boarding" : "Day") },
             { key: "email", header: "Email", render: (r) => r.user.email },
