@@ -1,11 +1,10 @@
-import path from "path";
 import Application from "../models/Application.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { enrollFromApplication } from "../utils/enrollApplicant.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
-import { deleteFileIfExists } from "../middleware/upload.js";
+import { saveUpload, deleteStored, openStored } from "../services/storage.js";
 import { ROLES } from "../utils/roles.js";
 
 const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL, ROLES.ADMISSIONS_OFFICER];
@@ -277,10 +276,10 @@ export const uploadDocumentFile = asyncHandler(async (req, res) => {
   const item = application.documentsChecklist.find((d) => d.name === docName);
   if (!item) throw ApiError.notFound("That document isn't part of this application's checklist");
 
-  deleteFileIfExists(item.filePath); // remove the previous file, if any, before recording the new one
+  await deleteStored(item.filePath); // remove the previous file, if any, before recording the new one
 
   item.fileName = req.file.originalname;
-  item.filePath = req.file.path;
+  item.filePath = await saveUpload(req.file, `admissions/${application._id}`);
   item.fileSize = req.file.size;
   item.uploadedAt = new Date();
   item.submittedByParent = true;
@@ -307,10 +306,10 @@ export const uploadDocumentFileByStaff = asyncHandler(async (req, res) => {
   const item = application.documentsChecklist.find((d) => d.name === docName);
   if (!item) throw ApiError.notFound("That document isn't part of this application's checklist");
 
-  deleteFileIfExists(item.filePath);
+  await deleteStored(item.filePath);
 
   item.fileName = req.file.originalname;
-  item.filePath = req.file.path;
+  item.filePath = await saveUpload(req.file, `admissions/${application._id}`);
   item.fileSize = req.file.size;
   item.uploadedAt = new Date();
   item.submittedByParent = true; // received via an alternate channel, being digitized by staff
@@ -333,7 +332,18 @@ export const downloadDocumentFile = asyncHandler(async (req, res) => {
   const item = application.documentsChecklist.find((d) => d.name === docName);
   if (!item || !item.filePath) throw ApiError.notFound("No file has been uploaded for this document yet");
 
-  res.download(path.resolve(item.filePath), item.fileName);
+  let file;
+  try {
+    file = await openStored(item.filePath);
+  } catch {
+    throw ApiError.notFound("The stored file could not be found. Ask the school to re-upload it.");
+  }
+  const safeName = encodeURIComponent(item.fileName || docName);
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${safeName}`);
+  res.setHeader("Cache-Control", "private, no-store");
+  file.stream.on("error", () => res.destroy());
+  file.stream.pipe(res);
 });
 
 // GET /api/admissions/my-documents — parent's own uploaded documents,
