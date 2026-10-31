@@ -39,6 +39,9 @@ const userSchema = new mongoose.Schema(
     emailVerificationToken: { type: String, select: false },
     emailVerificationExpires: { type: Date, select: false },
 
+    // Secret in the personal calendar-subscription URL (calendar apps can't send auth headers).
+    calendarFeedToken: { type: String, select: false, index: true, sparse: true },
+
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
   },
@@ -65,6 +68,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
   delete obj.lockUntil;
   delete obj.emailVerificationToken;
   delete obj.emailVerificationExpires;
+  delete obj.calendarFeedToken;
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
   return obj;

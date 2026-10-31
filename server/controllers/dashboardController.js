@@ -12,6 +12,7 @@ import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { computeFinanceSummary, FINANCE_VIEW_ROLE_LIST } from "./financeSummaryController.js";
 import { lessonsToday } from "../services/timetableService.js";
+import { upcomingFor } from "../services/calendarService.js";
 import { env } from "../config/env.js";
 import { ROLES } from "../utils/roles.js";
 
@@ -299,5 +300,6 @@ export const getDashboard = asyncHandler(async (req, res) => {
     data = await studentData(req.user);
   }
 
-  res.json({ success: true, data: { kind, generatedAt: new Date().toISOString(), ...data } });
+  const upcomingEvents = await upcomingFor(req.user);
+  res.json({ success: true, data: { kind, generatedAt: new Date().toISOString(), upcomingEvents, ...data } });
 });

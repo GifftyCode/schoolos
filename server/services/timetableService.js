@@ -4,6 +4,7 @@ import Substitution from "../models/Substitution.js";
 import Class from "../models/Class.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { dayKey, findTermForDate, isoWeekday, weekDates } from "../utils/timetable.js";
+import { closureDays } from "./calendarService.js";
 
 // Shared by the timetable API and the dashboards so both always agree.
 
@@ -56,6 +57,8 @@ export async function buildWeek({ classId, staffId, weekOf }) {
   const settings = await SchoolSettings.getSettings();
   const dates = weekDates(weekOf);
   const slots = await TimeSlot.find().sort({ startTime: 1 });
+  // Whole-school holidays from the calendar close the day, even inside a term.
+  const closures = await closureDays(dates[0].date, dates[dates.length - 1].date);
 
   const termByDate = new Map();
   for (const { date } of dates) {
@@ -97,7 +100,8 @@ export async function buildWeek({ classId, staffId, weekOf }) {
   const days = dates.map(({ dayOfWeek, date }) => {
     const term = termByDate.get(date.getTime()) ?? null;
     const lessons = [];
-    if (term) {
+    const closed = closures.get(date.toISOString().slice(0, 10)) ?? null;
+    if (term && !closed) {
       for (const entry of entries) {
         if (entry.dayOfWeek !== dayOfWeek || String(entry.termId) !== String(term.termId)) continue;
         const sub = subMap.get(subKey(entry._id, date)) ?? null;
@@ -112,7 +116,7 @@ export async function buildWeek({ classId, staffId, weekOf }) {
     }
     lessons.sort((a, b) => a.slot.startTime.localeCompare(b.slot.startTime));
     return {
-      date: date.toISOString().slice(0, 10), dayOfWeek, termId: term?.termId ?? null, term: term?.termName ?? null, lessons,
+      date: date.toISOString().slice(0, 10), dayOfWeek, termId: term?.termId ?? null, term: term?.termName ?? null, closed, lessons,
     };
   });
 

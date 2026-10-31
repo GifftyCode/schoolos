@@ -19,6 +19,8 @@ const schema = z
     API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
     MAIL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
+    // Public base URL of the API, used in calendar subscription links (defaults to the request host).
+    PUBLIC_API_URL: z.string().url().optional(),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),
