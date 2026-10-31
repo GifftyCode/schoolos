@@ -56,7 +56,7 @@ export default function StaffPage() {
       const { data } = await staffApi.create(form);
       setCreateOpen(false);
       setForm(emptyForm);
-      setNewCredentials({ name: `${data.staff.user.firstName} ${data.staff.user.lastName}`, email: data.staff.user.email, tempPassword: data.tempPassword });
+      setNewCredentials({ name: `${data.staff.user.firstName} ${data.staff.user.lastName}`, email: data.staff.user.email, tempPassword: data.tempPassword, invited: data.invited });
       load();
     } catch (err) {
       const fields = parseFieldErrors(err);
@@ -150,11 +150,25 @@ function CredentialsModal({ credentials, onClose }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  if (credentials.invited) {
+    return (
+      <Modal open onClose={onClose} title="Invitation sent">
+        <p className="text-sm text-navy-600">
+          {credentials.name}'s account is ready. We emailed an invitation to{" "}
+          <span className="font-medium">{credentials.email}</span> so they can set their own
+          password. The link is valid for 7 days.
+        </p>
+        <Button className="mt-4 w-full" onClick={onClose}>Done</Button>
+      </Modal>
+    );
+  }
+
   return (
     <Modal open onClose={onClose} title="Account created">
       <p className="text-sm text-navy-600">
-        {credentials.name}'s account is ready. Share these sign-in details with them directly
-        — there's no automatic email invite yet, so this is shown only once.
+        {credentials.name}'s account is ready, but the invitation email could not be sent
+        (email isn't configured or delivery failed). Share these sign-in details with them
+        directly — this is shown only once.
       </p>
       <div className="mt-4 space-y-2 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
         <div><span className="text-navy-500">Email:</span> <span className="font-medium">{credentials.email}</span></div>

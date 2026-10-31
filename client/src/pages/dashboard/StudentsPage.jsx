@@ -247,6 +247,7 @@ function CredentialsModal({ data, onClose }) {
   if (!data) return null;
 
   const text = data.credentials
+    .filter((c) => c.tempPassword)
     .map((c) => `${c.role === "student" ? "Student" : "Parent"} — Email: ${c.email} | Temp password: ${c.tempPassword}`)
     .join("\n");
 
@@ -260,16 +261,20 @@ function CredentialsModal({ data, onClose }) {
     <Modal open onClose={onClose} title="Enrollment complete">
       <p className="text-sm text-navy-600">
         {data.studentName} is enrolled. If you left the student email blank, one was
-        generated automatically — share these sign-in details directly, there's no
-        automatic email invite yet, so this is shown only once. Guardians already on
-        the system were linked without a new password.
+        generated automatically — share the student's sign-in details directly; they
+        are shown only once. New guardians are emailed an invitation to set their own
+        password, and guardians already on the system were simply linked.
       </p>
       <div className="mt-4 space-y-3 rounded-md border border-navy-100 bg-navy-50/50 p-4 text-sm">
         {data.credentials.map((c) => (
           <div key={c.email}>
             <p className="text-xs uppercase tracking-wide text-navy-500">{c.role}</p>
             <p><span className="text-navy-500">Email:</span> <span className="font-medium">{c.email}</span></p>
-            <p><span className="text-navy-500">Temporary password:</span> <span className="font-mono font-medium">{c.tempPassword}</span></p>
+            {c.tempPassword ? (
+              <p><span className="text-navy-500">Temporary password:</span> <span className="font-mono font-medium">{c.tempPassword}</span></p>
+            ) : (
+              <p className="text-emerald-700">Invitation emailed — they will set their own password.</p>
+            )}
           </div>
         ))}
       </div>

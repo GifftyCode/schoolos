@@ -10,6 +10,7 @@ import { parseFieldErrors } from "../../utils/parseFieldErrors";
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get("token");
+  const isInvite = params.get("invite") === "1";
   const navigate = useNavigate();
   const [form, setForm] = useState({ password: "", confirm: "" });
   const [error, setError] = useState("");
@@ -56,8 +57,12 @@ export default function ResetPasswordPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-navy-900">Choose a new password</h1>
-      <p className="mt-1.5 text-sm text-navy-500">Use at least 8 characters.</p>
+      <h1 className="font-display text-2xl text-navy-900">
+        {isInvite ? "Set up your account" : "Choose a new password"}
+      </h1>
+      <p className="mt-1.5 text-sm text-navy-500">
+        {isInvite ? "Create a password to finish setting up your account. " : ""}Use at least 8 characters.
+      </p>
 
       {done ? (
         <div className="mt-8">
@@ -87,7 +92,7 @@ export default function ResetPasswordPage() {
             onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))}
           />
           <Button type="submit" loading={loading} className="w-full">
-            Update password
+            {isInvite ? "Create password" : "Update password"}
           </Button>
         </form>
       )}

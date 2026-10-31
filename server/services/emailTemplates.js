@@ -75,3 +75,19 @@ export function passwordChangedTemplate({ firstName }) {
     }),
   };
 }
+
+export function inviteTemplate({ firstName, role, token }) {
+  const url = `${link("/reset-password", token)}&invite=1`;
+  const roleLabel = String(role || "").replace(/_/g, " ");
+  return {
+    subject: `You're invited to ${env.SCHOOL_NAME}`,
+    text: `Hello ${firstName},\n\nAn account has been created for you at ${env.SCHOOL_NAME} (${roleLabel}). Set your password to get started:\n${url}\n\nThis link expires in 7 days.`,
+    html: layout({
+      preheader: "Your account is ready — set your password to get started.",
+      heading: `Welcome, ${firstName}`,
+      bodyHtml: `<p>An account has been created for you at ${esc(env.SCHOOL_NAME)} as <strong>${esc(roleLabel)}</strong>.</p><p>Set your password to get started.</p>`,
+      cta: { label: "Set up my account", url },
+      footnote: "This link expires in 7 days. If you weren't expecting this, you can ignore this email.",
+    }),
+  };
+}

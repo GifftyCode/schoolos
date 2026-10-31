@@ -8,6 +8,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getNextSequence } from "../models/Counter.js";
 import { generateTempPassword } from "../utils/userProvisioning.js";
+import { sendAccountInvite } from "../utils/invites.js";
 import { generateStudentEmail } from "../utils/generateStudentEmail.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { assertCanViewStudent } from "../utils/studentAccess.js";
@@ -30,9 +31,13 @@ export const createStudent = asyncHandler(async (req, res) => {
   const session = await mongoose.startSession();
   let student;
   const credentials = []; // { email, tempPassword, isNew } for admin to relay
+  const newGuardians = []; // { user, cred } — invited by email after commit
 
   try {
     await session.withTransaction(async () => {
+      // withTransaction may retry this callback; start from a clean slate.
+      credentials.length = 0;
+      newGuardians.length = 0;
       // studentId is generated first because the auto-generated email (when
       // the admin leaves email blank) is built from it — see
       // utils/generateStudentEmail.js.
@@ -75,7 +80,9 @@ export const createStudent = asyncHandler(async (req, res) => {
             { session }
           );
           isNew = true;
-          credentials.push({ role: "parent", email: g.email, tempPassword, isNew });
+          const cred = { role: "parent", email: g.email, tempPassword, isNew };
+          credentials.push(cred);
+          newGuardians.push({ user: parentUser, cred });
         }
 
         guardianLinks.push({
@@ -101,6 +108,16 @@ export const createStudent = asyncHandler(async (req, res) => {
     });
   } finally {
     session.endSession();
+  }
+
+  // New guardians get an emailed invite and never see a password shown on
+  // screen. Students keep the on-screen credentials: when the email is
+  // auto-generated there is no real mailbox to send to.
+  for (const { user, cred } of newGuardians) {
+    if (await sendAccountInvite(user)) {
+      cred.invited = true;
+      delete cred.tempPassword;
+    }
   }
 
   res.status(201).json({

@@ -5,6 +5,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getNextSequence } from "../models/Counter.js";
 import { generateTempPassword } from "../utils/userProvisioning.js";
+import { sendAccountInvite } from "../utils/invites.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 
 // POST /api/staff — creates the User (login) AND the Staff profile together,
@@ -39,14 +40,17 @@ export const createStaff = asyncHandler(async (req, res) => {
     session.endSession();
   }
 
+  // Invite by email; only if that fails (or no mail provider is configured)
+  // do we hand the admin a temporary password to relay manually.
+  const invited = await sendAccountInvite(staff.user);
+
   res.status(201).json({
     success: true,
-    message: "Staff account created",
+    message: invited ? "Staff account created and invitation emailed" : "Staff account created",
     data: {
       staff,
-      // Shown once — no email service yet to deliver this automatically.
-      // See PROJECT_STATE.md "Known simplifications".
-      tempPassword,
+      invited,
+      tempPassword: invited ? undefined : tempPassword,
     },
   });
 });
