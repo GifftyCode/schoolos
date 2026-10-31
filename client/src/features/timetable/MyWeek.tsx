@@ -27,7 +27,8 @@ export function MyWeek({ scope, perspective, caption, enabled = true }: MyWeekPr
     dayOfWeek: d.dayOfWeek,
     sub: formatDate(d.date),
     isToday: d.date === todayISO,
-    inSession: Boolean(d.term),
+    inSession: Boolean(d.term) && !d.closed,
+    note: d.closed ?? undefined,
     lessons: d.lessons,
   }));
   const term = data?.days.find((d) => d.term)?.term;

@@ -187,9 +187,8 @@ export const APP_ROUTES: AppRoute[] = [
   {
     path: "calendar",
     title: "Calendar & events",
-    roles: [...LEADERS, ...TEACHING, ...FAMILY],
-    comingSoon: "Term dates, exams, holidays, parent evenings and school events.",
-    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: CalendarDays, group: "community" }],
+    page: lazy(() => import("@/pages/dashboard/CalendarPage")),
+    nav: [{ roles: ALL_ROLES, icon: CalendarDays, group: "community" }],
   },
 
   // ── Operations

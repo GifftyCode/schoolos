@@ -10,6 +10,7 @@ import { formatLongToday, greeting } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { ROLE_LABELS } from "@/utils/roles";
 import { LeadershipHome } from "./home/LeadershipHome";
+import { UpcomingEvents } from "./home/UpcomingEvents";
 import {
   AccountantHome, AdmissionsHome, GenericHome, HrHome, ParentHome, StudentHome, TeacherHome,
 } from "./home/RoleHomes";
@@ -66,6 +67,7 @@ export default function DashboardHome() {
           {data.kind === "parent" && <ParentHome data={data} />}
           {data.kind === "student" && <StudentHome data={data} />}
           {data.kind === "generic" && <GenericHome />}
+          <UpcomingEvents events={data.upcomingEvents ?? []} />
         </div>
       )}
     </>

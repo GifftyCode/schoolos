@@ -1,3 +1,5 @@
+import type { CalendarEvent } from "@/types/calendar";
+
 export interface TrendPoint {
   date: string;
   rate: number;
@@ -107,4 +109,4 @@ export type DashboardData = (
   | ParentDashboard
   | StudentDashboard
   | GenericDashboard
-) & { generatedAt: string };
+) & { generatedAt: string; upcomingEvents?: CalendarEvent[] };

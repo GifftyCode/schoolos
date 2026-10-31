@@ -10,6 +10,8 @@ export interface GridDay {
   isToday?: boolean;
   /** False for days outside any term (holidays). */
   inSession?: boolean;
+  /** Shown instead of "no term", e.g. the holiday's name. */
+  note?: string;
   lessons: Lesson[];
 }
 
@@ -105,7 +107,7 @@ export function WeekGrid({ slots, days, perspective, onLessonClick, onEmptyClick
               {days.map((d) => (
                 <th key={d.dayOfWeek} scope="col" className={cn("px-2 py-3 text-left", d.isToday && "bg-accent-soft")}>
                   <span className={cn("block text-sm font-semibold", d.isToday ? "text-accent-strong" : "text-fg")}>{DAY_LABELS[d.dayOfWeek]}</span>
-                  {d.sub && <span className="block text-xs font-normal text-fg-subtle">{d.sub}{d.inSession === false ? " · no term" : ""}</span>}
+                  {d.sub && <span className="block text-xs font-normal text-fg-subtle">{d.sub}{d.inSession === false ? ` · ${d.note ?? "no term"}` : ""}</span>}
                 </th>
               ))}
             </tr>
@@ -160,7 +162,7 @@ export function WeekGrid({ slots, days, perspective, onLessonClick, onEmptyClick
         </div>
         {mobileDay && (
           <ul className="space-y-2" aria-label={`${DAY_LABELS[mobileDay.dayOfWeek]} timetable`}>
-            {mobileDay.inSession === false && <li className="rounded-card border border-dashed border-line-strong p-4 text-center text-sm text-fg-muted">No school this day.</li>}
+            {mobileDay.inSession === false && <li className="rounded-card border border-dashed border-line-strong p-4 text-center text-sm text-fg-muted">{mobileDay.note ? `No school: ${mobileDay.note}` : "No school this day."}</li>}
             {mobileDay.inSession !== false &&
               slots.map((slot) => {
                 const lesson = lessonAt(mobileDay, slot);

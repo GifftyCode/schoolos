@@ -40,6 +40,8 @@ export interface WeekDay {
   dayOfWeek: number;
   termId: string | null;
   term: string | null;
+  /** Title of a whole-school holiday on this day, if any. */
+  closed?: string | null;
   lessons: Lesson[];
 }
 
