@@ -1,0 +1,44 @@
+# Local full-stack environment:  docker compose up --build
+#   client  http://localhost:8080
+#   api     http://localhost:5000/api/health
+#   mongo   localhost:27017 (single-node replica set; the API needs one for transactions)
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  server:
+    build: ./server
+    depends_on:
+      mongo: { condition: service_healthy }
+    ports: ["5000:5000"]
+    environment:
+      NODE_ENV: development
+      MONGO_URI: mongodb://mongo:27017/school_platform?replicaSet=rs0
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-0123456789}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-0123456789}
+      CLIENT_URL: http://localhost:8080
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+    volumes: [uploads:/app/uploads]
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    depends_on: [server]
+    ports: ["8080:80"]
+
+volumes:
+  mongo-data:
+  uploads:
