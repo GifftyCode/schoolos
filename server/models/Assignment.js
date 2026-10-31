@@ -16,6 +16,13 @@ const assignmentSchema = new mongoose.Schema(
     // Real file attachments can replace/extend this once that module exists.
     resourceUrl: { type: String, trim: true },
 
+    // Worksheets and reference material. `fileKey` is a private storage key, never sent to clients.
+    attachments: {
+      type: [{ fileName: { type: String, required: true }, mimeType: String, size: Number, fileKey: { type: String, required: true, select: false } }],
+      default: [],
+      validate: { validator: (v) => v.length <= 5, message: "At most 5 attachments" },
+    },
+
     dueDate: { type: Date, required: true },
     maxScore: { type: Number, default: 100, min: 1 },
     allowLateSubmission: { type: Boolean, default: true },

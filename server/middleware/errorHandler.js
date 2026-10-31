@@ -33,7 +33,10 @@ export function errorHandler(err, req, res, next) {
   }
   if (err.name === "MulterError") {
     statusCode = 400;
-    message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10MB)" : err.message;
+    message =
+      err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10MB)"
+      : err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT" ? "You can attach up to 5 files"
+      : err.message;
   }
 
   statusCode = statusCode || 500;

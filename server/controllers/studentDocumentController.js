@@ -4,7 +4,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { assertCanViewStudent } from "../utils/studentAccess.js";
 import { profileAccess } from "../utils/studentProfileAccess.js";
-import { deleteStored, openStored, saveUpload } from "../services/storage.js";
+import { deleteStored, saveUpload, sendStoredFile } from "../services/storage.js";
+import { firstSignatureProblem } from "../utils/fileSignature.js";
 import { documentFieldsSchema } from "../validators/studentProfileValidators.js";
 
 async function loadStudent(req) {
@@ -38,6 +39,8 @@ export const uploadStudentDocument = asyncHandler(async (req, res) => {
   if (!parsed.success) {
     throw ApiError.badRequest("Validation failed", parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message })));
   }
+  const problem = firstSignatureProblem([req.file]);
+  if (problem) throw ApiError.badRequest(problem);
   const fileKey = await saveUpload(req.file, `students/${student._id}`);
   const doc = await StudentDocument.create({
     student: student._id, ...parsed.data, fileKey,
@@ -59,17 +62,8 @@ async function loadDocument(req) {
 // GET /api/students/:id/documents/:docId/download — authenticated stream, never a public URL
 export const downloadStudentDocument = asyncHandler(async (req, res) => {
   const { doc } = await loadDocument(req);
-  let file;
-  try {
-    file = await openStored(doc.fileKey);
-  } catch {
-    throw ApiError.notFound("The stored file could not be found. Ask the school office to upload it again.");
-  }
-  res.setHeader("Content-Type", doc.mimeType || file.contentType);
-  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`);
-  res.setHeader("Cache-Control", "private, no-store");
-  file.stream.on("error", () => res.destroy());
-  file.stream.pipe(res);
+  const ok = await sendStoredFile(res, { key: doc.fileKey, fileName: doc.fileName, mimeType: doc.mimeType });
+  if (!ok) throw ApiError.notFound("The stored file could not be found. Ask the school office to upload it again.");
 });
 
 // DELETE /api/students/:id/documents/:docId

@@ -8,6 +8,10 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { isSubjectTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { ROLES } from "../utils/roles.js";
+import { classIdsFor } from "../services/calendarService.js";
+import { deleteStored, saveUpload, sendStoredFile } from "../services/storage.js";
+import { firstSignatureProblem } from "../utils/fileSignature.js";
+import { MAX_WORK_FILES } from "../middleware/upload.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
@@ -169,4 +173,61 @@ export const updateAssignment = asyncHandler(async (req, res) => {
     message: "Assignment updated",
     data: { assignment: await populateAssignment(Assignment.findById(assignment._id)) },
   });
+});
+
+// ───────────────────────── Attachments (worksheets) ─────────────────────────
+
+export const fileView = (f) => ({ _id: f._id, fileName: f.fileName, mimeType: f.mimeType, size: f.size });
+
+// POST /api/assignments/:id/attachments  (multipart: files[])
+export const addAttachments = asyncHandler(async (req, res) => {
+  const assignment = await Assignment.findById(req.params.id).select("+attachments.fileKey");
+  if (!assignment) throw ApiError.notFound("Assignment not found");
+  await assertCanManageAssignment(req.user, assignment);
+
+  const files = req.files ?? [];
+  if (files.length === 0) throw ApiError.badRequest("Choose at least one file to attach");
+  if (assignment.attachments.length + files.length > MAX_WORK_FILES) {
+    throw ApiError.badRequest(`An assignment can have up to ${MAX_WORK_FILES} attachments (it has ${assignment.attachments.length})`);
+  }
+  const problem = firstSignatureProblem(files);
+  if (problem) throw ApiError.badRequest(problem);
+
+  for (const f of files) {
+    const fileKey = await saveUpload(f, `assignments/${assignment._id}`);
+    assignment.attachments.push({ fileName: f.originalname, mimeType: f.mimetype, size: f.size, fileKey });
+  }
+  await assignment.save();
+  res.status(201).json({ success: true, message: "Attached", data: { attachments: assignment.attachments.map(fileView) } });
+});
+
+// DELETE /api/assignments/:id/attachments/:fileId
+export const removeAttachment = asyncHandler(async (req, res) => {
+  const assignment = await Assignment.findById(req.params.id).select("+attachments.fileKey");
+  if (!assignment) throw ApiError.notFound("Assignment not found");
+  await assertCanManageAssignment(req.user, assignment);
+  const file = assignment.attachments.id(req.params.fileId);
+  if (!file) throw ApiError.notFound("Attachment not found");
+  await deleteStored(file.fileKey);
+  file.deleteOne();
+  await assignment.save();
+  res.json({ success: true, message: "Removed", data: { attachments: assignment.attachments.map(fileView) } });
+});
+
+// GET /api/assignments/:id/attachments/:fileId — the class, their parents, and staff who manage it
+export const downloadAttachment = asyncHandler(async (req, res) => {
+  const assignment = await Assignment.findById(req.params.id).select("+attachments.fileKey");
+  if (!assignment) throw ApiError.notFound("Assignment not found");
+
+  if (req.user.role === ROLES.STUDENT || req.user.role === ROLES.PARENT) {
+    const classIds = await classIdsFor(req.user);
+    if (!classIds.some((c) => String(c) === String(assignment.class))) throw ApiError.forbidden("This assignment is not for your class");
+  } else {
+    await assertCanManageAssignment(req.user, assignment);
+  }
+
+  const file = assignment.attachments.id(req.params.fileId);
+  if (!file) throw ApiError.notFound("Attachment not found");
+  const ok = await sendStoredFile(res, { key: file.fileKey, fileName: file.fileName, mimeType: file.mimeType });
+  if (!ok) throw ApiError.notFound("The stored file could not be found. Ask your teacher to attach it again.");
 });

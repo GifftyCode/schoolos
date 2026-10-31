@@ -20,15 +20,20 @@ export const updateAssignmentSchema = z.object({
   allowLateSubmission: z.boolean().optional(),
 });
 
-export const submitAssignmentSchema = z
-  .object({
-    content: z.string().trim().optional(),
-    resourceUrl: z.string().trim().url("Enter a valid URL").optional().or(z.literal("")),
-  })
-  .refine((d) => (d.content && d.content.length > 0) || (d.resourceUrl && d.resourceUrl.length > 0), {
-    message: "Submit some text or a resource link",
-    path: ["content"],
-  });
+// Submissions may arrive as JSON or multipart (with files), so fields are parsed in the
+// controller. `keepFileIds` lists previously uploaded files to retain when resubmitting
+// (omit it to keep them all).
+export const submitFieldsSchema = z.object({
+  content: z.string().trim().optional(),
+  resourceUrl: z.string().trim().url("Enter a valid URL").optional().or(z.literal("")),
+  keepFileIds: z
+    .preprocess((v) => {
+      if (v === undefined || v === "") return undefined;
+      if (Array.isArray(v)) return v;
+      try { return JSON.parse(String(v)); } catch { return [String(v)]; }
+    }, z.array(z.string()).optional())
+    .optional(),
+});
 
 export const gradeSubmissionSchema = z.object({
   score: z.coerce.number().min(0, "Score can't be negative"),

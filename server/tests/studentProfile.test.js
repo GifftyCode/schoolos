@@ -267,7 +267,7 @@ describe("student documents", () => {
   });
 
   it("shares a document with the family only when told to, and streams it back intact", async () => {
-    const shared = (await upload(ctx.admin.h, { title: "Admission letter", category: "letter", sharedWithFamily: true }, { content: "Welcome to Ivory Hall", name: "letter.pdf", type: "application/pdf" })).body.data.document;
+    const shared = (await upload(ctx.admin.h, { title: "Admission letter", category: "letter", sharedWithFamily: true }, { content: "%PDF-1.4 Welcome to Ivory Hall", name: "letter.pdf", type: "application/pdf" })).body.data.document;
     const hidden = (await upload(ctx.admin.h, { title: "Immunisation card", category: "immunisation" })).body.data.document;
 
     const seen = (await list(ctx.parent.h)).body.data;
@@ -279,7 +279,7 @@ describe("student documents", () => {
       const c = []; r.on("data", (d) => c.push(d)); r.on("end", () => cb(null, Buffer.concat(c)));
     });
     expect(dl.status).toBe(200);
-    expect(dl.body.toString()).toBe("Welcome to Ivory Hall");
+    expect(dl.body.toString()).toBe("%PDF-1.4 Welcome to Ivory Hall");
     expect(dl.headers["content-disposition"]).toMatch(/letter\.pdf/);
     expect(dl.headers["cache-control"]).toMatch(/no-store/);
 
@@ -295,6 +295,12 @@ describe("student documents", () => {
     expect((await api().delete(`/api/students/${ctx.child.doc._id}/documents/${doc._id}`).set(ctx.parent.h)).status).toBe(403);
     expect((await api().delete(`/api/students/${ctx.child.doc._id}/documents/${doc._id}`).set(ctx.officer.h)).status).toBe(200);
     expect((await list(ctx.admin.h)).body.data.documents).toHaveLength(0);
+  });
+
+  it("refuses a file whose contents don't match its declared type", async () => {
+    const fake = await upload(ctx.admin.h, {}, { content: "MZ this is really an executable", name: "birth.pdf", type: "application/pdf" });
+    expect(fake.status).toBe(400);
+    expect(fake.body.message).toMatch(/doesn't look like a real pdf file/);
   });
 
   it("validates the upload", async () => {

@@ -10,6 +10,13 @@ const submissionSchema = new mongoose.Schema(
     content: { type: String, trim: true },
     resourceUrl: { type: String, trim: true },
 
+    // Uploaded work (photos of handwritten answers, documents, slides…).
+    files: {
+      type: [{ fileName: { type: String, required: true }, mimeType: String, size: Number, fileKey: { type: String, required: true, select: false } }],
+      default: [],
+      validate: { validator: (v) => v.length <= 5, message: "At most 5 files" },
+    },
+
     submittedAt: { type: Date, default: Date.now },
     isLate: { type: Boolean, default: false },
 

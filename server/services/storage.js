@@ -112,3 +112,19 @@ export async function openStored(key) {
   await fs.promises.access(abs);
   return { stream: fs.createReadStream(abs), contentType: "application/octet-stream" };
 }
+
+/** Streams a stored file to the client as a private download (never a public URL). */
+export async function sendStoredFile(res, { key, fileName, mimeType }) {
+  let file;
+  try {
+    file = await openStored(key);
+  } catch {
+    return false;
+  }
+  res.setHeader("Content-Type", mimeType || file.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`);
+  res.setHeader("Cache-Control", "private, no-store");
+  file.stream.on("error", () => res.destroy());
+  file.stream.pipe(res);
+  return true;
+}

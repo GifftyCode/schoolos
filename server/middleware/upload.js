@@ -25,3 +25,26 @@ export const uploadDocument = multer({
   fileFilter,
   limits: { fileSize: MAX_FILE_SIZE, files: 1 },
 }).single("file");
+
+// Coursework: worksheets and student submissions. Broader than admissions
+// documents (slides, spreadsheets, plain text) but still no archives or scripts.
+const ALLOWED_WORK_TYPES = new Set([
+  ...ALLOWED_MIME_TYPES,
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+]);
+export const MAX_WORK_FILES = 5;
+
+export const uploadWork = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, cb) {
+    if (!ALLOWED_WORK_TYPES.has(file.mimetype)) {
+      return cb(ApiError.badRequest("Attach PDF, image, Word, Excel, PowerPoint or text files only"));
+    }
+    cb(null, true);
+  },
+  limits: { fileSize: MAX_FILE_SIZE, files: MAX_WORK_FILES },
+}).array("files", MAX_WORK_FILES);
