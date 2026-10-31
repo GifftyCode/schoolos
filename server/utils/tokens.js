@@ -31,3 +31,11 @@ export function verifyRefreshToken(token) {
 export function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
+
+// One-time links (password reset, email verification): the raw token goes in
+// the email, only its hash is stored, so a leaked DB can't be used to reset
+// anyone's password.
+export function generateOneTimeToken() {
+  const raw = crypto.randomBytes(32).toString("hex");
+  return { raw, hash: hashToken(raw) };
+}

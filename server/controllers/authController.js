@@ -7,7 +7,29 @@ import {
   signRefreshToken,
   verifyRefreshToken,
   hashToken,
+  generateOneTimeToken,
 } from "../utils/tokens.js";
+import { sendEmail } from "../services/emailService.js";
+import {
+  verifyEmailTemplate,
+  resetPasswordTemplate,
+  passwordChangedTemplate,
+} from "../services/emailTemplates.js";
+
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 30 * 60 * 1000;
+
+// Stores a fresh verification token and emails the link. Failures are
+// swallowed by sendEmail so signup never breaks on a mail outage.
+async function sendVerificationEmail(user) {
+  const { raw, hash } = generateOneTimeToken();
+  await User.findByIdAndUpdate(user._id, {
+    emailVerificationToken: hash,
+    emailVerificationExpires: new Date(Date.now() + VERIFY_TTL_MS),
+  });
+  const { subject, html, text } = verifyEmailTemplate({ firstName: user.firstName, token: raw });
+  await sendEmail({ to: user.email, subject, html, text });
+}
 
 const REFRESH_COOKIE_NAME = "refreshToken";
 
@@ -49,6 +71,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const user = await User.create({ firstName, lastName, email, password, phone, role });
   const accessToken = await issueTokens(user, res);
+  await sendVerificationEmail(user);
 
   res.status(201).json({
     success: true,
@@ -166,6 +189,80 @@ export const changePassword = asyncHandler(async (req, res) => {
   user.refreshTokens = []; // force re-login on all other devices
   await user.save();
 
+  const mail = passwordChangedTemplate({ firstName: user.firstName });
+  await sendEmail({ to: user.email, ...mail });
+
   res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
   res.json({ success: true, message: "Password changed. Please log in again." });
+});
+
+// POST /api/auth/forgot-password
+// Always answers the same way, so the endpoint can't be used to discover
+// which emails have accounts.
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const user = await User.findOne({ email: req.body.email });
+  if (user && user.isActive) {
+    const { raw, hash } = generateOneTimeToken();
+    await User.findByIdAndUpdate(user._id, {
+      passwordResetToken: hash,
+      passwordResetExpires: new Date(Date.now() + RESET_TTL_MS),
+    });
+    const mail = resetPasswordTemplate({ firstName: user.firstName, token: raw });
+    await sendEmail({ to: user.email, ...mail });
+  }
+  res.json({
+    success: true,
+    message: "If an account exists for that email, a reset link has been sent.",
+  });
+});
+
+// POST /api/auth/reset-password
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { token, password } = req.body;
+  const user = await User.findOne({
+    passwordResetToken: hashToken(token),
+    passwordResetExpires: { $gt: new Date() },
+  }).select("+refreshTokens +passwordResetToken +passwordResetExpires");
+
+  if (!user) throw ApiError.badRequest("This reset link is invalid or has expired");
+
+  user.password = password;
+  user.refreshTokens = []; // sign out every device
+  user.passwordResetToken = undefined;
+  user.passwordResetExpires = undefined;
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
+  user.isEmailVerified = true; // they proved control of the inbox
+  await user.save();
+
+  const mail = passwordChangedTemplate({ firstName: user.firstName });
+  await sendEmail({ to: user.email, ...mail });
+
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
+  res.json({ success: true, message: "Password updated. You can now sign in." });
+});
+
+// POST /api/auth/verify-email
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const user = await User.findOneAndUpdate(
+    {
+      emailVerificationToken: hashToken(req.body.token),
+      emailVerificationExpires: { $gt: new Date() },
+    },
+    {
+      $set: { isEmailVerified: true },
+      $unset: { emailVerificationToken: 1, emailVerificationExpires: 1 },
+    }
+  );
+  if (!user) throw ApiError.badRequest("This verification link is invalid or has expired");
+  res.json({ success: true, message: "Email verified" });
+});
+
+// POST /api/auth/resend-verification  (logged in)
+export const resendVerification = asyncHandler(async (req, res) => {
+  if (req.user.isEmailVerified) {
+    return res.json({ success: true, message: "Your email is already verified" });
+  }
+  await sendVerificationEmail(req.user);
+  res.json({ success: true, message: "Verification email sent" });
 });

@@ -17,6 +17,8 @@ const schema = z
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().default("Ivory Hall <onboarding@resend.dev>"),
     SCHOOL_NAME: z.string().default("Ivory Hall International School"),
     DEFAULT_CURRENCY: z.string().default("NGN"),
     DEFAULT_TIMEZONE: z.string().default("Africa/Lagos"),

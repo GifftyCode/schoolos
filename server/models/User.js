@@ -36,6 +36,9 @@ const userSchema = new mongoose.Schema(
     // devices; each login adds one, each logout/rotate removes one).
     refreshTokens: [{ type: String, select: false }],
 
+    emailVerificationToken: { type: String, select: false },
+    emailVerificationExpires: { type: Date, select: false },
+
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
   },
@@ -60,6 +63,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
   delete obj.refreshTokens;
   delete obj.failedLoginAttempts;
   delete obj.lockUntil;
+  delete obj.emailVerificationToken;
+  delete obj.emailVerificationExpires;
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
   return obj;
