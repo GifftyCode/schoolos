@@ -8,6 +8,8 @@ import { TextField } from "../../components/ui/TextField";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { formatDateTime, formatDay } from "@/lib/format";
+import { FileList } from "@/features/assignments/FileList";
+import { FilePicker } from "@/features/assignments/FilePicker";
 
 export default function StudentAssignmentsView() {
   const [rows, setRows] = useState([]);
@@ -64,6 +66,8 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
   const [form, setForm] = useState({ content: "", resourceUrl: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [newFiles, setNewFiles] = useState([]);
+  const [keptIds, setKeptIds] = useState(null); // null = keep every earlier file
 
   useEffect(() => {
     Promise.all([assignmentApi.get(assignmentId), assignmentApi.mySubmission(assignmentId)]).then(
@@ -85,11 +89,20 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
     setError("");
     setSaving(true);
     try {
-      const { data } = await assignmentApi.submit(assignmentId, {
-        content: form.content || undefined,
-        resourceUrl: form.resourceUrl || undefined,
-      });
+      const needsForm = newFiles.length > 0 || keptIds !== null;
+      let payload = { content: form.content || undefined, resourceUrl: form.resourceUrl || undefined };
+      if (needsForm) {
+        // Files (or removing earlier ones) require a multipart request.
+        payload = new FormData();
+        payload.append("content", form.content || "");
+        payload.append("resourceUrl", form.resourceUrl || "");
+        if (keptIds !== null) payload.append("keepFileIds", JSON.stringify(keptIds));
+        newFiles.forEach((f) => payload.append("files", f));
+      }
+      const { data } = await assignmentApi.submit(assignmentId, payload);
       setSubmission(data.submission);
+      setNewFiles([]);
+      setKeptIds(null);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -118,6 +131,12 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
           {assignment.resourceUrl}
         </a>
       )}
+      {assignment.attachments?.length > 0 && (
+        <div className="mt-4">
+          <p className="mb-1.5 text-sm font-medium text-fg">Materials from your teacher</p>
+          <FileList label="Materials from your teacher" files={assignment.attachments} pathFor={(id) => `/assignments/${assignmentId}/attachments/${id}`} />
+        </div>
+      )}
 
       {isGraded ? (
         <div className="mt-6 rounded-md border border-line bg-sunken/50 p-4">
@@ -141,6 +160,22 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
           <TextField
             label="Or a resource link (optional)" type="url" placeholder="https://..."
             value={form.resourceUrl} onChange={(e) => setForm((f) => ({ ...f, resourceUrl: e.target.value }))}
+          />
+          {submission?.files?.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-fg">Files you've already submitted</p>
+              <FileList
+                label="Your submitted files"
+                files={(submission.files || []).filter((f) => keptIds === null || keptIds.includes(f._id))}
+                pathFor={(id) => `/assignments/${assignmentId}/submissions/${submission.student}/files/${id}`}
+                onRemove={(file) => setKeptIds((ids) => (ids ?? submission.files.map((f) => f._id)).filter((id) => id !== file._id))}
+              />
+            </div>
+          )}
+          <FilePicker
+            label="Attach your work (optional)" files={newFiles} onChange={setNewFiles}
+            alreadyAttached={(submission?.files || []).filter((f) => keptIds === null || keptIds.includes(f._id)).length}
+            hint="Photos of handwritten work, documents or slides. Up to 5 files, 10 MB each."
           />
           <Button type="submit" loading={saving} className="w-full" disabled={isPastDue && !assignment.allowLateSubmission}>
             {submission ? "Resubmit" : "Submit"}

@@ -14,6 +14,7 @@ import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 import { SubmissionsReviewModal } from "../../components/dashboard/SubmissionsReviewModal";
 import { formatDay } from "@/lib/format";
+import { FilePicker } from "@/features/assignments/FilePicker";
 
 const emptyForm = {
   classId: "", subjectId: "", title: "", instructions: "",
@@ -28,6 +29,7 @@ export default function TeacherAssignmentsView() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
+  const [files, setFiles] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -62,9 +64,22 @@ export default function TeacherAssignmentsView() {
     setFieldErrors({});
     setSaving(true);
     try {
-      await assignmentApi.create({ ...form, resourceUrl: form.resourceUrl || undefined });
+      const { data } = await assignmentApi.create({ ...form, resourceUrl: form.resourceUrl || undefined });
+      if (files.length > 0) {
+        try {
+          await assignmentApi.addAttachments(data.assignment._id, files);
+        } catch (uploadErr) {
+          // The assignment exists; don't make the teacher re-enter it. Say what to do next.
+          setFormError(`The assignment was created, but the files didn't upload: ${getErrorMessage(uploadErr)} Open it from the list to attach them again.`);
+          setFiles([]);
+          setForm(emptyForm);
+          loadAssignments();
+          return;
+        }
+      }
       setCreateOpen(false);
       setForm(emptyForm);
+      setFiles([]);
       loadAssignments();
     } catch (err) {
       const fields = parseFieldErrors(err);
@@ -142,6 +157,8 @@ export default function TeacherAssignmentsView() {
             label="Resource link (optional)" name="resourceUrl" type="url"
             placeholder="https://..." value={form.resourceUrl} onChange={onChange} error={fieldErrors.resourceUrl}
           />
+
+          <FilePicker label="Worksheets and materials (optional)" files={files} onChange={setFiles} />
 
           <div className="grid grid-cols-2 gap-3">
             <TextField label="Due date" name="dueDate" type="date" required value={form.dueDate} onChange={onChange} error={fieldErrors.dueDate} />
