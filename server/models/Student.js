@@ -41,6 +41,26 @@ const studentSchema = new mongoose.Schema(
 
     // Medical/emergency basics — expanded in the dedicated Health module later.
     allergies: { type: String, trim: true },
+
+    // Sensitive personal data (NDPR): shown only to the roles listed in
+    // utils/studentProfileAccess.js, and editable by the school office and guardians.
+    health: {
+      bloodGroup: { type: String, enum: ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], default: "" },
+      genotype: { type: String, enum: ["", "AA", "AS", "AC", "SS", "SC"], default: "" }, // routinely recorded in Nigeria
+      conditions: { type: String, trim: true, maxlength: 500 },
+      medications: { type: String, trim: true, maxlength: 500 },
+      dietaryNotes: { type: String, trim: true, maxlength: 300 },
+      doctorName: { type: String, trim: true, maxlength: 100 },
+      doctorPhone: { type: String, trim: true, maxlength: 30 },
+      updatedAt: { type: Date },
+      updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
+    // People other than guardians who may collect the student from school.
+    authorisedPickup: {
+      type: [{ name: { type: String, trim: true, required: true, maxlength: 100 }, relationship: { type: String, trim: true, maxlength: 60 }, phone: { type: String, trim: true, maxlength: 30 }, _id: false }],
+      default: [],
+      validate: { validator: (v) => v.length <= 6, message: "At most 6 authorised pick-up people" },
+    },
     emergencyContactName: { type: String, trim: true },
     emergencyContactPhone: { type: String, trim: true },
   },
