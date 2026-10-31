@@ -23,6 +23,7 @@ import assessmentRoutes from "./routes/assessmentRoutes.js";
 import reportCardRoutes from "./routes/reportCardRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import timetableRoutes from "./routes/timetableRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -60,7 +61,7 @@ app.use(
   "/api",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 600,
+    limit: env.API_RATE_LIMIT_MAX,
     standardHeaders: true,
     legacyHeaders: false,
     skip: (req) => req.path === "/health",
@@ -86,6 +87,7 @@ app.use("/api/assessments", assessmentRoutes);
 app.use("/api/report-cards", reportCardRoutes);
 app.use("/api/finance", financeRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/timetable", timetableRoutes);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
 

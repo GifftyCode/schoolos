@@ -15,6 +15,10 @@ const schema = z
     CLIENT_URL: z.string().url().default("http://localhost:5173"),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    // Request limits per IP per window (tests raise these; production keeps the defaults).
+    API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    MAIL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),

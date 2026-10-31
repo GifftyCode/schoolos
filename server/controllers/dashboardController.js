@@ -11,6 +11,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { computeFinanceSummary, FINANCE_VIEW_ROLE_LIST } from "./financeSummaryController.js";
+import { lessonsToday } from "../services/timetableService.js";
 import { env } from "../config/env.js";
 import { ROLES } from "../utils/roles.js";
 
@@ -62,6 +63,21 @@ async function attendanceTrend(today, classFilter = {}) {
     date: r._id.toISOString().slice(0, 10),
     total: r.total,
     rate: Math.round((r.attended / r.total) * 1000) / 10,
+  }));
+}
+
+// Compact lesson shape for dashboard lists (the timetable page uses the full one).
+function compactLessons(lessons) {
+  return lessons.map((l) => ({
+    entryId: l.entryId,
+    start: l.slot.startTime,
+    end: l.slot.endTime,
+    period: l.slot.name,
+    subject: l.subject.name,
+    className: l.class.name,
+    room: l.room?.name ?? null,
+    teacher: (l.cover?.substitute ?? l.teacher)?.name ?? null,
+    covered: Boolean(l.cover),
   }));
 }
 
@@ -178,9 +194,11 @@ async function teacherData(user) {
   const now = Date.now();
   const dueSoon = myAssignments.filter((a) => a.dueDate > now && a.dueDate < now + 7 * DAY_MS).length;
   const marked = new Set(markedIds.map(String));
+  const lessons = compactLessons(await lessonsToday({ staffId: staff._id }));
 
   return {
     teacher: {
+      lessonsToday: lessons,
       classes: mine.length,
       students: studentCount,
       submissionsToGrade: toGrade,
@@ -212,10 +230,12 @@ async function childSnapshot(student) {
       )
     : new Set();
   const upcoming = assignments.filter((a) => !submitted.has(String(a._id)));
+  const lessons = student.class ? compactLessons(await lessonsToday({ classId: student.class._id || student.class })) : [];
   const outstanding = invoices.reduce((n, i) => n + Math.max(i.totalAmount - i.amountPaid, 0), 0);
 
   return {
     attendance: buildAttendanceSummary(records),
+    lessonsToday: lessons,
     outstandingFees: Math.round(outstanding * 100) / 100,
     upcomingAssignments: upcoming.slice(0, 5).map((a) => ({ _id: a._id, title: a.title, dueDate: a.dueDate })),
   };

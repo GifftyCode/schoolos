@@ -112,3 +112,57 @@ describe("GET /api/dashboard", () => {
     expect(res.body.data.kind).toBe("generic");
   });
 });
+
+describe("GET /api/dashboard — today's lessons", () => {
+  it("includes the timetable for a teacher and for a student's class", async () => {
+    const { default: SchoolSettings } = await import("../models/SchoolSettings.js");
+    const { default: Subject } = await import("../models/Subject.js");
+    const { default: Staff } = await import("../models/Staff.js");
+    const { default: Class } = await import("../models/Class.js");
+    const { default: TimeSlot } = await import("../models/TimeSlot.js");
+    const { default: TimetableEntry } = await import("../models/TimetableEntry.js");
+
+    const settings = await SchoolSettings.getSettings();
+    const now = Date.now();
+    settings.academicYears.push({
+      label: "2026/2027", startDate: new Date(now - 60 * 86400000), endDate: new Date(now + 200 * 86400000), isCurrent: true,
+      terms: [{ name: "Term 1", startDate: new Date(now - 30 * 86400000), endDate: new Date(now + 60 * 86400000) }],
+    });
+    await settings.save();
+    const year = settings.academicYears[0];
+
+    const teacherUser = await createUser(ROLES.TEACHER, { firstName: "Tunde", lastName: "Ade" });
+    const staff = await Staff.create({ user: teacherUser._id, staffId: "STF-1" });
+    const maths = await Subject.create({ name: "Mathematics", code: "MTH" });
+    const klass = await Class.create({
+      name: "Year 7 Gold", yearGroup: "Year 7", academicYearId: year._id, academicYearLabel: year.label,
+      subjects: [{ subject: maths._id, teacher: staff._id }],
+    });
+    const slot = await TimeSlot.create({ name: "Period 1", startTime: "08:00", endTime: "08:40" });
+
+    // Schedule the lesson for whichever weekday today is (Mon–Fri); skip assertions on weekends.
+    const dow = new Date().getUTCDay();
+    const today = dow === 0 ? 7 : dow;
+    if (today <= 5) {
+      await TimetableEntry.create({
+        academicYearId: year._id, termId: year.terms[0]._id, class: klass._id,
+        subject: maths._id, slot: slot._id, dayOfWeek: today,
+      });
+    }
+
+    const parent = await createUser(ROLES.PARENT);
+    const student = await seedStudent(parent, 1, { class: klass._id });
+
+    const t = await get(teacherUser);
+    const p = await get(parent);
+    if (today <= 5) {
+      expect(t.body.data.teacher.lessonsToday).toHaveLength(1);
+      expect(t.body.data.teacher.lessonsToday[0]).toMatchObject({ subject: "Mathematics", start: "08:00", className: "Year 7 Gold" });
+      expect(p.body.data.children[0].lessonsToday).toHaveLength(1);
+    } else {
+      expect(t.body.data.teacher.lessonsToday).toEqual([]);
+      expect(p.body.data.children[0].lessonsToday).toEqual([]);
+    }
+    expect(student.class).toBeDefined();
+  });
+});
