@@ -4,15 +4,15 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./index.css";
 import App from "./App.jsx";
-import { ThemeProvider } from "./theme/ThemeProvider";
+import { Providers } from "./app/Providers";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
 
 createRoot(root).render(
   <StrictMode>
-    <ThemeProvider>
+    <Providers>
       <App />
-    </ThemeProvider>
+    </Providers>
   </StrictMode>
 );

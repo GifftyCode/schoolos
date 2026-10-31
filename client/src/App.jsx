@@ -21,6 +21,10 @@ import DocumentsPage from "./pages/dashboard/DocumentsPage";
 import AssessmentsPage from "./pages/dashboard/AssessmentsPage";
 import FinancePage from "./pages/dashboard/FinancePage";
 import { ROLES } from "./utils/roles";
+import { lazy, Suspense } from "react";
+
+// Dev-only design reference; excluded from production bundles.
+const ComponentGallery = import.meta.env.DEV ? lazy(() => import("./pages/dev/ComponentGallery")) : null;
 
 export default function App() {
   return (
@@ -29,6 +33,17 @@ export default function App() {
         <Routes>
           {/* Public site placeholder — the full marketing site is built in Phase 2 */}
           <Route path="/" element={<Navigate to="/login" replace />} />
+
+          {ComponentGallery && (
+            <Route
+              path="/design"
+              element={
+                <Suspense fallback={null}>
+                  <ComponentGallery />
+                </Suspense>
+              }
+            />
+          )}
 
           {/* Auth */}
           <Route element={<AuthLayout />}>

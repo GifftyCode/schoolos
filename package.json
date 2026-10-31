@@ -6,7 +6,7 @@
     "format": "prettier --write \"{client/src,server}/**/*.{js,jsx,ts,tsx,json,css}\" --log-level warn",
     "format:check": "prettier --check \"{client/src,server}/**/*.{js,jsx,ts,tsx,json,css}\" --log-level warn",
     "lint": "npm --prefix server run lint && npm --prefix client run lint",
-    "test": "npm --prefix server test",
+    "test": "npm --prefix server test && npm --prefix client test",
     "build": "npm --prefix client run build"
   },
   "devDependencies": {
