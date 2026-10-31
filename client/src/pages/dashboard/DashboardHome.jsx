@@ -40,7 +40,7 @@ export default function DashboardHome() {
         <p className="mt-1.5 text-sm text-navy-500">
           This dashboard will populate with real, live data (attendance, results,
           fees, announcements) as each module is built in upcoming phases — see{" "}
-          <code className="rounded bg-navy-50 px-1 py-0.5 text-xs">PROJECT_STATE.md</code>{" "}
+          <code className="rounded-sm bg-navy-50 px-1 py-0.5 text-xs">PROJECT_STATE.md</code>{" "}
           for the roadmap. Nothing here is a placeholder number; cards only ever
           show data once the underlying feature is real.
         </p>

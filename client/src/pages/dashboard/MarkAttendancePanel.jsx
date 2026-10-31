@@ -162,7 +162,7 @@ export default function MarkAttendancePanel() {
                         value={row.remarks || ""}
                         onChange={(e) => setRemarks(row.studentId, e.target.value)}
                         placeholder="Optional"
-                        className="w-full min-w-[10rem] rounded-md border border-navy-100 px-2.5 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                        className="w-full min-w-40 rounded-md border border-navy-100 px-2.5 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
                       />
                     </td>
                   </tr>

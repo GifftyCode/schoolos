@@ -238,23 +238,23 @@ export default function SettingsPage() {
               <input
                 value={band.grade}
                 onChange={(e) => updateBand(i, "grade", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
               />
               <input
                 type="number" min="0" max="100" value={band.minScore}
                 onChange={(e) => updateBand(i, "minScore", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
               />
               <input
                 type="number" min="0" max="100" value={band.maxScore}
                 onChange={(e) => updateBand(i, "maxScore", e.target.value)}
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
               />
               <input
                 value={band.remark || ""}
                 onChange={(e) => updateBand(i, "remark", e.target.value)}
                 placeholder="e.g. Excellent"
-                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                className="w-full rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
               />
               <button onClick={() => removeBand(i)} className="text-navy-400 hover:text-red-600" aria-label="Remove band">
                 <Trash2 className="h-4 w-4" />

@@ -129,7 +129,7 @@ export default function FeeStructuresPanel({ canManage }) {
                 <div key={i} className="flex items-end gap-2">
                   <input
                     placeholder="Item name" value={item.name} onChange={(e) => updateItem(i, "name", e.target.value)}
-                    className="flex-1 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                    className="flex-1 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
                   />
                   <select
                     value={item.category} onChange={(e) => updateItem(i, "category", e.target.value)}
@@ -141,7 +141,7 @@ export default function FeeStructuresPanel({ canManage }) {
                   </select>
                   <input
                     type="number" min="0" placeholder="Amount" value={item.amount} onChange={(e) => updateItem(i, "amount", e.target.value)}
-                    className="w-28 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                    className="w-28 rounded-md border border-navy-100 px-3 py-2 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
                   />
                   <button type="button" onClick={() => removeItem(i)} className="text-navy-400 hover:text-red-600">
                     <Trash2 className="h-4 w-4" />

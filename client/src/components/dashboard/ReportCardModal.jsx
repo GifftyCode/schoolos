@@ -130,7 +130,7 @@ export function ReportCardModal({ studentId, onClose }) {
               <p className="text-sm text-navy-500">{data.student.studentId} · {data.student.yearGroup} · {data.academicYearLabel}, {data.termLabel}</p>
             </div>
             {data.canEdit && (
-              <Button variant={data.published ? "outline" : "primary"} onClick={togglePublish} loading={saving}>
+              <Button variant={data.published ? "outline-solid" : "primary"} onClick={togglePublish} loading={saving}>
                 {data.published ? "Unpublish" : "Publish"}
               </Button>
             )}

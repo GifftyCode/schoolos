@@ -133,7 +133,7 @@ export default function TeacherAssignmentsView() {
             <span className="mb-1.5 block text-sm font-medium text-navy-900">Instructions</span>
             <textarea
               name="instructions" required rows={4} value={form.instructions} onChange={onChange}
-              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
             />
             {fieldErrors.instructions && <span className="mt-1 block text-xs text-red-600">{fieldErrors.instructions}</span>}
           </label>

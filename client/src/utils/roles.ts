@@ -14,15 +14,17 @@ export const ROLES = Object.freeze({
   HR_MANAGER: "hr_manager",
   LIBRARIAN: "librarian",
   TRANSPORT_MANAGER: "transport_manager",
-});
+} as const);
+
+export type Role = (typeof ROLES)[keyof typeof ROLES];
 
 // Roles selectable when an admin creates a "staff" account (excludes
 // parent/student, which have their own dedicated creation flows).
-export const STAFF_ROLES = Object.values(ROLES).filter(
+export const STAFF_ROLES: Role[] = (Object.values(ROLES) as Role[]).filter(
   (r) => r !== ROLES.PARENT && r !== ROLES.STUDENT
 );
 
-export const ROLE_LABELS = {
+export const ROLE_LABELS: Record<Role, string> = {
   [ROLES.SUPER_ADMIN]: "Super Administrator",
   [ROLES.ADMIN]: "School Administrator",
   [ROLES.PRINCIPAL]: "Principal",

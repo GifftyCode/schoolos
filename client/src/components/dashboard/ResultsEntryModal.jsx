@@ -81,7 +81,7 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
                     type="number" min="0" max={maxScore}
                     value={row.score ?? ""}
                     onChange={(e) => setScore(row.studentId, e.target.value)}
-                    className="w-20 rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                    className="w-20 rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
                   />
                 </td>
                 <td className="px-3 py-2 text-navy-500">{row.rank ?? "—"}</td>
@@ -90,7 +90,7 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
                     value={row.comment || ""}
                     onChange={(e) => setComment(row.studentId, e.target.value)}
                     placeholder="Optional"
-                    className="w-full min-w-[8rem] rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+                    className="w-full min-w-32 rounded-md border border-navy-100 px-2 py-1.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
                   />
                 </td>
               </tr>

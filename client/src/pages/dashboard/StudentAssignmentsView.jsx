@@ -134,7 +134,7 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
             <span className="mb-1.5 block text-sm font-medium text-navy-900">Your response</span>
             <textarea
               rows={5} value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-none focus:ring-1 focus:ring-navy-500"
+              className="w-full rounded-md border border-navy-100 px-3.5 py-2.5 text-sm focus:border-navy-500 focus:outline-hidden focus:ring-1 focus:ring-navy-500"
             />
           </label>
           <TextField
