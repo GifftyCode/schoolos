@@ -7,6 +7,8 @@ import { Alert } from "../../components/ui/Alert";
 import { Modal } from "../../components/ui/Modal";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { formatDay } from "@/lib/format";
+import { SelectField } from "../../components/ui/SelectField";
+import { GRADING_PRESETS, checkBands } from "@/features/exams/gradingPresets";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -94,6 +96,7 @@ export default function SettingsPage() {
     }
   };
 
+  const bandsProblem = gradingBands.length ? checkBands(gradingBands.map((b) => ({ ...b, minScore: Number(b.minScore), maxScore: Number(b.maxScore) }))) : null;
   const updateBand = (index, field, value) =>
     setGradingBands((bands) => bands.map((b, i) => (i === index ? { ...b, [field]: value } : b)));
 
@@ -225,6 +228,25 @@ export default function SettingsPage() {
         </p>
 
         {gradingError && <div className="mt-3"><Alert type="error">{gradingError}</Alert></div>}
+
+        <div className="mt-4 rounded-control border border-line bg-sunken/50 p-4">
+          <SelectField
+            label="Start from a standard scale"
+            value=""
+            onChange={(e) => {
+              const preset = GRADING_PRESETS.find((p) => p.id === e.target.value);
+              if (!preset) return;
+              if (window.confirm(`Replace the grades below with ${preset.label}? Nothing is saved until you press "Save grading system".`)) {
+                setGradingBands(preset.bands.map((band) => ({ ...band })));
+              }
+            }}
+            hint="Pick a scale as a starting point, then adjust the boundaries to match your school."
+          >
+            <option value="">Choose a scale…</option>
+            {GRADING_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </SelectField>
+          {bandsProblem && <p className="mt-3 text-sm font-medium text-warning" role="status">Check your grades: {bandsProblem}</p>}
+        </div>
 
         <div className="mt-4 space-y-2">
           <div className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] gap-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">

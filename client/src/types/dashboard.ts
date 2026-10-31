@@ -62,6 +62,8 @@ export interface LeadershipDashboard {
   attendance: { today: TrendPoint | null; trend: TrendPoint[] };
   studentsByYearGroup: LabelCount[];
   admissions: AdmissionsBlock;
+  /** Assessments teachers submitted that are waiting for approval. */
+  awaitingModeration?: number;
   finance?: FinanceBlock;
 }
 export interface AccountantDashboard {

@@ -14,6 +14,17 @@ describe("getGradeForPercentage", () => {
     expect(getGradeForPercentage(74, bands).grade).toBe("B");
     expect(getGradeForPercentage(0, bands).grade).toBe("F");
   });
+  it("treats whole-number bands as covering the decimals up to the next number", () => {
+    expect(getGradeForPercentage(74.5, bands).grade).toBe("B"); // between B (65–74) and A (75–100)
+    expect(getGradeForPercentage(74.9, bands).grade).toBe("B");
+    expect(getGradeForPercentage(44.9, bands).grade).toBe("F");
+    expect(getGradeForPercentage(100, bands).grade).toBe("A");
+  });
+  it("respects decimal band limits exactly", () => {
+    const decimal = [{ grade: "A", minScore: 70, maxScore: 100 }, { grade: "B", minScore: 60, maxScore: 69.9 }];
+    expect(getGradeForPercentage(69.9, decimal).grade).toBe("B");
+    expect(getGradeForPercentage(60, decimal).grade).toBe("B");
+  });
   it("returns null with no score, no bands, or an uncovered score", () => {
     expect(getGradeForPercentage(null, bands)).toBeNull();
     expect(getGradeForPercentage(80, [])).toBeNull();

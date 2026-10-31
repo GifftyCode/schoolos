@@ -15,6 +15,7 @@ import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 import { ResultsEntryModal } from "../../components/dashboard/ResultsEntryModal";
 import { formatDay } from "@/lib/format";
+import { AssessmentStatusBadge } from "@/features/exams/AssessmentStatusBadge";
 
 const emptyForm = {
   classId: "", subjectId: "", termId: "", name: "", type: "exam",
@@ -106,6 +107,7 @@ export default function TeacherAssessmentsView() {
             { key: "term", header: "Term", render: (r) => r.termLabel },
             { key: "type", header: "Type", render: (r) => r.type },
             { key: "date", header: "Date", render: (r) => formatDay(r.date) },
+            { key: "status", header: "Status", render: (r) => <AssessmentStatusBadge status={r.status} /> },
             { key: "maxScore", header: "Max score" },
           ]}
         />

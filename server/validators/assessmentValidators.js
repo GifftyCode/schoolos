@@ -28,3 +28,16 @@ const resultEntrySchema = z.object({
 export const enterResultsSchema = z.object({
   entries: z.array(resultEntrySchema).min(1, "At least one student is required"),
 });
+
+export const returnAssessmentSchema = z.object({
+  note: z.string().trim().min(3, "Tell the teacher what to fix").max(500),
+});
+
+export const publishAssessmentSchema = z.object({
+  /** Publish even though some students have no mark yet. */
+  allowMissing: z.boolean().optional(),
+});
+
+export const unpublishAssessmentSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});

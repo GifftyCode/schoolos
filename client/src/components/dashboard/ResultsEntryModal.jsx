@@ -4,8 +4,16 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Alert } from "../ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useAuth } from "../../context/AuthContext";
+import { ROLES } from "../../utils/roles";
+import { AssessmentStatusBadge } from "@/features/exams/AssessmentStatusBadge";
 
 export function ResultsEntryModal({ assessmentId, onClose }) {
+  const { user } = useAuth();
+  const isLeader = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL].includes(user?.role);
+  const [status, setStatus] = useState("open");
+  const [moderationNote, setModerationNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [maxScore, setMaxScore] = useState(100);
   const [error, setError] = useState("");
@@ -16,6 +24,8 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
     assessmentApi.getResultsSheet(assessmentId).then(({ data }) => {
       setSheet(data.sheet);
       setMaxScore(data.maxScore);
+      setStatus(data.status ?? "published");
+      setModerationNote(data.moderationNote ?? "");
     });
   };
 
@@ -46,6 +56,33 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
     }
   };
 
+  // Published results are read-only for everyone; submitted ones only leadership may still correct.
+  const locked = status === "published" || (status === "submitted" && !isLeader);
+
+  const collectEntries = () =>
+    sheet.filter((r) => r.score !== null).map((r) => ({ studentId: r.studentId, score: r.score, comment: r.comment }));
+
+  const onSubmitForModeration = async () => {
+    setError("");
+    setMessage("");
+    if (collectEntries().length === 0) {
+      setError("Enter at least one score before submitting.");
+      return;
+    }
+    if (!window.confirm("Submit these marks for moderation? You won't be able to change them unless leadership returns them to you.")) return;
+    setSubmitting(true);
+    try {
+      await assessmentApi.enterResults(assessmentId, collectEntries()); // never submit unsaved edits
+      await assessmentApi.submit(assessmentId);
+      setMessage("Submitted for moderation");
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!sheet) {
     return (
       <Modal open onClose={onClose} title="Loading…">
@@ -55,7 +92,14 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
   }
 
   return (
-    <Modal open onClose={onClose} title="Enter results" maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={locked ? "Results" : "Enter results"} maxWidth="max-w-2xl">
+      <div className="mb-3 flex items-center gap-3">
+        <AssessmentStatusBadge status={status} />
+      </div>
+      {status === "open" && moderationNote && <div className="mb-3"><Alert type="warning" title="Returned for changes">{moderationNote}</Alert></div>}
+      {status === "submitted" && !isLeader && <div className="mb-3"><Alert type="info">Submitted for moderation. These marks are locked until leadership approves or returns them.</Alert></div>}
+      {status === "submitted" && isLeader && <div className="mb-3"><Alert type="info">Awaiting your approval. You can correct marks here, then approve from the Moderation tab.</Alert></div>}
+      {status === "published" && <div className="mb-3"><Alert type="success">Published. Students and parents can see these results. To correct them, unpublish from Exams → Moderation first.</Alert></div>}
       <Alert type="error">{error}</Alert>
       {message && <div className="mb-3"><Alert type="success">{message}</Alert></div>}
 
@@ -81,7 +125,9 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
                     type="number" min="0" max={maxScore}
                     value={row.score ?? ""}
                     onChange={(e) => setScore(row.studentId, e.target.value)}
-                    className="w-20 rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
+                    disabled={locked}
+                    aria-label={`Score for ${row.name}`}
+                    className="w-20 rounded-md border border-line px-2 py-1.5 text-sm disabled:cursor-not-allowed disabled:bg-sunken disabled:text-fg-muted focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
                 </td>
                 <td className="px-3 py-2 text-fg-muted">{row.rank ?? "—"}</td>
@@ -89,8 +135,10 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
                   <input
                     value={row.comment || ""}
                     onChange={(e) => setComment(row.studentId, e.target.value)}
+                    disabled={locked}
+                    aria-label={`Comment for ${row.name}`}
                     placeholder="Optional"
-                    className="w-full min-w-32 rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
+                    className="w-full min-w-32 rounded-md border border-line px-2 py-1.5 text-sm disabled:cursor-not-allowed disabled:bg-sunken disabled:text-fg-muted focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
                   />
                 </td>
               </tr>
@@ -99,7 +147,14 @@ export function ResultsEntryModal({ assessmentId, onClose }) {
         </table>
       </div>
 
-      <Button onClick={onSave} loading={saving} className="mt-4">Save results</Button>
+      {!locked && (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button onClick={onSave} loading={saving} variant="secondary">Save results</Button>
+          {!isLeader && status === "open" && (
+            <Button onClick={onSubmitForModeration} loading={submitting}>Submit for moderation</Button>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }

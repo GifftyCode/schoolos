@@ -3,6 +3,7 @@ import Staff from "../models/Staff.js";
 import Class from "../models/Class.js";
 import Attendance from "../models/Attendance.js";
 import SubjectAttendance from "../models/SubjectAttendance.js";
+import Assessment from "../models/Assessment.js";
 import Application from "../models/Application.js";
 import Invoice from "../models/Invoice.js";
 import Assignment from "../models/Assignment.js";
@@ -77,7 +78,7 @@ function compactLessons(lessons) {
 
 async function leadershipData(user) {
   const today = schoolToday();
-  const [students, staff, classes, byYear, trend, markedClasses, admissions] = await Promise.all([
+  const [students, staff, classes, byYear, trend, markedClasses, admissions, awaitingModeration] = await Promise.all([
     Student.countDocuments({ status: "active" }),
     Staff.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Class.countDocuments({ status: "active" }),
@@ -89,6 +90,7 @@ async function leadershipData(user) {
     attendanceTrend(today),
     Attendance.distinct("class", { date: today }),
     admissionsBlock(),
+    Assessment.countDocuments({ status: "submitted" }),
   ]);
   const staffBy = Object.fromEntries(staff.map((s) => [s._id, s.count]));
   const todayPoint = trend.find((t) => t.date === today.toISOString().slice(0, 10)) || null;
@@ -100,6 +102,7 @@ async function leadershipData(user) {
     attendance: { today: todayPoint, trend },
     studentsByYearGroup: byYear.map((y) => ({ label: y._id, count: y.count })),
     admissions,
+    awaitingModeration, // results submitted by teachers, waiting for approval
   };
 
   if (FINANCE_VIEW_ROLE_LIST.includes(user.role)) {

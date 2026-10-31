@@ -25,11 +25,23 @@ const assessmentSchema = new mongoose.Schema(
     // entered (see reportCardController.computeSubjectAverage).
     weight: { type: Number, default: 100, min: 0 },
     date: { type: Date, default: Date.now },
+
+    // Results are private to staff until leadership approves them:
+    //   open       teacher is entering marks
+    //   submitted  teacher finished; waiting for moderation
+    //   published  approved; now visible to students and parents
+    status: { type: String, enum: ["open", "submitted", "published"], default: "open" },
+    submittedAt: { type: Date, default: null },
+    submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    moderationNote: { type: String, trim: true, default: "" }, // why it was returned / unpublished
+    publishedAt: { type: Date, default: null },
+    publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
 );
 
 assessmentSchema.index({ class: 1, subject: 1, termId: 1 });
 assessmentSchema.index({ teacher: 1, date: -1 });
+assessmentSchema.index({ status: 1, termId: 1 });
 
 export default mongoose.model("Assessment", assessmentSchema);

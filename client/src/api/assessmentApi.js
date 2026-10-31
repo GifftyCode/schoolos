@@ -6,6 +6,8 @@ export const assessmentApi = {
   create: (payload) => api.post("/assessments", payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/assessments/${id}`, payload).then((r) => r.data),
 
+  submit: (id) => api.post(`/assessments/${id}/submit`).then((r) => r.data),
+
   getResultsSheet: (id) => api.get(`/assessments/${id}/results`).then((r) => r.data),
   enterResults: (id, entries) => api.post(`/assessments/${id}/results`, { entries }).then((r) => r.data),
 

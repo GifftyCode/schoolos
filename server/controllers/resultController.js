@@ -4,7 +4,7 @@ import Student from "../models/Student.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { assertCanManageAssessment } from "./assessmentController.js";
+import { assertCanManageAssessment, assertAssessmentEditable } from "./assessmentController.js";
 import { assertCanViewStudent } from "../utils/studentAccess.js";
 import { getGradeForPercentage } from "../utils/grading.js";
 
@@ -13,6 +13,7 @@ export const enterResults = asyncHandler(async (req, res) => {
   const assessment = await Assessment.findById(req.params.id);
   if (!assessment) throw ApiError.notFound("Assessment not found");
   await assertCanManageAssessment(req.user, assessment);
+  assertAssessmentEditable(req.user, assessment);
 
   const { entries } = req.body;
 
@@ -76,7 +77,13 @@ export const getResultsSheet = asyncHandler(async (req, res) => {
     };
   });
 
-  res.json({ success: true, data: { sheet, maxScore: assessment.maxScore, totalStudents: students.length } });
+  res.json({
+    success: true,
+    data: {
+      sheet, maxScore: assessment.maxScore, totalStudents: students.length,
+      status: assessment.status, moderationNote: assessment.moderationNote || "",
+    },
+  });
 });
 
 // GET /api/assessments/results/student/:studentId?academicYearId=&termId=&subjectId=
@@ -89,6 +96,8 @@ export const getStudentResults = asyncHandler(async (req, res) => {
 
   const { academicYearId, termId, subjectId } = req.query;
   const assessmentFilter = { class: student.class };
+  // Students and parents only ever see approved results; staff see everything, flagged by status.
+  if (req.user.role === "student" || req.user.role === "parent") assessmentFilter.status = "published";
   if (academicYearId) assessmentFilter.academicYearId = academicYearId;
   if (termId) assessmentFilter.termId = termId;
   if (subjectId) assessmentFilter.subject = subjectId;
@@ -113,6 +122,7 @@ export const getStudentResults = asyncHandler(async (req, res) => {
         subject: { id: a.subject._id, name: a.subject.name, code: a.subject.code },
         termLabel: a.termLabel,
         date: a.date,
+        status: a.status,
         score: result.score,
         maxScore: a.maxScore,
         percentage,
