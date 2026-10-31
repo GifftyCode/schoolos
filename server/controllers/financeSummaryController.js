@@ -8,9 +8,10 @@ import { ROLES } from "../utils/roles.js";
 const FINANCE_VIEW_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
 // GET /api/finance/summary — every number here is a real aggregation, never hardcoded
-export const getFinanceSummary = asyncHandler(async (req, res) => {
-  if (!FINANCE_VIEW_ROLES.includes(req.user.role)) throw ApiError.forbidden();
+export const FINANCE_VIEW_ROLE_LIST = FINANCE_VIEW_ROLES;
 
+// Shared by the finance page and the dashboard so both always agree.
+export async function computeFinanceSummary() {
   const settings = await SchoolSettings.getSettings();
   const currentYear = settings.academicYears.find((y) => y.isCurrent);
   const currentTerm = currentYear?.terms?.find(
@@ -40,9 +41,7 @@ export const getFinanceSummary = asyncHandler(async (req, res) => {
 
   const counts = Object.fromEntries(statusCounts.map((s) => [s._id, s.count]));
 
-  res.json({
-    success: true,
-    data: {
+  return {
       currency: settings.currency,
       totalRevenue: totalRevenueAgg[0]?.total || 0,
       revenueThisTerm: revenueThisTermAgg[0]?.total || 0,
@@ -55,6 +54,10 @@ export const getFinanceSummary = asyncHandler(async (req, res) => {
         overdue: overdueCount, // live count, not the stored 'overdue' status — see financeHelpers.js
       },
       recentPayments,
-    },
-  });
+  };
+}
+
+export const getFinanceSummary = asyncHandler(async (req, res) => {
+  if (!FINANCE_VIEW_ROLES.includes(req.user.role)) throw ApiError.forbidden();
+  res.json({ success: true, data: await computeFinanceSummary() });
 });
