@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import Assignment from "../models/Assignment.js";
 import Submission from "../models/Submission.js";
 import Class from "../models/Class.js";
@@ -60,6 +61,7 @@ export const createAssignment = asyncHandler(async (req, res) => {
     title, instructions, resourceUrl: resourceUrl || undefined, dueDate, maxScore, allowLateSubmission,
   });
 
+  await emit("assignment.created", { assignmentId: assignment._id });
   res.status(201).json({
     success: true,
     message: "Assignment created",

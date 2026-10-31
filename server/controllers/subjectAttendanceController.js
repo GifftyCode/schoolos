@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import SubjectAttendance from "../models/SubjectAttendance.js";
 import Attendance from "../models/Attendance.js";
 import Class from "../models/Class.js";
@@ -101,6 +102,8 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
   }
 
   const slot = slotId ?? null;
+  const before = slot ? await SubjectAttendance.find({ student: { $in: studentIds }, subject: subjectId, date: day, slot }).select("student status") : [];
+  const previous = Object.fromEntries(before.map((r) => [String(r.student), r.status]));
   const ops = entries.map((e) => ({
     updateOne: {
       filter: { student: e.studentId, subject: subjectId, date: day, slot },
@@ -116,6 +119,7 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
   // otherwise the same lesson would be counted twice.
   if (slot) {
     await SubjectAttendance.deleteMany({ student: { $in: studentIds }, subject: subjectId, date: day, slot: null });
+    await emit("lesson.attendance.marked", { classId, subjectId, slotId, day, previous, entries: entries.map((e) => ({ studentId: e.studentId, status: e.status })) });
   }
 
   const saved = await SubjectAttendance.find({ class: classId, subject: subjectId, date: day, slot });

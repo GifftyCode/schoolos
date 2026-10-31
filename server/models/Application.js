@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { emit } from "../utils/domainEvents.js";
 
 // Sensible defaults; admissions staff tick these off as physically/digitally
 // received. No file storage service is wired up yet (see PROJECT_STATE.md),
@@ -122,6 +123,17 @@ const applicationSchema = new mongoose.Schema(
 );
 
 applicationSchema.index({ applicant: 1, createdAt: -1 });
+
+// Tell the rest of the system when the status changes, however it came to change.
+applicationSchema.pre("save", function rememberStatusChange(next) {
+  this.$locals.statusChanged = this.isModified("status") && !this.isNew;
+  next();
+});
+applicationSchema.post("save", async function announceStatusChange(doc) {
+  // Inside a transaction the change isn't visible to subscribers until it commits; the code
+  // that owns the transaction announces the change afterwards (see utils/enrollApplicant.js).
+  if (doc.$locals.statusChanged && !doc.$session()) await emit("application.status", { applicationId: doc._id, status: doc.status });
+});
 
 applicationSchema.methods.pushTimeline = function pushTimeline(status, note, userId) {
   this.timeline.push({ status, note, changedBy: userId, changedAt: new Date() });

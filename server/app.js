@@ -26,6 +26,8 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import timetableRoutes from "./routes/timetableRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
 import examRoutes from "./routes/examRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -92,6 +94,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/timetable", timetableRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/exams", examRoutes);
+app.use("/api/notifications", notificationRoutes);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
 

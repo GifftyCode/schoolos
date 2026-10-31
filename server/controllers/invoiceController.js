@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import Invoice from "../models/Invoice.js";
 import Payment from "../models/Payment.js";
 import FeeStructure from "../models/FeeStructure.js";
@@ -71,6 +72,7 @@ export const createInvoice = asyncHandler(async (req, res) => {
     discountAmount, discountReason, dueDate, userId: req.user._id,
   });
 
+  await emit("invoice.issued", { invoiceId: invoice._id });
   res.status(201).json({ success: true, message: "Invoice created", data: { invoice: withComputedStatus(invoice.toObject()) } });
 });
 
@@ -100,6 +102,7 @@ export const generateBulkInvoices = asyncHandler(async (req, res) => {
     created.push(invoice);
   }
 
+  for (const inv of created) await emit("invoice.issued", { invoiceId: inv._id });
   res.status(201).json({
     success: true,
     message: `${created.length} invoice(s) created${skipped.length ? `, ${skipped.length} skipped` : ""}`,
@@ -184,6 +187,7 @@ export const recordPayment = asyncHandler(async (req, res) => {
   invoice.status = computeInvoiceStatus(invoice.toObject());
   await invoice.save();
 
+  await emit("payment.recorded", { paymentId: payment._id });
   res.status(201).json({
     success: true,
     message: "Payment recorded",

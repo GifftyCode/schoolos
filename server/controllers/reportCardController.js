@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import ReportCard from "../models/ReportCard.js";
 import Student from "../models/Student.js";
 import SchoolSettings from "../models/SchoolSettings.js";
@@ -137,6 +138,7 @@ export const publishReportCard = asyncHandler(async (req, res) => {
     { new: true, upsert: true }
   );
 
+  if (published) await emit("reportcard.published", { studentId: student._id, termLabel: term.name, yearLabel: year.label });
   res.json({
     success: true,
     message: published ? "Report card published" : "Report card unpublished",

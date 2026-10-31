@@ -91,3 +91,23 @@ export function inviteTemplate({ firstName, role, token }) {
     }),
   };
 }
+
+/** Generic notification email: the title, the message, and a button into the portal. */
+export function notificationTemplate({ firstName, title, body, link }) {
+  const url = link ? `${env.CLIENT_URL}${link}` : null;
+  const paragraphs = String(body || "")
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 12px;">${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+  return {
+    subject: title,
+    text: `Hello ${firstName},\n\n${title}\n\n${body || ""}${url ? `\n\nOpen in the portal: ${url}` : ""}\n\nChange which emails you receive: ${env.CLIENT_URL}/dashboard/notifications`,
+    html: layout({
+      preheader: String(body || title).slice(0, 110),
+      heading: title,
+      bodyHtml: `<p style="margin:0 0 12px;">Hello ${esc(firstName)},</p>${paragraphs}`,
+      cta: url ? { label: "Open in the portal", url } : undefined,
+      footnote: `You're getting this email because of your notification settings. You can change what you receive at ${env.CLIENT_URL}/dashboard/notifications`,
+    }),
+  };
+}

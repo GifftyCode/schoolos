@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import Assessment from "../models/Assessment.js";
 import Class from "../models/Class.js";
 import Staff from "../models/Staff.js";
@@ -237,6 +238,7 @@ export const publishAssessment = asyncHandler(async (req, res) => {
   }
   Object.assign(assessment, { status: "published", publishedAt: new Date(), publishedBy: req.user._id, moderationNote: "" });
   await assessment.save();
+  await emit("results.published", { assessmentId: assessment._id });
   await respond(res, "Results published", assessment._id);
 });
 

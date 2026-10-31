@@ -1,3 +1,4 @@
+import { emit } from "./domainEvents.js";
 import mongoose from "mongoose";
 import Student from "../models/Student.js";
 import User from "../models/User.js";
@@ -67,5 +68,6 @@ export async function enrollFromApplication(application) {
     session.endSession();
   }
 
+  await emit("application.status", { applicationId: application._id, status: "enrolled" });
   return { student, credentials };
 }

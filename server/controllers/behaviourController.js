@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import BehaviourRecord from "../models/BehaviourRecord.js";
 import Student from "../models/Student.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -56,6 +57,7 @@ export const createBehaviour = asyncHandler(async (req, res) => {
     student: student._id, kind, category, points: signed(kind, points), description, date: day, staffOnly, recordedBy: req.user._id,
   });
   await record.populate("recordedBy", "firstName lastName");
+  await emit("behaviour.recorded", { recordId: record._id });
   res.status(201).json({ success: true, message: "Recorded", data: { record: toItem(record, req.user) } });
 });
 

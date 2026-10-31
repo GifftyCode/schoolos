@@ -1,0 +1,29 @@
+// What kinds of notification exist, what each is called in the settings screen, and
+// the sensible defaults. People can override every channel per category (except where
+// `locked` is true), so nobody is spammed and nothing important is missed by default.
+
+export const CATEGORIES = {
+  attendance: { label: "Attendance", description: "When your child is marked absent or misses a lesson.", defaults: { inApp: true, email: true, sms: false } },
+  results: { label: "Results and report cards", description: "When new results or a report card are published.", defaults: { inApp: true, email: true, sms: false } },
+  fees: { label: "Fees and payments", description: "New invoices, payments received and reminders.", defaults: { inApp: true, email: true, sms: false } },
+  admissions: { label: "Admissions", description: "Updates on an application: review, interview, decision.", defaults: { inApp: true, email: true, sms: false } },
+  assignments: { label: "Homework", description: "When new assignments are set.", defaults: { inApp: true, email: false, sms: false } },
+  behaviour: { label: "Behaviour", description: "Merits, concerns and sanctions recorded for your child.", defaults: { inApp: true, email: false, sms: false } },
+  announcements: { label: "School announcements", description: "News and notices from the school.", defaults: { inApp: true, email: true, sms: false } },
+  messages: { label: "Messages", description: "When a teacher or parent sends you a message.", defaults: { inApp: true, email: true, sms: false } },
+};
+
+export const CATEGORY_IDS = Object.keys(CATEGORIES);
+export const CHANNELS = ["inApp", "email", "sms"];
+
+/** Merge a person's saved overrides over the defaults. Unknown categories/channels are ignored. */
+export function resolvePrefs(saved = {}) {
+  const out = {};
+  for (const id of CATEGORY_IDS) {
+    out[id] = { ...CATEGORIES[id].defaults };
+    for (const ch of CHANNELS) {
+      if (typeof saved?.[id]?.[ch] === "boolean") out[id][ch] = saved[id][ch];
+    }
+  }
+  return out;
+}

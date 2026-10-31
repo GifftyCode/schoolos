@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { ALL_ROLES } from "../utils/roles.js";
+import { env } from "../config/env.js";
 
 // User = the auth identity. Role-specific detail (Student, Parent, Teacher, Staff
 // profiles) live in their own collections and reference User by _id. This keeps
@@ -52,7 +53,7 @@ userSchema.index({ role: 1, isActive: 1 });
 
 userSchema.pre("save", async function hashPassword(next) {
   if (!this.isModified("password")) return next();
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await bcrypt.hash(this.password, env.BCRYPT_ROUNDS);
   next();
 });
 

@@ -21,6 +21,15 @@ const schema = z
     MAIL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
     // Public base URL of the API, used in calendar subscription links (defaults to the request host).
     PUBLIC_API_URL: z.string().url().optional(),
+    // bcrypt work factor. Keep 12+ in production; tests lower it for speed.
+    BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+    // Background delivery of emails and SMS (the outbox worker and the daily scheduler).
+    WORKERS_ENABLED: z.enum(["true", "false"]).optional(),
+    OUTBOX_INTERVAL_MS: z.coerce.number().int().min(1000).default(10_000),
+    // SMS: "log" (default; prints instead of sending) or "termii" (Nigeria). More drivers slot into services/sms.js.
+    SMS_DRIVER: z.enum(["log", "termii"]).default("log"),
+    TERMII_API_KEY: z.string().optional(),
+    TERMII_SENDER_ID: z.string().default("IvoryHall"),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),

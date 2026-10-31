@@ -1,0 +1,186 @@
+import Student from "../models/Student.js";
+import Attendance from "../models/Attendance.js";
+import Assessment from "../models/Assessment.js";
+import Invoice from "../models/Invoice.js";
+import Payment from "../models/Payment.js";
+import Application from "../models/Application.js";
+import Assignment from "../models/Assignment.js";
+import BehaviourRecord from "../models/BehaviourRecord.js";
+import Subject from "../models/Subject.js";
+import TimeSlot from "../models/TimeSlot.js";
+import SchoolSettings from "../models/SchoolSettings.js";
+import { on } from "../utils/domainEvents.js";
+import { classFamilyUserIds, familyUserIds, guardianUserIds } from "./recipients.js";
+import { notifySafe } from "./notifications.js";
+
+// Who gets told what, and when. Controllers announce events; this file turns them into
+// notifications. Everything here is idempotent (dedupeKey), so a retry, a second click or
+// a re-saved register can never message a family twice.
+
+const dateLong = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
+const iso = (d) => new Date(d).toISOString().slice(0, 10);
+const money = (n, currency = "NGN") => new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n);
+const names = (s) => ({ first: s.user.firstName, full: `${s.user.firstName} ${s.user.lastName}` });
+
+const withNames = (ids) => Student.find({ _id: { $in: ids } }).populate("user", "firstName lastName").select("user guardians.parent");
+
+// ── Attendance ────────────────────────────────────────────────────────────────
+
+on("attendance.marked", async ({ day, entries, previous }) => {
+  const newlyAbsent = entries.filter((e) => e.status === "absent" && previous?.[e.studentId] !== "absent");
+  if (newlyAbsent.length === 0) return;
+  const students = await withNames(newlyAbsent.map((e) => e.studentId));
+  for (const s of students) {
+    const { first, full } = names(s);
+    await notifySafe({
+      users: s.guardians.map((g) => g.parent),
+      category: "attendance",
+      title: `${first} was marked absent today`,
+      body: `${full} was marked absent on ${dateLong(day)}. If you weren't expecting this, please contact the school.`,
+      sms: `${first} was marked absent today. Please contact the school if this is unexpected.`,
+      link: "/dashboard/attendance",
+      dedupeKey: `absent:${s._id}:${iso(day)}`,
+    });
+  }
+});
+
+on("lesson.attendance.marked", async ({ subjectId, slotId, day, entries, previous }) => {
+  const newlyAbsent = entries.filter((e) => e.status === "absent" && previous?.[e.studentId] !== "absent");
+  if (newlyAbsent.length === 0) return;
+  // Only a "skipped lesson" if the student WAS in school that day.
+  const inSchool = new Set(
+    (await Attendance.find({ student: { $in: newlyAbsent.map((e) => e.studentId) }, date: day, status: { $in: ["present", "late"] } }).select("student"))
+      .map((a) => String(a.student))
+  );
+  const targets = newlyAbsent.filter((e) => inSchool.has(String(e.studentId)));
+  if (targets.length === 0) return;
+  const [students, subject, slot] = await Promise.all([withNames(targets.map((e) => e.studentId)), Subject.findById(subjectId).select("name"), TimeSlot.findById(slotId)]);
+  for (const s of students) {
+    const { first, full } = names(s);
+    await notifySafe({
+      users: s.guardians.map((g) => g.parent),
+      category: "attendance",
+      title: `${first} missed ${subject?.name ?? "a lesson"}`,
+      body: `${full} was in school on ${dateLong(day)} but was marked absent from ${subject?.name ?? "a lesson"}${slot ? ` (${slot.name}, ${slot.startTime})` : ""}.`,
+      sms: `${first} was in school but missed ${subject?.name ?? "a lesson"} today. Please check in with them.`,
+      link: "/dashboard/attendance",
+      dedupeKey: `missed:${s._id}:${iso(day)}:${slotId}`,
+    });
+  }
+});
+
+// ── Results ───────────────────────────────────────────────────────────────────
+
+on("results.published", async ({ assessmentId }) => {
+  const a = await Assessment.findById(assessmentId).populate("subject", "name").populate("class", "name");
+  if (!a) return;
+  await notifySafe({
+    users: await classFamilyUserIds(a.class._id),
+    category: "results",
+    title: `New results: ${a.subject.name}`,
+    body: `Results for "${a.name}" (${a.subject.name}, ${a.class.name}) are now available.`,
+    link: "/dashboard/results",
+    dedupeKey: `results:${a._id}`,
+  });
+});
+
+on("reportcard.published", async ({ studentId, termLabel, yearLabel }) => {
+  const [s] = await withNames([studentId]);
+  if (!s) return;
+  const { first, full } = names(s);
+  await notifySafe({
+    users: await familyUserIds([studentId]),
+    category: "results",
+    title: `${first}'s report card is ready`,
+    body: `The ${termLabel} report card (${yearLabel}) for ${full} has been published. You can read it and download a PDF.`,
+    link: "/dashboard/results",
+    dedupeKey: `report:${studentId}:${yearLabel}:${termLabel}`,
+  });
+});
+
+// ── Fees ──────────────────────────────────────────────────────────────────────
+
+on("invoice.issued", async ({ invoiceId }) => {
+  const inv = await Invoice.findById(invoiceId);
+  if (!inv) return;
+  const [[s], settings] = await Promise.all([withNames([inv.student]), SchoolSettings.getSettings()]);
+  if (!s) return;
+  await notifySafe({
+    users: await guardianUserIds([inv.student]),
+    category: "fees",
+    title: `New invoice ${inv.invoiceNumber}`,
+    body: `An invoice of ${money(inv.totalAmount, settings.currency)} for ${names(s).first}'s ${inv.termLabel} fees is due on ${dateLong(inv.dueDate)}.`,
+    link: "/dashboard/fees",
+    dedupeKey: `invoice:${inv._id}`,
+  });
+});
+
+on("payment.recorded", async ({ paymentId }) => {
+  const pay = await Payment.findById(paymentId);
+  const inv = pay && (await Invoice.findById(pay.invoice));
+  if (!pay || !inv) return;
+  const settings = await SchoolSettings.getSettings();
+  const balance = Math.max(inv.totalAmount - inv.amountPaid, 0);
+  await notifySafe({
+    users: await guardianUserIds([pay.student]),
+    category: "fees",
+    title: `Payment received: ${money(pay.amount, settings.currency)}`,
+    body: `Thank you. We received ${money(pay.amount, settings.currency)} towards ${inv.invoiceNumber} (receipt ${pay.receiptNumber}). ${balance > 0 ? `Remaining balance: ${money(balance, settings.currency)}.` : "This invoice is now fully paid."}`,
+    link: "/dashboard/fees",
+    dedupeKey: `payment:${pay._id}`,
+  });
+});
+
+// ── Admissions ────────────────────────────────────────────────────────────────
+
+const APPLICATION_MESSAGES = {
+  submitted: (c) => ["Application received", `We've received ${c}'s application and will be in touch soon.`],
+  under_review: (c) => ["Your application is under review", `${c}'s application is now being reviewed by our admissions team.`],
+  documents_required: (c) => ["We need more documents", `Some documents for ${c}'s application are still missing. Please upload them in the portal.`],
+  interview_scheduled: (c) => ["Interview scheduled", `An interview has been scheduled for ${c}. Open the application to see the date and time.`],
+  assessment_scheduled: (c) => ["Entrance assessment scheduled", `An entrance assessment has been scheduled for ${c}. Open the application for details.`],
+  accepted: (c) => ["An offer of a place", `Good news: ${c} has been offered a place. Please open the application to accept the offer.`],
+  waitlisted: (c) => ["Application update", `${c}'s application has been placed on our waiting list. We'll contact you if a place opens.`],
+  rejected: (c) => ["Application update", `Thank you for applying. We're sorry we can't offer ${c} a place this time. Open the application for details.`],
+  enrolled: (c) => ["Welcome!", `${c} is now enrolled. We're delighted to welcome your family.`],
+};
+
+on("application.status", async ({ applicationId, status }) => {
+  const make = APPLICATION_MESSAGES[status];
+  if (!make) return; // draft / withdrawn are the applicant's own actions
+  const app = await Application.findById(applicationId).select("applicant studentFirstName studentLastName");
+  if (!app) return;
+  const [title, body] = make(`${app.studentFirstName} ${app.studentLastName}`);
+  await notifySafe({ users: [app.applicant], category: "admissions", title, body, link: "/dashboard/admissions", dedupeKey: `app:${app._id}:${status}` });
+});
+
+// ── Homework and behaviour ────────────────────────────────────────────────────
+
+on("assignment.created", async ({ assignmentId }) => {
+  const a = await Assignment.findById(assignmentId).populate("subject", "name").populate("class", "name");
+  if (!a) return;
+  await notifySafe({
+    users: await classFamilyUserIds(a.class._id),
+    category: "assignments",
+    title: `New homework: ${a.title}`,
+    body: `${a.subject.name} · ${a.class.name}. Due ${dateLong(a.dueDate)}.`,
+    link: "/dashboard/assignments",
+    dedupeKey: `assignment:${a._id}`,
+  });
+});
+
+on("behaviour.recorded", async ({ recordId }) => {
+  const r = await BehaviourRecord.findById(recordId);
+  if (!r || r.staffOnly) return; // staff-only notes never leave the staff
+  const [s] = await withNames([r.student]);
+  if (!s) return;
+  const { first } = names(s);
+  await notifySafe({
+    users: await guardianUserIds([r.student]),
+    category: "behaviour",
+    title: r.kind === "merit" ? `${first} earned a merit` : `A ${r.kind} was recorded for ${first}`,
+    body: r.description,
+    link: `/dashboard/students/${r.student}`,
+    dedupeKey: `behaviour:${r._id}`,
+  });
+});

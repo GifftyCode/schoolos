@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
 import { titleForPath } from "@/app/routes";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/theme/useTheme";
@@ -7,9 +7,10 @@ import { DARK_MODE_ENABLED } from "@/theme/config";
 import { ROLE_LABELS } from "@/utils/roles";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
 
@@ -79,21 +80,7 @@ export function Topbar({ onMenuClick, onSearchClick }: TopbarProps) {
         </Tooltip>
       )}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Notifications">
-            <Bell className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-80">
-          <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-          <div className="px-4 py-8 text-center">
-            <Bell className="mx-auto mb-2 h-6 w-6 text-fg-subtle" aria-hidden="true" />
-            <p className="text-sm font-medium text-fg">You&apos;re all caught up</p>
-            <p className="mt-1 text-xs text-fg-muted">Alerts about attendance, results and fees will appear here.</p>
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <NotificationBell />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

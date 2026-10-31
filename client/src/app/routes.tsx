@@ -192,6 +192,11 @@ export const APP_ROUTES: AppRoute[] = [
 
   // ── Community
   {
+    path: "notifications",
+    title: "Notifications",
+    page: lazy(() => import("@/pages/dashboard/NotificationsPage")),
+  },
+  {
     path: "communications",
     title: "Communications",
     roles: LEADERS,

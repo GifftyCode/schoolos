@@ -1,3 +1,4 @@
+import { emit } from "../utils/domainEvents.js";
 import Attendance from "../models/Attendance.js";
 import Class from "../models/Class.js";
 import Student from "../models/Student.js";
@@ -50,6 +51,9 @@ export const markAttendance = asyncHandler(async (req, res) => {
     throw ApiError.badRequest("One or more students are not currently in this class — refresh and try again");
   }
 
+  const before = await Attendance.find({ student: { $in: studentIds }, date: day }).select("student status");
+  const previous = Object.fromEntries(before.map((r) => [String(r.student), r.status]));
+
   const ops = entries.map((e) => ({
     updateOne: {
       filter: { student: e.studentId, date: day },
@@ -60,6 +64,7 @@ export const markAttendance = asyncHandler(async (req, res) => {
     },
   }));
   await Attendance.bulkWrite(ops);
+  await emit("attendance.marked", { classId, day, entries: entries.map((e) => ({ studentId: e.studentId, status: e.status })), previous });
 
   const saved = await Attendance.find({ class: classId, date: day });
   res.json({ success: true, message: "Attendance saved", data: { date: day, entries: saved } });
