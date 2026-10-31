@@ -31,7 +31,7 @@ export function EventDetail({ event, onClose, onEdit }: Props) {
       title={event.title}
       footer={
         <>
-          {onEdit && !event.derived && (
+          {onEdit && !event.derived && !event.managedBy && (
             <Button variant="secondary" onClick={() => onEdit(event)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</Button>
           )}
           <Button onClick={onClose}>Close</Button>
@@ -42,6 +42,7 @@ export function EventDetail({ event, onClose, onEdit }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge className={meta.chip}><meta.Icon className="h-3 w-3" aria-hidden="true" /> {meta.label}</Badge>
           {event.derived && <span className="text-xs text-fg-subtle">From the academic calendar in Settings</span>}
+          {event.managedBy && <span className="text-xs text-fg-subtle">Managed from the exam timetable</span>}
         </div>
         <p className="text-fg">
           <span className="font-medium">{rangeLabel(event, (d) => formatDate(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</span>
@@ -49,7 +50,7 @@ export function EventDetail({ event, onClose, onEdit }: Props) {
         </p>
         {event.location && <p className="flex items-center gap-2 text-fg-muted"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" /> {event.location}</p>}
         {event.description && <p className="whitespace-pre-line text-fg-muted">{event.description}</p>}
-        {onEdit && !event.derived && (
+        {onEdit && !event.derived && !event.managedBy && (
           <p className="flex items-center gap-2 border-t border-line pt-3 text-xs text-fg-subtle"><Users className="h-4 w-4 shrink-0" aria-hidden="true" /> Visible to: {audience}</p>
         )}
       </div>

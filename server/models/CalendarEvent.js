@@ -24,11 +24,19 @@ const calendarEventSchema = new mongoose.Schema(
     audienceRoles: { type: [{ type: String, enum: ALL_ROLES }], default: [] },
     classes: [{ type: mongoose.Schema.Types.ObjectId, ref: "Class" }],
 
+    // Set when another module owns this entry (e.g. an exam sitting). Such events
+    // are kept in sync by that module and can't be edited from the calendar.
+    source: {
+      kind: { type: String, enum: ["exam"] },
+      ref: { type: mongoose.Schema.Types.ObjectId },
+    },
+
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
 );
 
 calendarEventSchema.index({ startDate: 1, endDate: 1 });
+calendarEventSchema.index({ "source.kind": 1, "source.ref": 1 }, { sparse: true });
 
 export default mongoose.model("CalendarEvent", calendarEventSchema);

@@ -17,6 +17,8 @@ export interface CalendarEvent {
   classes: string[];
   /** Term start/end markers come from Settings and can't be edited here. */
   derived: boolean;
+  /** Owned by another module (e.g. "exam"); edit it there. */
+  managedBy?: string | null;
 }
 
 export interface EventInput {

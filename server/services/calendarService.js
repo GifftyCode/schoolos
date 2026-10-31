@@ -56,6 +56,7 @@ export function toItem(e) {
     audienceRoles: e.audienceRoles ?? [],
     classes: (e.classes ?? []).map(String),
     derived: false,
+    managedBy: e.source?.kind ?? null,
   };
 }
 
@@ -81,6 +82,7 @@ export function termMarkers(settings, from, to) {
           audienceRoles: [],
           classes: [],
           derived: true,
+          managedBy: null,
         });
       }
     }

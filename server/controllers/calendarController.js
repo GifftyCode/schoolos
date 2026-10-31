@@ -30,6 +30,12 @@ export const listEvents = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { events: await visibleEvents(req.user, from, to) } });
 });
 
+function assertNotManaged(event) {
+  if (event.source?.kind) {
+    throw ApiError.conflict("This event is managed by the exam timetable. Change it there and the calendar updates automatically.");
+  }
+}
+
 async function assertClassesExist(ids) {
   if (!ids?.length) return;
   const found = await Class.countDocuments({ _id: { $in: ids } });
@@ -55,6 +61,7 @@ export const createEvent = asyncHandler(async (req, res) => {
 export const updateEvent = asyncHandler(async (req, res) => {
   const event = await CalendarEvent.findById(req.params.id);
   if (!event) throw ApiError.notFound("Event not found");
+  assertNotManaged(event);
 
   const current = toItem(event);
   const merged = { ...current, ...req.body };
@@ -77,8 +84,10 @@ export const updateEvent = asyncHandler(async (req, res) => {
 });
 
 export const deleteEvent = asyncHandler(async (req, res) => {
-  const event = await CalendarEvent.findByIdAndDelete(req.params.id);
-  if (!event) throw ApiError.notFound("Event not found");
+  const existing = await CalendarEvent.findById(req.params.id);
+  if (!existing) throw ApiError.notFound("Event not found");
+  assertNotManaged(existing);
+  await existing.deleteOne();
   res.json({ success: true, message: "Event removed" });
 });
 
