@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
-  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, UserCog,
+  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, UserCog,
   Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
   Baby, Library, Bus, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
@@ -188,6 +188,19 @@ export const APP_ROUTES: AppRoute[] = [
     roles: [PARENT],
     page: lazy(() => import("@/pages/dashboard/FinancePage")),
     nav: [{ roles: [PARENT], icon: Wallet, group: "finance" }],
+  },
+  {
+    path: "fees/payment-complete",
+    title: "Payment",
+    roles: [PARENT],
+    page: lazy(() => import("@/pages/dashboard/PaymentCompletePage")),
+  },
+  {
+    path: "online-payments",
+    title: "Online payments",
+    roles: [...LEADERS, ACCOUNTANT],
+    page: lazy(() => import("@/pages/dashboard/OnlinePaymentsPage")),
+    nav: [{ roles: [...LEADERS, ACCOUNTANT], icon: CreditCard, group: "finance" }],
   },
 
   // ── Community

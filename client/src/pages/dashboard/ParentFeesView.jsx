@@ -5,6 +5,8 @@ import { Tabs } from "../../components/ui/Tabs";
 import { DataTable } from "../../components/ui/DataTable";
 import { StatusBadge } from "../../components/ui/StatusBadge";
 import { InvoiceDetailModal } from "../../components/dashboard/InvoiceDetailModal";
+import { PayOnlineModal } from "@/features/payments/PayOnlineModal";
+import { Button } from "@/components/ui/Button";
 import { formatCurrency, formatDay } from "@/lib/format";
 
 export default function ParentFeesView() {
@@ -14,6 +16,12 @@ export default function ParentFeesView() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewingId, setViewingId] = useState(null);
+  const [online, setOnline] = useState({ online: false, minimum: 100 });
+  const [paying, setPaying] = useState(null);
+
+  useEffect(() => {
+    financeApi.paymentOptions().then(({ data }) => setOnline(data)).catch(() => {}); // no key / error: just no button
+  }, []);
 
   useEffect(() => {
     studentApi.myChildren().then(({ data }) => {
@@ -64,11 +72,18 @@ export default function ParentFeesView() {
                 { key: "balance", header: "Balance", render: (r) => formatCurrency(r.balance, currency) },
                 { key: "due", header: "Due", render: (r) => formatDay(r.dueDate) },
                 { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+                ...(online.online ? [{ key: "pay", header: <span className="sr-only">Pay</span>, align: "right", render: (r) => (
+                  r.balance > 0 && r.status !== "cancelled"
+                    ? <Button size="sm" onClick={() => setPaying(r)} aria-label={`Pay invoice ${r.invoiceNumber} online`}>Pay online</Button>
+                    : null
+                ) }] : []),
               ]}
             />
           </div>
         </>
       )}
+
+      <PayOnlineModal open={Boolean(paying)} onClose={() => setPaying(null)} invoice={paying} currency={currency} minimum={online.minimum} />
 
       {viewingId && (
         <InvoiceDetailModal invoiceId={viewingId} canManage={false} onClose={() => setViewingId(null)} />

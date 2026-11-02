@@ -15,6 +15,12 @@ export const financeApi = {
   cancelInvoice: (id) => api.patch(`/finance/invoices/${id}/cancel`).then((r) => r.data),
   recordPayment: (id, payload) => api.post(`/finance/invoices/${id}/payments`, payload).then((r) => r.data),
 
+  paymentOptions: () => api.get("/finance/payment-options").then((r) => r.data),
+  payOnline: (invoiceId, amount) => api.post(`/finance/invoices/${invoiceId}/pay-online`, amount ? { amount } : {}).then((r) => r.data),
+  verifyOnline: (reference) => api.get(`/finance/online-payments/${encodeURIComponent(reference)}/verify`).then((r) => r.data),
+  listOnline: (params) => api.get("/finance/online-payments", { params }).then((r) => r.data),
+  resolveOnline: (id) => api.post(`/finance/online-payments/${id}/resolve`).then((r) => r.data),
+
   studentPayments: (studentId) => api.get(`/finance/payments/student/${studentId}`).then((r) => r.data),
   getReceipt: (paymentId) => api.get(`/finance/payments/${paymentId}/receipt`).then((r) => r.data),
 };
