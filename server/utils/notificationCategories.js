@@ -13,6 +13,7 @@ export const CATEGORIES = {
   leave: { label: "Staff leave", description: "Leave requests, approvals and decisions.", defaults: { inApp: true, email: true, sms: false } },
   payroll: { label: "Payslips", description: "When your payslip is ready.", defaults: { inApp: true, email: true, sms: false } },
   library: { label: "Library", description: "Books due, overdue, reserved books that are ready, and fines.", defaults: { inApp: true, email: false, sms: false } },
+  transport: { label: "School bus", description: "When your child boards or leaves the bus, and route delays.", defaults: { inApp: true, email: false, sms: false } },
   messages: { label: "Messages", description: "When a teacher or parent sends you a message.", defaults: { inApp: true, email: true, sms: false } },
 };
 

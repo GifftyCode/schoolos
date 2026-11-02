@@ -409,3 +409,32 @@ export function renderPayslip({ school, line, period, status, paidAt, currency =
   footers(doc, school, `Confidential  ·  Generated ${day(generatedAt)}`);
   return toBuffer(doc);
 }
+
+/** A route's pick-up list: each stop in order, with the children at it and who to call. @returns {Promise<Buffer>} */
+export function renderManifest({ school, route, vehicle, driver, minder, stops, generatedAt = new Date() }) {
+  const doc = newDoc(`Pick-up list — ${route.name}`);
+  letterhead(doc, school, "Bus pick-up list", route.name);
+  facts(doc, [
+    ["Vehicle", vehicle ? `${vehicle.name ? `${vehicle.name}, ` : ""}${vehicle.registration}` : "Not assigned"],
+    ["Driver", driver ? `${driver.name}${driver.phone ? `  ${driver.phone}` : ""}` : "Not assigned"],
+    ["Minder", minder ? `${minder.name}${minder.phone ? `  ${minder.phone}` : ""}` : "Not assigned"],
+  ]);
+  const total = stops.reduce((n, s) => n + s.students.length, 0);
+  doc.fillColor(C.muted).font("Body").fontSize(9).text(`${total} child${total === 1 ? "" : "ren"} on ${stops.length} stop${stops.length === 1 ? "" : "s"}. Printed ${day(generatedAt)}. Keep this list private.`, M, doc.y, { width: CONTENT_W });
+
+  stops.forEach((stop, i) => {
+    section(doc, `${i + 1}. ${stop.name}${stop.pickupTime ? `   ·   pick-up ${stop.pickupTime}` : ""}${stop.dropoffTime ? `   ·   drop-off ${stop.dropoffTime}` : ""}`);
+    if (stop.students.length === 0) {
+      doc.fillColor(C.muted).font("Body").fontSize(9.5).text("Nobody at this stop.", M, doc.y, { width: CONTENT_W });
+      return;
+    }
+    table(doc, [
+      { label: "Child", width: 0.3, value: (s) => s.name },
+      { label: "Class", width: 0.14, value: (s) => s.className || "" },
+      { label: "Trips", width: 0.12, value: (s) => (s.direction === "both" ? "Both" : s.direction === "morning" ? "Morning" : "Afternoon") },
+      { label: "Guardian contacts", width: 0.44, value: (s) => (s.contacts.length ? s.contacts.map((c) => `${c.name}${c.phone ? ` ${c.phone}` : ""}`).join("; ") : "None on file") },
+    ], stop.students);
+  });
+  footers(doc, school, `Generated ${day(generatedAt)}  ·  Confidential`);
+  return toBuffer(doc);
+}
