@@ -83,7 +83,7 @@ export default function ParentFeesView() {
                 { key: "term", header: "Term", render: (r) => `${r.academicYearLabel}, ${r.termLabel}` },
                 { key: "total", header: "Total", render: (r) => formatCurrency(r.totalAmount, currency) },
                 { key: "balance", header: "Balance", render: (r) => formatCurrency(r.balance, currency) },
-                { key: "due", header: "Due", render: (r) => formatDay(r.dueDate) },
+                { key: "due", header: "Due", render: (r) => (r.nextDue ? (<span>{formatDay(r.nextDue.dueDate)}<span className="block text-xs text-fg-subtle">{r.nextDue.label}</span></span>) : formatDay(r.dueDate)) },
                 { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
                 ...(online.online ? [{ key: "pay", header: <span className="sr-only">Pay</span>, align: "right", render: (r) => (
                   r.balance > 0 && r.status !== "cancelled"

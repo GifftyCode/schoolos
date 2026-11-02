@@ -11,6 +11,8 @@ import { ReceiptModal } from "./ReceiptModal";
 import { formatDay, formatNumber } from "@/lib/format";
 import { useAuth } from "@/context/AuthContext";
 import { RefundModal } from "@/features/payments/RefundModal";
+import { PlanBuilder } from "@/features/payments/PlanBuilder";
+import { Badge } from "../ui/Badge";
 
 const APPROVERS = ["super_admin", "admin"];
 
@@ -143,6 +145,27 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
         </table>
       </div>
 
+      {invoice.schedule && (
+        <div className="mt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Payment plan</h3>
+          <ul className="mt-2 divide-y divide-line rounded-lg border border-line" aria-label="Payment plan">
+            {invoice.schedule.map((r, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span>
+                  <span className="font-medium text-fg">{r.label}</span>
+                  <span className="block text-xs text-fg-subtle">Due {formatDay(r.dueDate)}</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="text-right text-fg">{formatNumber(r.amount)}{r.state === "partial" && <span className="block text-xs text-fg-subtle">{formatNumber(r.due)} left</span>}</span>
+                  <Badge tone={{ paid: "success", partial: "warning", upcoming: "neutral", overdue: "danger" }[r.state]} dot>{{ paid: "Paid", partial: "Part paid", upcoming: "Upcoming", overdue: "Overdue" }[r.state]}</Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {invoice.dueNow > 0 && <p className="mt-2 text-sm text-fg-muted">Due now: <strong className="text-fg">{formatNumber(invoice.dueNow)}</strong></p>}
+        </div>
+      )}
+
       <div className="mt-4">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Payment history</h3>
         {payments.length === 0 ? (
@@ -192,6 +215,14 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
             <TextField label="Reference (optional)" value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} />
             <Button type="submit" loading={busy}>Record payment</Button>
           </form>
+        </div>
+      )}
+
+      {canManage && !["paid", "cancelled"].includes(invoice.status) && invoice.balance > 0 && (
+        <div className="mt-6 border-t border-line pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{invoice.plan ? "Change the payment plan" : "Offer a payment plan"}</h3>
+          <p className="mb-3 mt-1 text-xs text-fg-subtle">Split {formatNumber(invoice.totalAmount)} into dated instalments. Parents are told, and reminders follow each instalment.</p>
+          <PlanBuilder invoiceId={invoiceId} total={invoice.totalAmount} existing={invoice.schedule?.map((r) => ({ amount: r.amount, dueDate: r.dueDate }))} onSaved={load} />
         </div>
       )}
 

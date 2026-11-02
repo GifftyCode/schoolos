@@ -11,14 +11,14 @@ import { getErrorMessage } from "@/utils/getErrorMessage";
 interface Props {
   open: boolean;
   onClose: () => void;
-  invoice: { _id: string; invoiceNumber: string; balance: number } | null;
+  invoice: { _id: string; invoiceNumber: string; balance: number; dueNow?: number } | null;
   currency?: string;
   minimum?: number;
 }
 
 /** Pay all of an invoice or part of it, then hand over to Paystack's secure checkout. */
 export function PayOnlineModal({ open, onClose, invoice, currency = "NGN", minimum = 100 }: Props) {
-  const [mode, setMode] = useState<"full" | "part">("full");
+  const [mode, setMode] = useState<"full" | "due" | "part">("full");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -27,10 +27,13 @@ export function PayOnlineModal({ open, onClose, invoice, currency = "NGN", minim
   if (!invoice) return null;
 
   const balance = invoice.balance;
+  // On a payment plan: what should have been paid by today (offered only when it is less than the whole balance).
+  const dueNow = invoice.dueNow && invoice.dueNow > 0 && invoice.dueNow < balance - 0.004 ? invoice.dueNow : undefined;
   const floor = Math.min(minimum, balance);
   const go = async () => {
     setError(undefined);
     let value: number | undefined;
+    if (mode === "due") value = dueNow;
     if (mode === "part") {
       value = Number(amount);
       if (!Number.isFinite(value) || value <= 0) return setError("Enter how much you want to pay");
@@ -63,6 +66,12 @@ export function PayOnlineModal({ open, onClose, invoice, currency = "NGN", minim
             <input type="radio" name="mode" checked={mode === "full"} onChange={() => setMode("full")} className="h-4 w-4 accent-[var(--color-primary)]" />
             <span className="text-sm"><span className="font-medium text-fg">Pay the full balance</span> <span className="text-fg-muted">· {formatCurrency(balance, currency)}</span></span>
           </label>
+          {dueNow !== undefined && (
+            <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
+              <input type="radio" name="mode" checked={mode === "due"} onChange={() => setMode("due")} className="h-4 w-4 accent-[var(--color-primary)]" />
+              <span className="text-sm"><span className="font-medium text-fg">Pay what&apos;s due now</span> <span className="text-fg-muted">· {formatCurrency(dueNow, currency)}</span></span>
+            </label>
+          )}
           {balance > floor && (
             <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
               <input type="radio" name="mode" checked={mode === "part"} onChange={() => setMode("part")} className="h-4 w-4 accent-[var(--color-primary)]" />
