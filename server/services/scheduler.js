@@ -9,6 +9,7 @@ import { runLibraryReminders } from "./library.js";
 import { runTransportReminders } from "./transport.js";
 import { runClinicReminders } from "./clinic.js";
 import { runInventoryReminders } from "./inventory.js";
+import { runBoardingReminders } from "./boarding.js";
 
 const DAY = 86_400_000;
 const money = (n, currency) => new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
@@ -64,5 +65,5 @@ export async function runFeeReminders({ now = new Date() } = {}) {
 
 /** Everything that should happen on a schedule. */
 export async function runDailyJobs(opts) {
-  return { fees: await runFeeReminders(opts), library: await runLibraryReminders(opts), transport: await runTransportReminders(opts), clinic: await runClinicReminders(opts), inventory: await runInventoryReminders(opts) };
+  return { fees: await runFeeReminders(opts), library: await runLibraryReminders(opts), transport: await runTransportReminders(opts), clinic: await runClinicReminders(opts), inventory: await runInventoryReminders(opts), boarding: await runBoardingReminders(opts) };
 }
