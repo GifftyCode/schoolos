@@ -256,9 +256,11 @@ export const APP_ROUTES: AppRoute[] = [
   {
     path: "library",
     title: "Library",
-    roles: [LIBRARIAN],
-    comingSoon: "Catalogue, loans, returns and fines.",
-    nav: [{ roles: [LIBRARIAN], icon: Library, group: "operations" }],
+    page: lazy(() => import("@/pages/dashboard/LibraryPage")),
+    nav: [
+      { roles: [LIBRARIAN, ...ADMINS], icon: Library, group: "operations" },
+      { roles: ALL_ROLES.filter((r) => ![LIBRARIAN, ...ADMINS].includes(r as never)), icon: Library, group: "community" },
+    ],
   },
   {
     path: "transport",

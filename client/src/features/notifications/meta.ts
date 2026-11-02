@@ -1,4 +1,4 @@
-import { Banknote, CalendarOff, Receipt, ClipboardCheck, FileText, GraduationCap, Megaphone, MessageSquare, ShieldAlert, UserPlus, type LucideIcon } from "lucide-react";
+import { Banknote, BookOpen, CalendarOff, Receipt, ClipboardCheck, FileText, GraduationCap, Megaphone, MessageSquare, ShieldAlert, UserPlus, type LucideIcon } from "lucide-react";
 import type { NotificationCategory } from "@/types/notifications";
 
 export const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
@@ -12,6 +12,7 @@ export const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
   messages: MessageSquare,
   leave: CalendarOff,
   payroll: Receipt,
+  library: BookOpen,
 };
 
 /** "just now", "5 min ago", "3 h ago", "Yesterday", then a plain date. */
