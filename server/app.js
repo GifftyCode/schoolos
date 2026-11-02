@@ -28,6 +28,7 @@ import calendarRoutes from "./routes/calendarRoutes.js";
 import examRoutes from "./routes/examRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
+import messageRoutes from "./routes/messageRoutes.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
@@ -97,6 +98,7 @@ app.use("/api/calendar", calendarRoutes);
 app.use("/api/exams", examRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes);
+app.use("/api/messages", messageRoutes);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
 

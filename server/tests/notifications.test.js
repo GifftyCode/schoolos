@@ -146,7 +146,7 @@ describe("outbox worker", () => {
   it("retries failures with growing delays, then gives up", async () => {
     await queue(1);
     const fail = vi.fn(async () => ({ status: "failed", error: "provider down" }));
-    const t0 = new Date("2026-11-02T09:00:00Z");
+    const t0 = new Date(Date.now() + 3_600_000); // a moment after the delivery was queued, whatever today is
     const run = (at) => processOutbox({ now: at, channels: channels(fail) });
 
     expect(await run(t0)).toMatchObject({ retried: 1 });
