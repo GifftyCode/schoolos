@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
-  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, UserCog,
+  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, Package, UserCog,
   Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
   Baby, Library, Bus, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
@@ -48,7 +48,7 @@ export interface AppRoute {
 }
 
 const { SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL, TEACHER, FORM_TUTOR, PARENT, STUDENT } = ROLES;
-const { ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER, LIBRARIAN, TRANSPORT_MANAGER, NURSE } = ROLES;
+const { ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER, LIBRARIAN, TRANSPORT_MANAGER, NURSE, STOREKEEPER } = ROLES;
 
 const ADMINS = [SUPER_ADMIN, ADMIN] as const;
 const LEADERS = [SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL] as const;
@@ -261,6 +261,20 @@ export const APP_ROUTES: AppRoute[] = [
       { roles: [LIBRARIAN, ...ADMINS], icon: Library, group: "operations" },
       { roles: ALL_ROLES.filter((r) => ![LIBRARIAN, ...ADMINS].includes(r as never)), icon: Library, group: "community" },
     ],
+  },
+  {
+    path: "inventory",
+    title: "Stores and assets",
+    roles: [STOREKEEPER, ...ADMINS],
+    page: lazy(() => import("@/pages/dashboard/InventoryPage")),
+    nav: [{ roles: [STOREKEEPER, ...ADMINS], icon: Package, group: "operations" }],
+  },
+  {
+    path: "supplies",
+    title: "Supplies",
+    roles: STAFF_ALL,
+    page: lazy(() => import("@/pages/dashboard/SuppliesPage")),
+    nav: [{ roles: STAFF_ALL, icon: Package, group: "people" }],
   },
   {
     path: "clinic",
