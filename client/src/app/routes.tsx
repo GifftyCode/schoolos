@@ -265,12 +265,13 @@ export const APP_ROUTES: AppRoute[] = [
   {
     path: "transport",
     title: "Transport",
-    roles: [TRANSPORT_MANAGER],
-    comingSoon: "Routes, vehicles, drivers and student pick-up lists.",
-    nav: [{ roles: [TRANSPORT_MANAGER], icon: Bus, group: "operations" }],
+    roles: [TRANSPORT_MANAGER, ...ADMINS, PARENT, STUDENT],
+    page: lazy(() => import("@/pages/dashboard/TransportPage")),
+    nav: [
+      { roles: [TRANSPORT_MANAGER, ...ADMINS], icon: Bus, group: "operations" },
+      { roles: [PARENT, STUDENT], icon: Bus, group: "community", label: "School bus" },
+    ],
   },
-
-  // ── Administration
   {
     path: "reports",
     title: "Reports",
