@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarClock, UserRoundCheck } from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
 import type { AdmissionsBlock, ChildSnapshot, TodayLesson } from "@/types/dashboard";
 
@@ -24,7 +25,7 @@ export function Panel({
   title, description, children, className,
 }: { title: string; description?: string; children: ReactNode; className?: string }) {
   return (
-    <Card className={className}>
+    <Card className={cn("min-w-0", className)}>
       <CardHeader>
         <div>
           <CardTitle>{title}</CardTitle>
