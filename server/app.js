@@ -36,6 +36,8 @@ import transportRoutes from "./routes/transportRoutes.js";
 import clinicRoutes from "./routes/clinicRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import boardingRoutes from "./routes/boardingRoutes.js";
+import auditRoutes from "./routes/auditRoutes.js";
+import { auditMiddleware } from "./services/audit.js";
 import { paystackWebhook } from "./controllers/onlinePaymentController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -84,6 +86,8 @@ app.use(
   })
 );
 
+app.use("/api", auditMiddleware);
+
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "API is running", time: new Date().toISOString() });
 });
@@ -115,6 +119,7 @@ app.use("/api/transport", transportRoutes);
 app.use("/api/clinic", clinicRoutes);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/boarding", boardingRoutes);
+app.use("/api/audit", auditRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list

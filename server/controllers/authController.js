@@ -118,6 +118,7 @@ export const login = asyncHandler(async (req, res) => {
     $unset: { lockUntil: 1 },
   });
   const accessToken = await issueTokens(user, res);
+  req.auditActor = user;
 
   res.json({
     success: true,
@@ -163,6 +164,7 @@ export const logout = asyncHandler(async (req, res) => {
       await User.findByIdAndUpdate(payload.sub, {
         $pull: { refreshTokens: tokenHash },
       });
+      req.auditActor = await User.findById(payload.sub).select("firstName lastName role");
     } catch {
       /* token already invalid/expired — nothing to clean up */
     }
