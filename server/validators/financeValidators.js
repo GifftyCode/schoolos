@@ -54,3 +54,8 @@ export const recordPaymentSchema = z.object({
   notes: z.string().trim().optional(),
   paidAt: z.coerce.date().optional(),
 });
+
+export const payOnlineSchema = z.object({
+  /** Leave out to pay the whole balance. */
+  amount: z.coerce.number().positive("Enter an amount").max(100_000_000).optional(),
+});

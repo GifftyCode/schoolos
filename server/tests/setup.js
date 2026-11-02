@@ -11,6 +11,7 @@ process.env.RESEND_API_KEY = "";
 process.env.CLOUDINARY_URL = "";
 process.env.STORAGE_DRIVER = "local";
 process.env.LOGIN_MAX_ATTEMPTS = "3";
+process.env.PAYSTACK_SECRET_KEY = "sk_test_unit_tests";
 process.env.BCRYPT_ROUNDS = "4"; // fast hashing; production keeps 12
 process.env.WORKERS_ENABLED = "false"; // tests run the outbox and scheduler explicitly
 // Tests log in constantly from one IP; production limits stay at their defaults.

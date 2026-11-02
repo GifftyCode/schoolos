@@ -30,6 +30,9 @@ const schema = z
     SMS_DRIVER: z.enum(["log", "termii"]).default("log"),
     TERMII_API_KEY: z.string().optional(),
     TERMII_SENDER_ID: z.string().default("IvoryHall"),
+    // Online card/bank payments (Paystack). Without a secret key, online payment is simply switched off.
+    PAYSTACK_SECRET_KEY: z.string().optional(),
+    PAYSTACK_BASE_URL: z.string().url().default("https://api.paystack.co"),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),

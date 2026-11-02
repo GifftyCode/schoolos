@@ -9,10 +9,11 @@ import {
   createInvoice, generateBulkInvoices, listInvoices, getInvoice,
   recordPayment, cancelInvoice, listStudentPayments, getReceipt,
 } from "../controllers/invoiceController.js";
+import { paymentOptions, payOnline, verifyOnline, listOnline, resolve } from "../controllers/onlinePaymentController.js";
 import { getFinanceSummary } from "../controllers/financeSummaryController.js";
 import {
   createFeeStructureSchema, updateFeeStructureSchema, createInvoiceSchema,
-  generateBulkInvoicesSchema, recordPaymentSchema,
+  generateBulkInvoicesSchema, recordPaymentSchema, payOnlineSchema,
 } from "../validators/financeValidators.js";
 
 const router = Router();
@@ -35,6 +36,12 @@ router.post("/invoices", protect, financeManage, validate(createInvoiceSchema), 
 router.get("/invoices/:id", protect, getInvoice);
 router.patch("/invoices/:id/cancel", protect, financeManage, cancelInvoice);
 router.post("/invoices/:id/payments", protect, financeManage, validate(recordPaymentSchema), recordPayment);
+
+router.get("/payment-options", protect, paymentOptions);
+router.post("/invoices/:id/pay-online", protect, validate(payOnlineSchema), payOnline);
+router.get("/online-payments", protect, financeView, listOnline);
+router.get("/online-payments/:reference/verify", protect, verifyOnline);
+router.post("/online-payments/:id/resolve", protect, financeManage, resolve);
 
 router.get("/payments/student/:studentId", protect, listStudentPayments);
 router.get("/payments/:id/receipt", protect, getReceipt);

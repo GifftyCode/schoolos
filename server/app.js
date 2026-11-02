@@ -29,6 +29,7 @@ import examRoutes from "./routes/examRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
+import { paystackWebhook } from "./controllers/onlinePaymentController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
@@ -55,7 +56,8 @@ app.use(
   })
 );
 app.use(compression());
-app.use(express.json({ limit: "1mb" }));
+// Keep the exact bytes of each body: Paystack signs the raw payload, and re-serialising parsed JSON would break the signature.
+app.use(express.json({ limit: "1mb", verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(cookieParser());
 // Strip Mongo operators ($, .) from user input — blocks NoSQL injection
 // such as { "email": { "$gt": "" } }.
@@ -99,6 +101,7 @@ app.use("/api/exams", examRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/messages", messageRoutes);
+app.post("/api/webhooks/paystack", paystackWebhook);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
 
