@@ -15,7 +15,7 @@ import { downloadFile } from "@/lib/download";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import type { StockItem } from "@/types/inventory";
-import { FormModal, type Field } from "./FormModal";
+import { FormModal, type Field } from "@/components/FormModal";
 import { useInventoryMutation, useItem, useItems, useSuppliers } from "./hooks";
 
 const num = (v: string) => (v === "" ? undefined : Number(v));

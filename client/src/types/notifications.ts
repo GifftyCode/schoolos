@@ -1,5 +1,5 @@
 export type NotificationCategory =
-  | "attendance" | "results" | "fees" | "admissions" | "assignments" | "behaviour" | "announcements" | "messages" | "leave" | "payroll" | "library" | "transport" | "health" | "inventory";
+  | "attendance" | "results" | "fees" | "admissions" | "assignments" | "behaviour" | "announcements" | "messages" | "leave" | "payroll" | "library" | "transport" | "health" | "inventory" | "boarding";
 
 export interface NotificationItem {
   _id: string;

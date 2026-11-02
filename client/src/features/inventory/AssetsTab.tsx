@@ -14,7 +14,7 @@ import { downloadFile } from "@/lib/download";
 import { formatCurrency, formatDateTime, formatDay } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import type { AssetItem } from "@/types/inventory";
-import { FormModal, type Field } from "./FormModal";
+import { FormModal, type Field } from "@/components/FormModal";
 import { useAsset, useAssets, useInventoryMutation, useSuppliers } from "./hooks";
 
 const STATUS: Record<string, { label: string; tone: BadgeTone }> = { in_use: { label: "In use", tone: "success" }, in_store: { label: "In store", tone: "neutral" }, under_repair: { label: "Being repaired", tone: "warning" }, lost: { label: "Lost", tone: "danger" }, disposed: { label: "Disposed", tone: "neutral" } };

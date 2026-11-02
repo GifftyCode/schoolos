@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { inventoryApi } from "@/api/inventoryApi";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import type { Supplier } from "@/types/inventory";
-import { FormModal } from "./FormModal";
+import { FormModal } from "@/components/FormModal";
 import { useInventoryMutation, useSuppliers } from "./hooks";
 
 export function SuppliersTab() {
