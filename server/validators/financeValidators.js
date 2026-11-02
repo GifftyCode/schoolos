@@ -76,3 +76,16 @@ export const refundSchema = z.object({
 export const refundHeldSchema = z.object({
   reason: z.string().trim().min(3, "Say why, so there's a record").max(300),
 });
+
+export const planSchema = z.object({
+  installments: z
+    .array(
+      z.object({
+        label: z.string().trim().max(60).optional(),
+        amount: z.coerce.number().positive("Each instalment needs an amount"),
+        dueDate: z.coerce.date({ message: "Each instalment needs a due date" }),
+      })
+    )
+    .min(2, "A payment plan needs at least two instalments")
+    .max(12, "A payment plan can have at most 12 instalments"),
+});

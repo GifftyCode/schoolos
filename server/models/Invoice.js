@@ -38,6 +38,24 @@ const invoiceSchema = new mongoose.Schema(
       default: [],
     },
 
+    /** An agreed way to pay in parts. Only the schedule is stored: what is paid and due is worked out from `amountPaid`. */
+    plan: {
+      type: new mongoose.Schema(
+        {
+          installments: {
+            type: [new mongoose.Schema({ label: { type: String, trim: true, maxlength: 60 }, amount: { type: Number, required: true, min: 0.01 }, dueDate: { type: Date, required: true } }, { _id: false })],
+            default: [],
+          },
+          /** The invoice's own due date before the plan, restored if the plan is removed. */
+          originalDueDate: Date,
+          setBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+          setAt: { type: Date, default: Date.now },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     totalAmount: { type: Number, required: true, min: 0 },
     amountPaid: { type: Number, default: 0, min: 0 },
 

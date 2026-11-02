@@ -147,6 +147,21 @@ on("invoice.discounted", async ({ invoiceId, amount, reason }) => {
   });
 });
 
+on("invoice.planned", async ({ invoiceId, setAt }) => {
+  const inv = await Invoice.findById(invoiceId);
+  const parts = inv?.plan?.installments;
+  if (!parts?.length) return;
+  const settings = await SchoolSettings.getSettings();
+  await notifySafe({
+    users: await guardianUserIds([inv.student]),
+    category: "fees",
+    title: `Payment plan for ${inv.invoiceNumber}`,
+    body: `${inv.invoiceNumber} can now be paid in ${parts.length} instalments: ${parts.map((p) => `${money(p.amount, settings.currency)} by ${dateLong(p.dueDate)}`).join(", ")}.`,
+    link: "/dashboard/fees",
+    dedupeKey: `plan:${inv._id}:${new Date(setAt).getTime()}`,
+  });
+});
+
 on("refund.recorded", async ({ refundId }) => {
   const refund = await Refund.findById(refundId);
   if (!refund?.student) return; // refunds of unreceipted payments go back to the payer by Paystack, no invoice to explain

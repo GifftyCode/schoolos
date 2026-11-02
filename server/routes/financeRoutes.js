@@ -12,10 +12,11 @@ import {
 import { paymentOptions, payOnline, verifyOnline, listOnline, resolve } from "../controllers/onlinePaymentController.js";
 import { receiptPdf, statementPdf } from "../controllers/financeDocumentsController.js";
 import { discount, refund, refundHeldPayment, listRefunds } from "../controllers/refundController.js";
+import { setPlan, removePlan } from "../controllers/planController.js";
 import { getFinanceSummary } from "../controllers/financeSummaryController.js";
 import {
   createFeeStructureSchema, updateFeeStructureSchema, createInvoiceSchema,
-  generateBulkInvoicesSchema, recordPaymentSchema, payOnlineSchema, discountSchema, refundSchema, refundHeldSchema,
+  generateBulkInvoicesSchema, recordPaymentSchema, payOnlineSchema, discountSchema, refundSchema, refundHeldSchema, planSchema,
 } from "../validators/financeValidators.js";
 
 const router = Router();
@@ -41,6 +42,8 @@ router.get("/invoices/:id", protect, getInvoice);
 router.patch("/invoices/:id/cancel", protect, financeManage, cancelInvoice);
 router.post("/invoices/:id/payments", protect, financeManage, validate(recordPaymentSchema), recordPayment);
 
+router.put("/invoices/:id/plan", protect, financeManage, validate(planSchema), setPlan);
+router.delete("/invoices/:id/plan", protect, financeManage, removePlan);
 router.post("/invoices/:id/discount", protect, financeApprove, validate(discountSchema), discount);
 router.post("/payments/:id/refund", protect, financeApprove, validate(refundSchema), refund);
 router.post("/online-payments/:id/refund", protect, financeApprove, validate(refundHeldSchema), refundHeldPayment);
