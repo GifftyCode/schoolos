@@ -15,6 +15,7 @@ export const CATEGORIES = {
   library: { label: "Library", description: "Books due, overdue, reserved books that are ready, and fines.", defaults: { inApp: true, email: false, sms: false } },
   transport: { label: "School bus", description: "When your child boards or leaves the bus, and route delays.", defaults: { inApp: true, email: false, sms: false } },
   health: { label: "Health and sick bay", description: "When your child is treated at the school clinic, sent home or needs you urgently.", defaults: { inApp: true, email: true, sms: false } },
+  inventory: { label: "Stores and supplies", description: "Supply requests, low stock and warranty reminders.", defaults: { inApp: true, email: false, sms: false } },
   messages: { label: "Messages", description: "When a teacher or parent sends you a message.", defaults: { inApp: true, email: true, sms: false } },
 };
 

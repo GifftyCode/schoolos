@@ -17,6 +17,7 @@ export const ROLES = Object.freeze({
   LIBRARIAN: "librarian",
   TRANSPORT_MANAGER: "transport_manager",
   NURSE: "nurse",
+  STOREKEEPER: "storekeeper",
 });
 
 export const ALL_ROLES = Object.values(ROLES);
