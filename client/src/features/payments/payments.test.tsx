@@ -12,6 +12,8 @@ import { studentApi } from "@/api/studentApi";
 import { violations } from "@/test/axe";
 import * as download from "@/lib/download";
 import { ReceiptModal } from "@/components/dashboard/ReceiptModal";
+import { InvoiceDetailModal } from "@/components/dashboard/InvoiceDetailModal";
+import { RefundModal } from "./RefundModal";
 
 let role = "accountant";
 vi.mock("@/context/AuthContext", () => ({
@@ -231,5 +233,142 @@ describe("PDF downloads", () => {
     wrap(<ParentFeesView />);
     await user.click(await screen.findByRole("button", { name: "Download statement (PDF)" }));
     await waitFor(() => expect(dl).toHaveBeenCalledWith("/finance/statement/s1.pdf", undefined, "Fee-statement.pdf"));
+  });
+});
+
+describe("discounts and refunds on an invoice", () => {
+  const detail = {
+    data: {
+      invoice: { _id: "i1", invoiceNumber: "INV-0001", status: "partially_paid", academicYearLabel: "2026/2027", termLabel: "Term 1", dueDate: "2026-12-01", items: [{ name: "Tuition", amount: 500000 }], discountAmount: 25000, discountReason: "Sibling",
+        adjustments: [{ kind: "scholarship", amount: 25000, reason: "Merit award", by: { firstName: "Head", lastName: "Teacher" }, at: "2026-11-01" }],
+        totalAmount: 475000, amountPaid: 300000, balance: 175000, student: { user: { firstName: "Ada", lastName: "Eze" } } },
+      payments: [
+        { _id: "p1", receiptNumber: "RCT-0001", amount: 100000, refundedAmount: 0, method: "cash", paidAt: "2026-11-01" },
+        { _id: "p2", receiptNumber: "RCT-0002", amount: 200000, refundedAmount: 50000, method: "paystack", paidAt: "2026-11-02" },
+        { _id: "p3", receiptNumber: "RCT-0003", amount: 1000, refundedAmount: 1000, method: "cash", paidAt: "2026-11-02" },
+      ],
+    },
+  };
+  beforeEach(() => { vi.spyOn(financeApi, "getInvoice").mockResolvedValue(detail as never); });
+
+  it("administrators see the adjustment history, refund buttons only where money is refundable, and the discount form", async () => {
+    role = "admin";
+    render(<InvoiceDetailModal invoiceId="i1" canManage onClose={() => {}} />);
+    expect(await screen.findByText(/Merit award/)).toBeInTheDocument();
+    expect(screen.getByText(/Approved by Head Teacher/)).toBeInTheDocument();
+    expect(screen.getByText("50,000 refunded")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refund payment RCT-0001" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refund payment RCT-0002" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refund payment RCT-0003" })).not.toBeInTheDocument(); // fully refunded
+    expect(screen.getByRole("button", { name: "Apply discount" })).toBeInTheDocument();
+  });
+
+  it("accountants can record payments but not discount or refund", async () => {
+    role = "accountant";
+    render(<InvoiceDetailModal invoiceId="i1" canManage onClose={() => {}} />);
+    await screen.findByText(/Merit award/);
+    expect(screen.queryByRole("button", { name: /Refund payment/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply discount" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Record payment" })).toBeInTheDocument();
+  });
+
+  it("applies a discount with a reason and reloads the invoice", async () => {
+    role = "admin";
+    const user = userEvent.setup();
+    const apply = vi.spyOn(financeApi, "applyDiscount").mockResolvedValue({});
+    render(<InvoiceDetailModal invoiceId="i1" canManage onClose={() => {}} />);
+    await user.type(await screen.findByLabelText(/Amount to take off/), "10000");
+    await user.type(screen.getByLabelText(/^Reason/), "Early payment");
+    await user.click(screen.getByRole("button", { name: "Apply discount" }));
+    await waitFor(() => expect(apply).toHaveBeenCalledWith("i1", { amount: 10000, reason: "Early payment" }));
+    await waitFor(() => expect(financeApi.getInvoice).toHaveBeenCalledTimes(2));
+  });
+
+  it("refunds an online payment through Paystack from the invoice", async () => {
+    role = "admin";
+    const user = userEvent.setup();
+    const refund = vi.spyOn(financeApi, "refundPayment").mockResolvedValue({});
+    render(<InvoiceDetailModal invoiceId="i1" canManage onClose={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "Refund payment RCT-0002" }));
+    const dialog = await screen.findByRole("dialog", { name: "Refund" });
+    expect(within(dialog).getByLabelText(/Amount to refund/)).toHaveValue(150000); // 200,000 less the 50,000 already refunded
+    await user.type(within(dialog).getByLabelText(/^Reason/), "Charged twice");
+    await user.click(within(dialog).getByRole("button", { name: "Refund through Paystack" }));
+    await waitFor(() => expect(refund).toHaveBeenCalledWith("p2", { amount: 150000, reason: "Charged twice", method: "paystack" }));
+  });
+});
+
+describe("RefundModal", () => {
+  const cash = { kind: "payment" as const, id: "p1", label: "RCT-0001", refundable: 100000, online: false };
+
+  it("a cash payment is refunded by recording it, never offering Paystack", async () => {
+    const user = userEvent.setup();
+    const refund = vi.spyOn(financeApi, "refundPayment").mockResolvedValue({});
+    const done = vi.fn();
+    render(<RefundModal open onClose={() => {}} onDone={done} target={cash} />);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Reason/), "Overpaid");
+    await user.click(screen.getByRole("button", { name: "Record refund" }));
+    await waitFor(() => expect(refund).toHaveBeenCalledWith("p1", { amount: 100000, reason: "Overpaid", method: "manual" }));
+    expect(done).toHaveBeenCalled();
+  });
+
+  it("checks the amount and reason before sending, and shows the server's refusal", async () => {
+    const user = userEvent.setup();
+    const refund = vi.spyOn(financeApi, "refundPayment").mockRejectedValue({ response: { data: { message: "You can refund at most 0.00 of this payment" } }, isAxiosError: true });
+    render(<RefundModal open onClose={() => {}} onDone={() => {}} target={cash} />);
+    await user.click(screen.getByRole("button", { name: "Record refund" }));
+    expect(await screen.findByText("Say why, so there's a record")).toBeInTheDocument();
+    await user.clear(screen.getByLabelText(/Amount to refund/));
+    await user.type(screen.getByLabelText(/Amount to refund/), "999999");
+    await user.type(screen.getByLabelText(/^Reason/), "Because");
+    await user.click(screen.getByRole("button", { name: "Record refund" }));
+    expect(await screen.findByText(/Enter an amount between 0 and ₦100,000/)).toBeInTheDocument();
+    expect(refund).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText(/Amount to refund/));
+    await user.type(screen.getByLabelText(/Amount to refund/), "10");
+    await user.click(screen.getByRole("button", { name: "Record refund" }));
+    expect(await screen.findByText(/at most 0.00/)).toBeInTheDocument();
+  });
+
+  it("held money is refunded in full with a reason", async () => {
+    const user = userEvent.setup();
+    const refund = vi.spyOn(financeApi, "refundHeld").mockResolvedValue({});
+    render(<RefundModal open onClose={() => {}} onDone={() => {}} target={{ kind: "held", id: "o1", label: "INV-0001", amount: 150000 }} />);
+    expect(screen.getByText(/never applied to an invoice/)).toHaveTextContent("₦150,000");
+    await user.type(screen.getByLabelText(/^Reason/), "Wrong amount");
+    await user.click(screen.getByRole("button", { name: "Refund through Paystack" }));
+    await waitFor(() => expect(refund).toHaveBeenCalledWith("o1", { reason: "Wrong amount" }));
+  });
+});
+
+describe("Online payments page: refunds", () => {
+  const held = { _id: "o1", reference: "IH-HELD", status: "review", amount: 200000, currency: "NGN", channel: null, review: "amount_mismatch", reviewNote: "mismatch", resolvedAt: null, createdAt: "2026-11-02T09:00:00Z", invoice: { number: "INV-0001" }, student: { name: "Ada Eze" }, payer: "Ngozi Eze", gatewayAmount: 150000, refunded: false, hasPayment: false };
+
+  it("administrators can refund held money; accountants only mark it resolved", async () => {
+    vi.spyOn(financeApi, "listOnline").mockResolvedValue({ data: { items: [held], attention: 1, totalPages: 1 } });
+    role = "admin";
+    const a = wrap(<OnlinePaymentsPage />);
+    expect(await screen.findByRole("button", { name: "Refund" })).toBeInTheDocument();
+    a.unmount();
+    role = "accountant";
+    wrap(<OnlinePaymentsPage />);
+    await screen.findByRole("button", { name: "Mark resolved" });
+    expect(screen.queryByRole("button", { name: "Refund" })).not.toBeInTheDocument();
+  });
+
+  it("lists refunds with who made them and how they ended", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(financeApi, "listOnline").mockResolvedValue({ data: { items: [], attention: 0, totalPages: 1 } });
+    const list = vi.spyOn(financeApi, "listRefunds").mockResolvedValue({ data: { items: [
+      { _id: "r1", amount: 50000, currency: "NGN", reason: "Duplicate charge", method: "paystack", status: "processing", failureNote: null, createdAt: "2026-11-02T09:00:00Z", invoice: "INV-0001", receipt: "RCT-0002", student: "Ada Eze", by: "Head Teacher" },
+      { _id: "r2", amount: 1000, currency: "NGN", reason: "Lunch overcharge", method: "manual", status: "failed", failureNote: "Bank rejected it", createdAt: "2026-11-02T09:00:00Z", invoice: "INV-0002", receipt: null, student: "Zain Musa", by: "Head Teacher" },
+    ], totalPages: 1 } });
+    wrap(<OnlinePaymentsPage />);
+    await user.click(await screen.findByRole("tab", { name: "Refunds" }));
+    expect(await screen.findByText("Duplicate charge")).toBeInTheDocument();
+    expect(screen.getByText("With Paystack")).toBeInTheDocument();
+    expect(screen.getByText("Bank rejected it")).toBeInTheDocument();
+    expect(list).toHaveBeenCalled();
   });
 });

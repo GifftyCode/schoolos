@@ -21,6 +21,11 @@ export const financeApi = {
   listOnline: (params) => api.get("/finance/online-payments", { params }).then((r) => r.data),
   resolveOnline: (id) => api.post(`/finance/online-payments/${id}/resolve`).then((r) => r.data),
 
+  applyDiscount: (invoiceId, payload) => api.post(`/finance/invoices/${invoiceId}/discount`, payload).then((r) => r.data),
+  refundPayment: (paymentId, payload) => api.post(`/finance/payments/${paymentId}/refund`, payload).then((r) => r.data),
+  refundHeld: (onlinePaymentId, payload) => api.post(`/finance/online-payments/${onlinePaymentId}/refund`, payload).then((r) => r.data),
+  listRefunds: (params) => api.get("/finance/refunds", { params }).then((r) => r.data),
+
   studentPayments: (studentId) => api.get(`/finance/payments/student/${studentId}`).then((r) => r.data),
   getReceipt: (paymentId) => api.get(`/finance/payments/${paymentId}/receipt`).then((r) => r.data),
 };

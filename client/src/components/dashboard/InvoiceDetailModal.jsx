@@ -9,8 +9,16 @@ import { StatusBadge } from "../ui/StatusBadge";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { ReceiptModal } from "./ReceiptModal";
 import { formatDay, formatNumber } from "@/lib/format";
+import { useAuth } from "@/context/AuthContext";
+import { RefundModal } from "@/features/payments/RefundModal";
+
+const APPROVERS = ["super_admin", "admin"];
 
 export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
+  const { user } = useAuth();
+  const canApprove = canManage && APPROVERS.includes(user?.role);
+  const [discount, setDiscount] = useState({ amount: "", reason: "" });
+  const [refunding, setRefunding] = useState(null);
   const [invoice, setInvoice] = useState(null);
   const [payments, setPayments] = useState([]);
   const [error, setError] = useState("");
@@ -42,6 +50,21 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
     }
   };
 
+  const onDiscount = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await financeApi.applyDiscount(invoiceId, { amount: Number(discount.amount), reason: discount.reason });
+      setDiscount({ amount: "", reason: "" });
+      load();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onCancel = async () => {
     setError("");
     setBusy(true);
@@ -54,6 +77,9 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
       setBusy(false);
     }
   };
+
+  // The discount given when the invoice was issued, apart from later adjustments (which are listed with who approved them).
+  const initialDiscount = invoice ? invoice.discountAmount - (invoice.adjustments ?? []).reduce((sum, a) => sum + a.amount, 0) : 0;
 
   if (!invoice) {
     return (
@@ -84,12 +110,21 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
                 <td className="px-3 py-2 text-right text-fg-muted">{formatNumber(item.amount)}</td>
               </tr>
             ))}
-            {invoice.discountAmount > 0 && (
+            {initialDiscount > 0.004 && (
               <tr>
                 <td className="px-3 py-2 text-fg">Discount{invoice.discountReason ? ` (${invoice.discountReason})` : ""}</td>
-                <td className="px-3 py-2 text-right text-danger">-{formatNumber(invoice.discountAmount)}</td>
+                <td className="px-3 py-2 text-right text-danger">-{formatNumber(initialDiscount)}</td>
               </tr>
             )}
+            {(invoice.adjustments ?? []).map((a, i) => (
+              <tr key={`adj-${i}`}>
+                <td className="px-3 py-2 text-fg">
+                  <span className="capitalize">{a.kind}</span> ({a.reason})
+                  {a.by?.firstName && <span className="block text-xs text-fg-subtle">Approved by {a.by.firstName} {a.by.lastName}, {formatDay(a.at)}</span>}
+                </td>
+                <td className="px-3 py-2 text-right text-danger">-{formatNumber(a.amount)}</td>
+              </tr>
+            ))}
           </tbody>
           <tfoot className="bg-sunken/60 font-medium">
             <tr>
@@ -118,10 +153,22 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
               <li key={p._id} className="flex items-center justify-between py-2 text-sm">
                 <span>
                   {formatNumber(p.amount)} · {p.method.replace("_", " ")} · {formatDay(p.paidAt)}
+                  {p.refundedAmount > 0 && <span className="block text-xs text-danger">{formatNumber(p.refundedAmount)} refunded</span>}
                 </span>
-                <button onClick={() => setViewingReceiptId(p._id)} className="text-fg hover:underline">
-                  View receipt
-                </button>
+                <span className="flex items-center gap-3">
+                  <button onClick={() => setViewingReceiptId(p._id)} className="text-fg hover:underline">
+                    View receipt
+                  </button>
+                  {canApprove && p.amount - (p.refundedAmount ?? 0) > 0.004 && (
+                    <button
+                      onClick={() => setRefunding({ kind: "payment", id: p._id, label: `${p.receiptNumber}, ${formatNumber(p.amount)} paid ${formatDay(p.paidAt)}`, refundable: Math.round((p.amount - (p.refundedAmount ?? 0)) * 100) / 100, online: p.method === "paystack" })}
+                      className="text-danger hover:underline"
+                      aria-label={`Refund payment ${p.receiptNumber}`}
+                    >
+                      Refund
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -148,9 +195,24 @@ export function InvoiceDetailModal({ invoiceId, canManage, onClose }) {
         </div>
       )}
 
+      {canApprove && !["paid", "cancelled"].includes(invoice.status) && invoice.balance > 0 && (
+        <div className="mt-6 border-t border-line pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Apply a discount or scholarship</h3>
+          <form onSubmit={onDiscount} className="mt-2 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <TextField label="Amount to take off" type="number" min="0" max={invoice.balance} step="0.01" required value={discount.amount} onChange={(e) => setDiscount({ ...discount, amount: e.target.value })} hint="Up to the unpaid balance." />
+              <TextField label="Reason" required value={discount.reason} onChange={(e) => setDiscount({ ...discount, reason: e.target.value })} placeholder="e.g. Staff child" />
+            </div>
+            <Button type="submit" variant="secondary" loading={busy}>Apply discount</Button>
+          </form>
+        </div>
+      )}
+
       {canManage && invoice.amountPaid === 0 && invoice.status !== "cancelled" && (
         <Button variant="outline" onClick={onCancel} loading={busy} className="mt-4">Cancel invoice</Button>
       )}
+
+      <RefundModal open={Boolean(refunding)} onClose={() => setRefunding(null)} onDone={load} target={refunding} />
 
       {viewingReceiptId && (
         <ReceiptModal paymentId={viewingReceiptId} onClose={() => setViewingReceiptId(null)} />
