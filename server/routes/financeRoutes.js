@@ -10,6 +10,7 @@ import {
   recordPayment, cancelInvoice, listStudentPayments, getReceipt,
 } from "../controllers/invoiceController.js";
 import { paymentOptions, payOnline, verifyOnline, listOnline, resolve } from "../controllers/onlinePaymentController.js";
+import { receiptPdf, statementPdf } from "../controllers/financeDocumentsController.js";
 import { getFinanceSummary } from "../controllers/financeSummaryController.js";
 import {
   createFeeStructureSchema, updateFeeStructureSchema, createInvoiceSchema,
@@ -45,5 +46,7 @@ router.post("/online-payments/:id/resolve", protect, financeManage, resolve);
 
 router.get("/payments/student/:studentId", protect, listStudentPayments);
 router.get("/payments/:id/receipt", protect, getReceipt);
+router.get("/payments/:id/receipt.pdf", protect, receiptPdf);
+router.get("/statement/:studentId.pdf", protect, statementPdf);
 
 export default router;

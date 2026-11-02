@@ -260,3 +260,93 @@ export function renderTranscript({ school, student, terms, bands, generatedAt = 
   footers(doc, school, `Issued ${generatedAt.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}`);
   return toBuffer(doc);
 }
+
+// ── Finance documents ─────────────────────────────────────────────────────────
+
+const money = (n, currency = "NGN") =>
+  new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n ?? 0);
+const day = (d) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const METHODS = { cash: "Cash", bank_transfer: "Bank transfer", card: "Card", cheque: "Cheque", other: "Other", paystack: "Paid online (Paystack)" };
+
+/** A payment receipt. @returns {Promise<Buffer>} */
+export function renderReceipt({ school, student, invoice, payment, balanceAfter, currency = "NGN", generatedAt = new Date() }) {
+  const doc = newDoc(`Receipt ${payment.receiptNumber}`);
+  letterhead(doc, school, "Payment receipt", `Receipt ${payment.receiptNumber}`);
+
+  facts(doc, [
+    ["Date received", day(payment.paidAt)],
+    ["Student", student.name],
+    ["Student ID", student.studentId],
+    ["Invoice", invoice.invoiceNumber],
+    ["Term", `${invoice.termLabel}, ${invoice.academicYearLabel}`],
+    ["Payment method", METHODS[payment.method] ?? payment.method],
+  ]);
+  if (payment.reference) facts(doc, [["Reference", payment.reference]], 1);
+
+  // The amount, large, in a tinted panel.
+  const y = doc.y + 4;
+  doc.rect(M, y, CONTENT_W, 74).fill(C.tint);
+  doc.fillColor(C.muted).font("Strong").fontSize(8.5).text("AMOUNT RECEIVED", M + 20, y + 14, { characterSpacing: 1.4, lineBreak: false });
+  doc.fillColor(C.navy).font("Display").fontSize(28).text(money(payment.amount, currency), M + 20, y + 30, { lineBreak: false });
+  doc.fillColor(C.muted).font("Body").fontSize(9).text(balanceAfter > 0.004 ? "Balance remaining on this invoice" : "Invoice status", M + CONTENT_W - 220, y + 18, { width: 200, align: "right", lineBreak: false });
+  doc.fillColor(balanceAfter > 0.004 ? C.text : "#1a7f4b").font("Strong").fontSize(14).text(balanceAfter > 0.004 ? money(balanceAfter, currency) : "Paid in full", M + CONTENT_W - 220, y + 36, { width: 200, align: "right", lineBreak: false });
+  doc.y = y + 92;
+
+  section(doc, "Invoice summary");
+  table(doc, [
+    { label: "Item", width: 0.7, value: (i) => i.name },
+    { label: "Amount", width: 0.3, align: "right", value: (i) => money(i.amount, currency) },
+  ], [
+    ...invoice.items,
+    ...(invoice.discountAmount > 0 ? [{ name: `Discount${invoice.discountReason ? ` (${invoice.discountReason})` : ""}`, amount: -invoice.discountAmount }] : []),
+    { name: "Invoice total", amount: invoice.totalAmount },
+  ]);
+
+  doc.moveDown(1.2);
+  if (payment.recordedByName) doc.fillColor(C.muted).font("Body").fontSize(8.5).text(`Received by ${payment.recordedByName}`, M, doc.y, { width: CONTENT_W });
+  doc.fillColor(C.muted).font("Body").fontSize(8.5).text("This receipt confirms the payment above. Please keep it for your records.", M, doc.y + 2, { width: CONTENT_W });
+  footers(doc, school, `Generated ${day(generatedAt)}`);
+  return toBuffer(doc);
+}
+
+/** A statement of everything billed and paid for one student. @returns {Promise<Buffer>} */
+export function renderStatement({ school, student, invoices, payments, currency = "NGN", scope, generatedAt = new Date() }) {
+  const doc = newDoc(`Fee statement — ${student.name}`);
+  letterhead(doc, school, "Fee statement", scope ? `${scope}` : "All terms");
+
+  const billed = invoices.filter((i) => i.status !== "cancelled").reduce((s, i) => s + i.totalAmount, 0);
+  const paid = invoices.reduce((s, i) => s + i.amountPaid, 0);
+  const outstanding = invoices.filter((i) => i.status !== "cancelled").reduce((s, i) => s + Math.max(i.totalAmount - i.amountPaid, 0), 0);
+  facts(doc, [
+    ["Student", student.name],
+    ["Student ID", student.studentId],
+    ["Class", student.className || student.yearGroup],
+    ["Total billed", money(billed, currency)],
+    ["Total paid", money(paid, currency)],
+    ["Outstanding", money(outstanding, currency)],
+  ]);
+
+  section(doc, "Invoices");
+  if (invoices.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text("No invoices.", M, doc.y, { width: CONTENT_W });
+  else table(doc, [
+    { label: "Invoice", width: 0.15, value: (i) => i.invoiceNumber },
+    { label: "Term", width: 0.23, value: (i) => `${i.termLabel}, ${i.academicYearLabel}` },
+    { label: "Due", width: 0.14, value: (i) => day(i.dueDate) },
+    { label: "Total", width: 0.16, align: "right", value: (i) => money(i.totalAmount, currency) },
+    { label: "Paid", width: 0.16, align: "right", value: (i) => money(i.amountPaid, currency) },
+    { label: "Balance", width: 0.16, align: "right", strong: true, value: (i) => (i.status === "cancelled" ? "Cancelled" : money(Math.max(i.totalAmount - i.amountPaid, 0), currency)) },
+  ], invoices);
+
+  section(doc, "Payments received");
+  if (payments.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text("No payments yet.", M, doc.y, { width: CONTENT_W });
+  else table(doc, [
+    { label: "Receipt", width: 0.16, value: (p) => p.receiptNumber },
+    { label: "Date", width: 0.17, value: (p) => day(p.paidAt) },
+    { label: "Invoice", width: 0.17, value: (p) => p.invoiceNumber },
+    { label: "Method", width: 0.3, value: (p) => METHODS[p.method] ?? p.method },
+    { label: "Amount", width: 0.2, align: "right", strong: true, value: (p) => money(p.amount, currency) },
+  ], payments);
+
+  footers(doc, school, `Statement as at ${day(generatedAt)}`);
+  return toBuffer(doc);
+}
