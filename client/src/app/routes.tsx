@@ -197,11 +197,10 @@ export const APP_ROUTES: AppRoute[] = [
     page: lazy(() => import("@/pages/dashboard/NotificationsPage")),
   },
   {
-    path: "communications",
-    title: "Communications",
-    roles: LEADERS,
-    comingSoon: "Announcements, bulk email and SMS to parents, staff and classes.",
-    nav: [{ roles: LEADERS, icon: Megaphone, group: "community" }],
+    path: "announcements",
+    title: "Announcements",
+    page: lazy(() => import("@/pages/dashboard/AnnouncementsPage")),
+    nav: [{ roles: ALL_ROLES, icon: Megaphone, group: "community" }],
   },
   {
     path: "messages",
