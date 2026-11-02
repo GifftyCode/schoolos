@@ -4,6 +4,9 @@ import Assessment from "../models/Assessment.js";
 import Invoice from "../models/Invoice.js";
 import Payment from "../models/Payment.js";
 import Refund from "../models/Refund.js";
+import LeaveRequest from "../models/LeaveRequest.js";
+import { LEAVE_TYPES } from "../utils/leaveTypes.js";
+import { approversToNotify } from "./leave.js";
 import Application from "../models/Application.js";
 import Assignment from "../models/Assignment.js";
 import BehaviourRecord from "../models/BehaviourRecord.js";
@@ -173,6 +176,52 @@ on("refund.recorded", async ({ refundId }) => {
     body: `The school has refunded ${money(refund.amount, settings.currency)} (${refund.reason}).${refund.method === "paystack" ? " It can take a few working days to reach your bank." : ""}`,
     link: "/dashboard/fees",
     dedupeKey: `refund:${refund._id}`,
+  });
+});
+
+// ── Staff leave ───────────────────────────────────────────────────────────────
+
+const span = (r) => (r.startDate.getTime() === r.endDate.getTime() ? dateLong(r.startDate) : `${dateLong(r.startDate)} to ${dateLong(r.endDate)}`);
+const populateLeave = (id) => LeaveRequest.findById(id).populate({ path: "staff", select: "user", populate: { path: "user", select: "firstName lastName" } });
+
+on("leave.requested", async ({ requestId }) => {
+  const r = await populateLeave(requestId);
+  if (!r) return;
+  const name = `${r.staff.user.firstName} ${r.staff.user.lastName}`;
+  await notifySafe({
+    users: await approversToNotify(r.user),
+    category: "leave",
+    title: `Leave request from ${name}`,
+    body: `${name} has asked for ${LEAVE_TYPES[r.type].label.toLowerCase()}, ${span(r)} (${r.days.length} working day${r.days.length === 1 ? "" : "s"}).${r.reason ? ` "${r.reason}"` : ""}`,
+    link: "/dashboard/leave?tab=approvals",
+    dedupeKey: `leave-request:${r._id}`,
+  });
+});
+
+on("leave.decided", async ({ requestId }) => {
+  const r = await populateLeave(requestId);
+  if (!r) return;
+  const ok = r.status === "approved";
+  await notifySafe({
+    users: [r.user],
+    category: "leave",
+    title: ok ? "Your leave was approved" : "Your leave request was declined",
+    body: `${LEAVE_TYPES[r.type].label}, ${span(r)}: ${ok ? "approved" : "declined"}.${r.decisionNote ? ` ${r.decisionNote}` : ""}`,
+    link: "/dashboard/leave",
+    dedupeKey: `leave-decided:${r._id}`,
+  });
+});
+
+on("leave.revoked", async ({ requestId, wasApproved }) => {
+  const r = await populateLeave(requestId);
+  if (!r) return;
+  await notifySafe({
+    users: [r.user],
+    category: "leave",
+    title: wasApproved ? "Your approved leave was cancelled" : "Your leave request was cancelled",
+    body: `${LEAVE_TYPES[r.type].label}, ${span(r)}.${r.decisionNote ? ` ${r.decisionNote}` : ""}`,
+    link: "/dashboard/leave",
+    dedupeKey: `leave-revoked:${r._id}`,
   });
 });
 

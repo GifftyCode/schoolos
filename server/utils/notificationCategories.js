@@ -10,6 +10,7 @@ export const CATEGORIES = {
   assignments: { label: "Homework", description: "When new assignments are set.", defaults: { inApp: true, email: false, sms: false } },
   behaviour: { label: "Behaviour", description: "Merits, concerns and sanctions recorded for your child.", defaults: { inApp: true, email: false, sms: false } },
   announcements: { label: "School announcements", description: "News and notices from the school.", defaults: { inApp: true, email: true, sms: false } },
+  leave: { label: "Staff leave", description: "Leave requests, approvals and decisions.", defaults: { inApp: true, email: true, sms: false } },
   messages: { label: "Messages", description: "When a teacher or parent sends you a message.", defaults: { inApp: true, email: true, sms: false } },
 };
 
