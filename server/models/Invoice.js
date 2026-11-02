@@ -72,5 +72,6 @@ invoiceSchema.virtual("balance").get(function () {
 
 invoiceSchema.index({ student: 1, createdAt: -1 });
 invoiceSchema.index({ status: 1, dueDate: 1 });
+invoiceSchema.index({ termId: 1, status: 1 }); // collection by term
 
 export default mongoose.model("Invoice", invoiceSchema);

@@ -23,6 +23,7 @@ const paymentSchema = new mongoose.Schema(
 
 paymentSchema.index({ student: 1, paidAt: -1 });
 paymentSchema.index({ invoice: 1 });
+paymentSchema.index({ paidAt: -1 }); // revenue by month
 paymentSchema.index({ gatewayReference: 1 }, { unique: true, sparse: true });
 
 export default mongoose.model("Payment", paymentSchema);

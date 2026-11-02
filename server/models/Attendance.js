@@ -21,5 +21,6 @@ const attendanceSchema = new mongoose.Schema(
 // day" school-wide, not per-subject-period — matches a daily register model.
 attendanceSchema.index({ student: 1, date: 1 }, { unique: true });
 attendanceSchema.index({ class: 1, date: 1 });
+attendanceSchema.index({ date: 1 }); // school-wide trends
 
 export default mongoose.model("Attendance", attendanceSchema);
