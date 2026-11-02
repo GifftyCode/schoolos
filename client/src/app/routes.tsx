@@ -205,9 +205,9 @@ export const APP_ROUTES: AppRoute[] = [
   {
     path: "messages",
     title: "Messages",
-    roles: [...TEACHING, ...FAMILY],
-    comingSoon: "Secure parent–teacher conversations and class threads.",
-    nav: [{ roles: [...TEACHING, ...FAMILY], icon: MessageSquare, group: "community" }],
+    roles: [...LEADERS, ...TEACHING, PARENT],
+    page: lazy(() => import("@/pages/dashboard/MessagesPage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, PARENT], icon: MessageSquare, group: "community" }],
   },
   {
     path: "calendar",

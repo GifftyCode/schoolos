@@ -8,15 +8,18 @@ interface EmptyStateProps {
   description?: ReactNode;
   action?: ReactNode;
   className?: string;
+  /** Heading level, so the page outline never skips a level. */
+  headingLevel?: 2 | 3;
 }
 
-export function EmptyState({ icon: Icon = Inbox, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon = Inbox, title, description, action, className, headingLevel = 3 }: EmptyStateProps) {
+  const Heading = `h${headingLevel}` as const;
   return (
     <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
         <Icon className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h3 className="font-display text-base font-medium text-fg">{title}</h3>
+      <Heading className="font-display text-base font-medium text-fg">{title}</Heading>
       {description && <p className="mt-1 max-w-sm text-sm text-fg-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
