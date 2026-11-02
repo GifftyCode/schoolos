@@ -10,6 +10,8 @@ import ParentFeesView from "@/pages/dashboard/ParentFeesView";
 import { financeApi } from "@/api/financeApi";
 import { studentApi } from "@/api/studentApi";
 import { violations } from "@/test/axe";
+import * as download from "@/lib/download";
+import { ReceiptModal } from "@/components/dashboard/ReceiptModal";
 
 let role = "accountant";
 vi.mock("@/context/AuthContext", () => ({
@@ -195,5 +197,39 @@ describe("OnlinePaymentsPage (finance)", () => {
     wrap(<OnlinePaymentsPage />);
     await screen.findByText("Ada Eze");
     expect(screen.queryByRole("button", { name: "Mark resolved" })).not.toBeInTheDocument();
+  });
+});
+
+describe("PDF downloads", () => {
+  const receipt = { data: { payment: { receiptNumber: "RCT-0001", paidAt: "2026-11-02", amount: 200000, method: "paystack", reference: "REF", student: { studentId: "STU-1", user: { firstName: "Ada", lastName: "Eze" } }, invoice: { invoiceNumber: "INV-0001" }, recordedBy: null }, school: { name: "Ivory Hall", address: "Lagos", currency: "NGN" } } };
+
+  it("downloads the receipt as a PDF from the receipt dialog", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(financeApi, "getReceipt").mockResolvedValue(receipt as never);
+    const dl = vi.spyOn(download, "downloadFile").mockResolvedValue();
+    render(<ReceiptModal paymentId="p1" onClose={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+    await waitFor(() => expect(dl).toHaveBeenCalledWith("/finance/payments/p1/receipt.pdf", undefined, "Receipt_RCT-0001.pdf"));
+  });
+
+  it("stays usable if the download fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(financeApi, "getReceipt").mockResolvedValue(receipt as never);
+    vi.spyOn(download, "downloadFile").mockRejectedValue(new Error("boom"));
+    render(<ReceiptModal paymentId="p1" onClose={() => {}} />);
+    const btn = await screen.findByRole("button", { name: "Download PDF" });
+    await user.click(btn);
+    await waitFor(() => expect(btn).toBeEnabled());
+  });
+
+  it("parents can download a statement for the child they're looking at", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(studentApi, "myChildren").mockResolvedValue({ data: { students: [{ _id: "s1", user: { firstName: "Ada", lastName: "Eze" } }] } } as never);
+    vi.spyOn(financeApi, "listInvoices").mockResolvedValue({ data: { items: [] } } as never);
+    vi.spyOn(financeApi, "paymentOptions").mockResolvedValue({ data: { online: false, minimum: 100 } });
+    const dl = vi.spyOn(download, "downloadFile").mockResolvedValue();
+    wrap(<ParentFeesView />);
+    await user.click(await screen.findByRole("button", { name: "Download statement (PDF)" }));
+    await waitFor(() => expect(dl).toHaveBeenCalledWith("/finance/statement/s1.pdf", undefined, "Fee-statement.pdf"));
   });
 });

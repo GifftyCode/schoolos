@@ -3,9 +3,13 @@ import { financeApi } from "../../api/financeApi";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { formatCurrency, formatDay } from "@/lib/format";
+import { downloadFile } from "@/lib/download";
+import { toast } from "../ui/toast";
+import { getErrorMessage } from "@/utils/getErrorMessage";
 
 export function ReceiptModal({ paymentId, onClose }) {
   const [data, setData] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     financeApi.getReceipt(paymentId).then(({ data }) => setData(data));
@@ -68,9 +72,23 @@ export function ReceiptModal({ paymentId, onClose }) {
         )}
       </div>
 
-      <Button variant="outline" className="mt-4 w-full" onClick={() => window.print()}>
-        Print
-      </Button>
+      <div className="mt-4 flex gap-2">
+        <Button
+          className="flex-1"
+          loading={downloading}
+          onClick={async () => {
+            setDownloading(true);
+            try { await downloadFile(`/finance/payments/${paymentId}/receipt.pdf`, undefined, `Receipt_${payment.receiptNumber}.pdf`); }
+            catch (err) { toast.error(getErrorMessage(err)); }
+            finally { setDownloading(false); }
+          }}
+        >
+          Download PDF
+        </Button>
+        <Button variant="outline" className="flex-1" onClick={() => window.print()}>
+          Print
+        </Button>
+      </div>
     </Modal>
   );
 }

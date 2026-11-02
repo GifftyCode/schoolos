@@ -7,6 +7,9 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { InvoiceDetailModal } from "../../components/dashboard/InvoiceDetailModal";
 import { PayOnlineModal } from "@/features/payments/PayOnlineModal";
 import { Button } from "@/components/ui/Button";
+import { downloadFile } from "@/lib/download";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/utils/getErrorMessage";
 import { formatCurrency, formatDay } from "@/lib/format";
 
 export default function ParentFeesView() {
@@ -18,6 +21,13 @@ export default function ParentFeesView() {
   const [viewingId, setViewingId] = useState(null);
   const [online, setOnline] = useState({ online: false, minimum: 100 });
   const [paying, setPaying] = useState(null);
+  const [statementBusy, setStatementBusy] = useState(false);
+  const downloadStatement = async () => {
+    setStatementBusy(true);
+    try { await downloadFile(`/finance/statement/${activeId}.pdf`, undefined, "Fee-statement.pdf"); }
+    catch (err) { toast.error(getErrorMessage(err)); }
+    finally { setStatementBusy(false); }
+  };
 
   useEffect(() => {
     financeApi.paymentOptions().then(({ data }) => setOnline(data)).catch(() => {}); // no key / error: just no button
@@ -40,7 +50,10 @@ export default function ParentFeesView() {
   return (
     <div>
       <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Fees</h1>
-      <p className="mt-1 text-sm text-fg-muted">Invoices and payment history.</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-fg-muted">Invoices and payment history.</p>
+        {activeId && <Button size="sm" variant="secondary" loading={statementBusy} onClick={downloadStatement}>Download statement (PDF)</Button>}
+      </div>
 
       {children.length === 0 ? (
         <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
