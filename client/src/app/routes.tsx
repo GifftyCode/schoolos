@@ -325,6 +325,16 @@ export const APP_ROUTES: AppRoute[] = [
     nav: [{ roles: ADMINS, icon: Newspaper, group: "administration" }],
   },
   {
+    path: "privacy",
+    title: "My data",
+    roles: ALL_ROLES,
+    page: lazy(() => import("@/pages/dashboard/PrivacyPage")),
+    nav: [
+      { roles: ADMINS, icon: ShieldCheck, group: "administration", label: "Data requests" },
+      { roles: ALL_ROLES.filter((r) => r !== SUPER_ADMIN && r !== ADMIN), icon: ShieldCheck, group: "community" },
+    ],
+  },
+  {
     path: "audit",
     title: "Audit trail",
     roles: [SUPER_ADMIN, ADMIN, PRINCIPAL],
