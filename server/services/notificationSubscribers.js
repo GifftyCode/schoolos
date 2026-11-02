@@ -5,6 +5,7 @@ import Invoice from "../models/Invoice.js";
 import Payment from "../models/Payment.js";
 import Refund from "../models/Refund.js";
 import LeaveRequest from "../models/LeaveRequest.js";
+import PayrollRun from "../models/PayrollRun.js";
 import { LEAVE_TYPES } from "../utils/leaveTypes.js";
 import { approversToNotify } from "./leave.js";
 import Application from "../models/Application.js";
@@ -222,6 +223,24 @@ on("leave.revoked", async ({ requestId, wasApproved }) => {
     body: `${LEAVE_TYPES[r.type].label}, ${span(r)}.${r.decisionNote ? ` ${r.decisionNote}` : ""}`,
     link: "/dashboard/leave",
     dedupeKey: `leave-revoked:${r._id}`,
+  });
+});
+
+// ── Payroll ───────────────────────────────────────────────────────────────────
+
+on("payroll.approved", async ({ runId }) => {
+  const run = await PayrollRun.findById(runId).select("period lines.user");
+  if (!run) return;
+  const [y, m] = run.period.split("-").map(Number);
+  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-NG", { month: "long", year: "numeric", timeZone: "UTC" });
+  // Deliberately says nothing about amounts: notifications can be read over a shoulder or in a mail preview.
+  await notifySafe({
+    users: run.lines.map((l) => l.user),
+    category: "payroll",
+    title: `Your ${month} payslip is ready`,
+    body: "You can view and download it from the Payslips page.",
+    link: "/dashboard/payslips",
+    dedupeKey: `payslip:${run.period}`,
   });
 });
 

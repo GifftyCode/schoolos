@@ -350,3 +350,62 @@ export function renderStatement({ school, student, invoices, payments, currency 
   footers(doc, school, `Statement as at ${day(generatedAt)}`);
   return toBuffer(doc);
 }
+
+/** A payslip for one person for one month. @returns {Promise<Buffer>} */
+export function renderPayslip({ school, line, period, status, paidAt, currency = "NGN", generatedAt = new Date() }) {
+  const doc = newDoc(`Payslip ${period} — ${line.name}`);
+  const [y, m] = period.split("-").map(Number);
+  const monthName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-NG", { month: "long", year: "numeric", timeZone: "UTC" });
+  letterhead(doc, school, "Payslip", `${monthName}`);
+
+  const masked = line.bank?.accountNumber ? `${line.bank.name ? `${line.bank.name}  ` : ""}•••• ${line.bank.accountNumber.slice(-4)}` : "—";
+  facts(doc, [
+    ["Employee", line.name],
+    ["Staff ID", line.staffId],
+    ["Job title", line.jobTitle || "—"],
+    ["Department", line.department || "—"],
+    ["Paid to", masked],
+    ["Status", status === "paid" ? `Paid ${paidAt ? day(paidAt) : ""}`.trim() : "Approved, awaiting payment"],
+  ]);
+
+  const earnings = [
+    { name: "Basic salary", amount: line.basic },
+    { name: "Housing allowance", amount: line.housing },
+    { name: "Transport allowance", amount: line.transport },
+    ...(line.allowances ?? []).map((a) => ({ name: a.name, amount: a.amount })),
+    ...(line.adjustments ?? []).filter((a) => a.amount > 0).map((a) => ({ name: a.label, amount: a.amount })),
+  ].filter((e) => e.amount > 0);
+  const deductions = [
+    ...(line.unpaidLeave > 0 ? [{ name: `Unpaid leave (${line.unpaidDays} day${line.unpaidDays === 1 ? "" : "s"})`, amount: line.unpaidLeave }] : []),
+    { name: "Pension (employee)", amount: line.pension },
+    ...(line.nhfAmount > 0 ? [{ name: "National Housing Fund", amount: line.nhfAmount }] : []),
+    { name: "PAYE income tax", amount: line.paye },
+    ...(line.adjustments ?? []).filter((a) => a.amount < 0).map((a) => ({ name: a.label, amount: -a.amount })),
+  ].filter((d) => d.amount > 0);
+
+  section(doc, "Earnings");
+  table(doc, [
+    { label: "Item", width: 0.7, value: (r) => r.name },
+    { label: "Amount", width: 0.3, align: "right", value: (r) => money(r.amount, currency) },
+  ], [...earnings, { name: "Gross pay", amount: line.gross }]);
+
+  section(doc, "Deductions");
+  table(doc, [
+    { label: "Item", width: 0.7, value: (r) => r.name },
+    { label: "Amount", width: 0.3, align: "right", value: (r) => money(r.amount, currency) },
+  ], deductions.length ? [...deductions, { name: "Total deductions", amount: line.deductions }] : [{ name: "No deductions", amount: 0 }]);
+
+  ensureSpace(doc, 100);
+  const y0 = doc.y + 14;
+  doc.rect(M, y0, CONTENT_W, 64).fill(C.tint);
+  doc.fillColor(C.muted).font("Strong").fontSize(8.5).text("NET PAY", M + 20, y0 + 12, { characterSpacing: 1.4, lineBreak: false });
+  doc.fillColor(C.navy).font("Display").fontSize(26).text(money(line.net, currency), M + 20, y0 + 26, { lineBreak: false });
+  doc.y = y0 + 82;
+
+  doc.fillColor(C.muted).font("Body").fontSize(8.5).text(
+    `Employer pension contribution this month: ${money(line.employerPension, currency)}.${line.pfa ? `  Pension fund administrator: ${line.pfa}.` : ""}${line.tin ? `  TIN: ${line.tin}.` : ""}`,
+    M, doc.y, { width: CONTENT_W }
+  );
+  footers(doc, school, `Confidential  ·  Generated ${day(generatedAt)}`);
+  return toBuffer(doc);
+}

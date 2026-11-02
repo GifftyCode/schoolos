@@ -17,6 +17,18 @@ const staffSchema = new mongoose.Schema(
     dateJoined: { type: Date, default: Date.now },
     status: { type: String, enum: ["active", "on_leave", "inactive"], default: "active" },
 
+    // Pay details used by payroll. Visible only to the person themselves, HR and administrators.
+    payroll: {
+      bankName: { type: String, trim: true, maxlength: 80 },
+      accountNumber: { type: String, trim: true, match: /^\d{10}$/ }, // Nigerian NUBAN
+      accountName: { type: String, trim: true, maxlength: 120 },
+      pfa: { type: String, trim: true, maxlength: 80 }, // pension fund administrator
+      rsaPin: { type: String, trim: true, maxlength: 20 },
+      tin: { type: String, trim: true, maxlength: 20 }, // tax identification number
+      /** Contributes to the National Housing Fund (2.5% of basic). */
+      nhf: { type: Boolean, default: false },
+    },
+
     // Subjects/classes a teacher is assigned to are populated once the
     // Academics module (Feature 5) exists — left as an empty array reference
     // now so that module doesn't need a migration later.

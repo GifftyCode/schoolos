@@ -30,6 +30,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import leaveRoutes from "./routes/leaveRoutes.js";
+import payrollRoutes from "./routes/payrollRoutes.js";
 import { paystackWebhook } from "./controllers/onlinePaymentController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -103,6 +104,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/leave", leaveRoutes);
+app.use("/api/payroll", payrollRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
