@@ -14,6 +14,7 @@ export const ROLES = Object.freeze({
   HR_MANAGER: "hr_manager",
   LIBRARIAN: "librarian",
   TRANSPORT_MANAGER: "transport_manager",
+  NURSE: "nurse",
 } as const);
 
 export type Role = (typeof ROLES)[keyof typeof ROLES];
@@ -38,4 +39,5 @@ export const ROLE_LABELS: Record<Role, string> = {
   [ROLES.HR_MANAGER]: "HR Manager",
   [ROLES.LIBRARIAN]: "Librarian",
   [ROLES.TRANSPORT_MANAGER]: "Transport Manager",
+  [ROLES.NURSE]: "School Nurse",
 };

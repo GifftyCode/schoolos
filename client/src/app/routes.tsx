@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
-  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, UserCog,
+  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, UserCog,
   Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
   Baby, Library, Bus, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
@@ -48,7 +48,7 @@ export interface AppRoute {
 }
 
 const { SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL, TEACHER, FORM_TUTOR, PARENT, STUDENT } = ROLES;
-const { ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER, LIBRARIAN, TRANSPORT_MANAGER } = ROLES;
+const { ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER, LIBRARIAN, TRANSPORT_MANAGER, NURSE } = ROLES;
 
 const ADMINS = [SUPER_ADMIN, ADMIN] as const;
 const LEADERS = [SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL] as const;
@@ -261,6 +261,20 @@ export const APP_ROUTES: AppRoute[] = [
       { roles: [LIBRARIAN, ...ADMINS], icon: Library, group: "operations" },
       { roles: ALL_ROLES.filter((r) => ![LIBRARIAN, ...ADMINS].includes(r as never)), icon: Library, group: "community" },
     ],
+  },
+  {
+    path: "clinic",
+    title: "Sick bay",
+    roles: [NURSE, ...ADMINS],
+    page: lazy(() => import("@/pages/dashboard/ClinicPage")),
+    nav: [{ roles: [NURSE, ...ADMINS], icon: HeartPulse, group: "operations" }],
+  },
+  {
+    path: "health",
+    title: "Health",
+    roles: [PARENT],
+    page: lazy(() => import("@/pages/dashboard/HealthPage")),
+    nav: [{ roles: [PARENT], icon: HeartPulse, group: "community" }],
   },
   {
     path: "transport",
