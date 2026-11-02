@@ -17,6 +17,7 @@ export const CATEGORIES = {
   health: { label: "Health and sick bay", description: "When your child is treated at the school clinic, sent home or needs you urgently.", defaults: { inApp: true, email: true, sms: false } },
   inventory: { label: "Stores and supplies", description: "Supply requests, low stock and warranty reminders.", defaults: { inApp: true, email: false, sms: false } },
   boarding: { label: "Boarding", description: "Exeat decisions, when your child leaves or returns, and roll-call alerts.", defaults: { inApp: true, email: true, sms: false } },
+  privacy: { label: "Your data", description: "Requests to export or erase personal data, and the school's decision.", defaults: { inApp: true, email: true, sms: false } },
   messages: { label: "Messages", description: "When a teacher or parent sends you a message.", defaults: { inApp: true, email: true, sms: false } },
 };
 

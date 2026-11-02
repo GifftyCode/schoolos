@@ -28,6 +28,8 @@ const userSchema = new mongoose.Schema(
     isEmailVerified: { type: Boolean, default: false },
 
     lastLoginAt: { type: Date },
+    /** Set when the person's identity was erased on request; the account is closed for good. */
+    erasedAt: { type: Date },
 
     // Brute-force protection: consecutive failures lock the account briefly.
     failedLoginAttempts: { type: Number, default: 0, select: false },

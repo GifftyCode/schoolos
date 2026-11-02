@@ -37,6 +37,7 @@ import clinicRoutes from "./routes/clinicRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import boardingRoutes from "./routes/boardingRoutes.js";
 import auditRoutes from "./routes/auditRoutes.js";
+import privacyRoutes from "./routes/privacyRoutes.js";
 import { auditMiddleware } from "./services/audit.js";
 import { paystackWebhook } from "./controllers/onlinePaymentController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
@@ -120,6 +121,7 @@ app.use("/api/clinic", clinicRoutes);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/boarding", boardingRoutes);
 app.use("/api/audit", auditRoutes);
+app.use("/api/privacy", privacyRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
