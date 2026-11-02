@@ -33,6 +33,7 @@ import leaveRoutes from "./routes/leaveRoutes.js";
 import payrollRoutes from "./routes/payrollRoutes.js";
 import libraryRoutes from "./routes/libraryRoutes.js";
 import transportRoutes from "./routes/transportRoutes.js";
+import clinicRoutes from "./routes/clinicRoutes.js";
 import { paystackWebhook } from "./controllers/onlinePaymentController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -109,6 +110,7 @@ app.use("/api/leave", leaveRoutes);
 app.use("/api/payroll", payrollRoutes);
 app.use("/api/library", libraryRoutes);
 app.use("/api/transport", transportRoutes);
+app.use("/api/clinic", clinicRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
