@@ -59,3 +59,20 @@ export const payOnlineSchema = z.object({
   /** Leave out to pay the whole balance. */
   amount: z.coerce.number().positive("Enter an amount").max(100_000_000).optional(),
 });
+
+export const discountSchema = z.object({
+  amount: z.coerce.number().positive("Enter the amount to take off").max(100_000_000),
+  reason: z.string().trim().min(3, "Say why, so there's a record").max(300),
+  kind: z.enum(["discount", "scholarship", "waiver"]).default("discount"),
+});
+
+export const refundSchema = z.object({
+  amount: z.coerce.number().positive("Enter the amount to refund").max(100_000_000),
+  reason: z.string().trim().min(3, "Say why, so there's a record").max(300),
+  /** "paystack" returns it to the payer's card/bank; "manual" records money returned some other way. */
+  method: z.enum(["paystack", "manual"]),
+});
+
+export const refundHeldSchema = z.object({
+  reason: z.string().trim().min(3, "Say why, so there's a record").max(300),
+});

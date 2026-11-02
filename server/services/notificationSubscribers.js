@@ -3,6 +3,7 @@ import Attendance from "../models/Attendance.js";
 import Assessment from "../models/Assessment.js";
 import Invoice from "../models/Invoice.js";
 import Payment from "../models/Payment.js";
+import Refund from "../models/Refund.js";
 import Application from "../models/Application.js";
 import Assignment from "../models/Assignment.js";
 import BehaviourRecord from "../models/BehaviourRecord.js";
@@ -128,6 +129,35 @@ on("payment.recorded", async ({ paymentId }) => {
     body: `Thank you. We received ${money(pay.amount, settings.currency)} towards ${inv.invoiceNumber} (receipt ${pay.receiptNumber}). ${balance > 0 ? `Remaining balance: ${money(balance, settings.currency)}.` : "This invoice is now fully paid."}`,
     link: "/dashboard/fees",
     dedupeKey: `payment:${pay._id}`,
+  });
+});
+
+on("invoice.discounted", async ({ invoiceId, amount, reason }) => {
+  const inv = await Invoice.findById(invoiceId);
+  if (!inv) return;
+  const settings = await SchoolSettings.getSettings();
+  const balance = Math.max(inv.totalAmount - inv.amountPaid, 0);
+  await notifySafe({
+    users: await guardianUserIds([inv.student]),
+    category: "fees",
+    title: `Discount applied to ${inv.invoiceNumber}`,
+    body: `${money(amount, settings.currency)} was taken off ${inv.invoiceNumber} (${reason}). ${balance > 0 ? `The new balance is ${money(balance, settings.currency)}.` : "The invoice is now fully paid."}`,
+    link: "/dashboard/fees",
+    dedupeKey: `discount:${inv._id}:${Math.round(inv.discountAmount * 100)}`,
+  });
+});
+
+on("refund.recorded", async ({ refundId }) => {
+  const refund = await Refund.findById(refundId);
+  if (!refund?.student) return; // refunds of unreceipted payments go back to the payer by Paystack, no invoice to explain
+  const settings = await SchoolSettings.getSettings();
+  await notifySafe({
+    users: await guardianUserIds([refund.student]),
+    category: "fees",
+    title: `Refund of ${money(refund.amount, settings.currency)}`,
+    body: `The school has refunded ${money(refund.amount, settings.currency)} (${refund.reason}).${refund.method === "paystack" ? " It can take a few working days to reach your bank." : ""}`,
+    link: "/dashboard/fees",
+    dedupeKey: `refund:${refund._id}`,
   });
 });
 

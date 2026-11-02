@@ -146,7 +146,8 @@ export const listInvoices = asyncHandler(async (req, res) => {
 
 export const getInvoice = asyncHandler(async (req, res) => {
   const invoice = await Invoice.findById(req.params.id)
-    .populate({ path: "student", populate: { path: "user", select: "firstName lastName" } });
+    .populate({ path: "student", populate: { path: "user", select: "firstName lastName" } })
+    .populate("adjustments.by", "firstName lastName");
   if (!invoice) throw ApiError.notFound("Invoice not found");
 
   if (!FINANCE_VIEW_ROLES.includes(req.user.role)) {

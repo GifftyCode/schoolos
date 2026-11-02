@@ -23,6 +23,21 @@ const invoiceSchema = new mongoose.Schema(
     discountAmount: { type: Number, default: 0, min: 0 },
     discountReason: { type: String, trim: true },
 
+    /** Every discount, scholarship or waiver applied after the invoice was issued, with who approved it and why. */
+    adjustments: {
+      type: [new mongoose.Schema(
+        {
+          kind: { type: String, enum: ["discount", "scholarship", "waiver"], default: "discount" },
+          amount: { type: Number, required: true, min: 0.01 },
+          reason: { type: String, required: true, trim: true, maxlength: 300 },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+          at: { type: Date, default: Date.now },
+        },
+        { _id: false }
+      )],
+      default: [],
+    },
+
     totalAmount: { type: Number, required: true, min: 0 },
     amountPaid: { type: Number, default: 0, min: 0 },
 

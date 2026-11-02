@@ -41,6 +41,10 @@ export const initializeTransaction = ({ email, amount, currency, reference, call
 /** Ask Paystack what really happened to a transaction. */
 export const verifyTransaction = (reference) => call(`/transaction/verify/${encodeURIComponent(reference)}`);
 
+/** Refund all or part of a transaction back to the payer. Paystack processes it asynchronously. */
+export const createRefund = ({ transaction, amount, reason }) =>
+  call("/refund", { method: "POST", body: { transaction, amount: toMinor(amount), merchant_note: reason, customer_note: "Refund from the school" } });
+
 export const toMinor = (amount) => Math.round(amount * 100);
 export const fromMinor = (minor) => Math.round(minor) / 100;
 

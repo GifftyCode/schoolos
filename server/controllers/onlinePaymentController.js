@@ -9,6 +9,7 @@ import { assertCanViewStudent } from "../utils/studentAccess.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { ROLES } from "../utils/roles.js";
 import { isPaystackConfigured, isValidSignature } from "../services/paystack.js";
+import { settleRefundEvent } from "../services/refunds.js";
 import { MIN_ONLINE_AMOUNT, settleByReference, startOnlinePayment } from "../services/onlinePayments.js";
 
 const FINANCE = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
@@ -16,7 +17,7 @@ const FINANCE = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.PRINCIP
 const toItem = (op) => ({
   _id: op._id, reference: op.reference, status: op.status, amount: op.amount, currency: op.currency, channel: op.channel || null,
   review: op.review || null, reviewNote: op.reviewNote || null, paidAt: op.paidAt || null, createdAt: op.createdAt,
-  gatewayMessage: op.gatewayMessage || null, resolvedAt: op.resolvedAt || null,
+  gatewayMessage: op.gatewayMessage || null, gatewayAmount: op.gatewayAmount ?? null, refunded: Boolean(op.refunded), hasPayment: Boolean(op.payment), resolvedAt: op.resolvedAt || null,
   invoice: op.invoice?.invoiceNumber ? { id: op.invoice._id, number: op.invoice.invoiceNumber } : { id: op.invoice, number: "" },
   student: op.student?.user ? { id: op.student._id, name: `${op.student.user.firstName} ${op.student.user.lastName}` } : null,
   payer: op.payer?.firstName ? `${op.payer.firstName} ${op.payer.lastName}` : null,
@@ -86,5 +87,6 @@ export const paystackWebhook = asyncHandler(async (req, res) => {
     // A thrown error returns 500, so Paystack retries later: that's what we want if the database blipped.
     await settleByReference(data.reference, data);
   }
+  if ((event === "refund.processed" || event === "refund.failed") && data) await settleRefundEvent(event, data);
   res.sendStatus(200); // everything else is acknowledged and ignored
 });

@@ -11,15 +11,18 @@ import {
 } from "../controllers/invoiceController.js";
 import { paymentOptions, payOnline, verifyOnline, listOnline, resolve } from "../controllers/onlinePaymentController.js";
 import { receiptPdf, statementPdf } from "../controllers/financeDocumentsController.js";
+import { discount, refund, refundHeldPayment, listRefunds } from "../controllers/refundController.js";
 import { getFinanceSummary } from "../controllers/financeSummaryController.js";
 import {
   createFeeStructureSchema, updateFeeStructureSchema, createInvoiceSchema,
-  generateBulkInvoicesSchema, recordPaymentSchema, payOnlineSchema,
+  generateBulkInvoicesSchema, recordPaymentSchema, payOnlineSchema, discountSchema, refundSchema, refundHeldSchema,
 } from "../validators/financeValidators.js";
 
 const router = Router();
 
 const financeManage = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT);
+// Giving money back or writing it off is for the school's administrators only; accountants record and report.
+const financeApprove = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
 const financeView = authorize(
   ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL
 );
@@ -37,6 +40,11 @@ router.post("/invoices", protect, financeManage, validate(createInvoiceSchema), 
 router.get("/invoices/:id", protect, getInvoice);
 router.patch("/invoices/:id/cancel", protect, financeManage, cancelInvoice);
 router.post("/invoices/:id/payments", protect, financeManage, validate(recordPaymentSchema), recordPayment);
+
+router.post("/invoices/:id/discount", protect, financeApprove, validate(discountSchema), discount);
+router.post("/payments/:id/refund", protect, financeApprove, validate(refundSchema), refund);
+router.post("/online-payments/:id/refund", protect, financeApprove, validate(refundHeldSchema), refundHeldPayment);
+router.get("/refunds", protect, financeView, listRefunds);
 
 router.get("/payment-options", protect, paymentOptions);
 router.post("/invoices/:id/pay-online", protect, validate(payOnlineSchema), payOnline);

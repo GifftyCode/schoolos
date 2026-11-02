@@ -13,6 +13,8 @@ const paymentSchema = new mongoose.Schema(
     /** Set only for online payments: the gateway reference, unique so one charge can never be recorded twice. */
     gatewayReference: { type: String, trim: true },
     notes: { type: String, trim: true },
+    /** Total handed back so far across all refunds; can never exceed `amount`. */
+    refundedAmount: { type: Number, default: 0, min: 0 },
     paidAt: { type: Date, default: Date.now },
     recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },

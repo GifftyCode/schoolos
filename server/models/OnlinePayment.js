@@ -24,6 +24,10 @@ const onlinePaymentSchema = new mongoose.Schema(
     authorizationUrl: String,
     channel: String, // card, bank, ussd, bank_transfer…
     gatewayMessage: String,
+    /** What Paystack says it took, when that differs from what we expected (major unit). */
+    gatewayAmount: Number,
+    /** Money held at Paystack with no receipt (flagged payments) has been refunded. */
+    refunded: { type: Boolean, default: false },
     processingAt: Date,
     paidAt: Date,
     payment: { type: mongoose.Schema.Types.ObjectId, ref: "Payment" },

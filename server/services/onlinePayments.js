@@ -79,6 +79,7 @@ export async function settleByReference(reference, event) {
     if (toMinor(op.amount) !== Math.round(data.amount) || String(data.currency || op.currency).toUpperCase() !== String(op.currency).toUpperCase()) {
       op.status = "review";
       op.review = "amount_mismatch";
+      op.gatewayAmount = fromMinor(data.amount);
       op.reviewNote = `We expected ${op.currency} ${op.amount.toFixed(2)} but Paystack reports ${data.currency} ${fromMinor(data.amount).toFixed(2)}.`;
       logger.error({ reference, expected: op.amount, got: data.amount }, "[payments] amount mismatch");
       await op.save();
@@ -89,6 +90,7 @@ export async function settleByReference(reference, event) {
     if (!invoice || invoice.status === "cancelled") {
       op.status = "review";
       op.review = "invoice_cancelled";
+      op.gatewayAmount = fromMinor(data.amount);
       op.reviewNote = "The invoice was cancelled before this payment arrived. The money needs to be refunded.";
       await op.save();
       return op;
