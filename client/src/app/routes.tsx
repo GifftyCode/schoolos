@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
-  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, UserCog,
+  LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, UserCog,
   Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
   Baby, Library, Bus, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
@@ -54,6 +54,8 @@ const ADMINS = [SUPER_ADMIN, ADMIN] as const;
 const LEADERS = [SUPER_ADMIN, ADMIN, PRINCIPAL, VICE_PRINCIPAL] as const;
 const TEACHING = [TEACHER, FORM_TUTOR] as const;
 const FAMILY = [PARENT, STUDENT] as const;
+/** Everyone who works at the school (not parents or students). */
+const STAFF_ALL = (Object.values(ROLES) as Role[]).filter((r) => r !== PARENT && r !== STUDENT);
 const ALL_ROLES = Object.values(ROLES) as Role[];
 
 export const APP_ROUTES: AppRoute[] = [
@@ -101,6 +103,13 @@ export const APP_ROUTES: AppRoute[] = [
     roles: [...ADMINS, HR_MANAGER],
     page: lazy(() => import("@/pages/dashboard/StaffPage")),
     nav: [{ roles: [...ADMINS, HR_MANAGER], icon: UserCog, group: "people" }],
+  },
+  {
+    path: "leave",
+    title: "Leave",
+    roles: STAFF_ALL,
+    page: lazy(() => import("@/pages/dashboard/LeavePage")),
+    nav: [{ roles: STAFF_ALL, icon: CalendarOff, group: "people" }],
   },
   {
     path: "admissions",
