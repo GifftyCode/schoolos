@@ -16,6 +16,7 @@ import { lessonsToday } from "../services/timetableService.js";
 import { upcomingFor } from "../services/calendarService.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { ROLES } from "../utils/roles.js";
+import { createCache } from "../utils/ttlCache.js";
 
 // One role-aware endpoint powering the dashboard home. Each role only ever
 // receives the blocks it is allowed to see — authorisation lives here, not in
@@ -76,7 +77,10 @@ function compactLessons(lessons) {
   }));
 }
 
-async function leadershipData(user) {
+const leadershipCache = createCache({ ttlMs: 30_000 });
+const leadershipData = (user) => leadershipCache.get(FINANCE_VIEW_ROLE_LIST.includes(user.role) ? "with-finance" : "no-finance", () => leadershipFresh(user));
+
+async function leadershipFresh(user) {
   const today = schoolToday();
   const [students, staff, classes, byYear, trend, markedClasses, admissions, awaitingModeration] = await Promise.all([
     Student.countDocuments({ status: "active" }),
@@ -125,7 +129,10 @@ async function leadershipData(user) {
   return data;
 }
 
-async function accountantData() {
+const accountantCache = createCache({ ttlMs: 30_000 });
+const accountantData = () => accountantCache.get("accountant", accountantFresh);
+
+async function accountantFresh() {
   const fin = await computeFinanceSummary();
   const billed = await Invoice.aggregate([
     { $match: { status: { $ne: "cancelled" } } },

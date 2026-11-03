@@ -4,6 +4,7 @@ import SchoolSettings from "../models/SchoolSettings.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ROLES } from "../utils/roles.js";
+import { createCache } from "../utils/ttlCache.js";
 
 const FINANCE_VIEW_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
@@ -11,7 +12,10 @@ const FINANCE_VIEW_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT, RO
 export const FINANCE_VIEW_ROLE_LIST = FINANCE_VIEW_ROLES;
 
 // Shared by the finance page and the dashboard so both always agree.
-export async function computeFinanceSummary() {
+const summaryCache = createCache({ ttlMs: 30_000 });
+export const computeFinanceSummary = () => summaryCache.get("summary", computeFresh);
+
+async function computeFresh() {
   const settings = await SchoolSettings.getSettings();
   const currentYear = settings.academicYears.find((y) => y.isCurrent);
   const currentTerm = currentYear?.terms?.find(

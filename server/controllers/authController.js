@@ -32,6 +32,8 @@ async function sendVerificationEmail(user) {
 }
 
 const REFRESH_COOKIE_NAME = "refreshToken";
+// Two tabs can legitimately refresh with the same cookie a moment apart; only a replay after this is treated as theft.
+const REUSE_GRACE_MS = 30_000;
 
 function refreshCookieOptions() {
   return {
@@ -140,15 +142,27 @@ export const refresh = asyncHandler(async (req, res) => {
     throw ApiError.unauthorized("Session expired, please log in again");
   }
 
-  const user = await User.findById(payload.sub).select("+refreshTokens");
+  const user = await User.findById(payload.sub).select("+refreshTokens +rotatedTokens");
   const tokenHash = hashToken(token);
   if (!user || !user.refreshTokens.includes(tokenHash)) {
+    // A token that was already swapped for a new one, shown again after the grace window, means a copy of it
+    // exists somewhere it shouldn't. End every session for that person so the thief and the owner both have to sign in again.
+    const spent = user?.rotatedTokens?.find((t) => t.hash === tokenHash);
+    if (spent && Date.now() - new Date(spent.at).getTime() > REUSE_GRACE_MS) {
+      await User.findByIdAndUpdate(user._id, { $set: { refreshTokens: [], rotatedTokens: [] } });
+      req.auditActor = user;
+      req.log?.warn({ userId: String(user._id) }, "[auth] refresh token reuse detected: all sessions revoked");
+    }
+    res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
     throw ApiError.unauthorized("Session no longer valid, please log in again");
   }
 
-  // Rotate: atomically remove the used refresh token, then issue a fresh
+  // Rotate: atomically remove the used refresh token (remembering it briefly for the check above), then issue a fresh
   // pair (issueTokens does its own atomic $push — see comment there).
-  await User.findByIdAndUpdate(user._id, { $pull: { refreshTokens: tokenHash } });
+  await User.findByIdAndUpdate(user._id, {
+    $pull: { refreshTokens: tokenHash },
+    $push: { rotatedTokens: { $each: [{ hash: tokenHash, at: new Date() }], $slice: -10 } },
+  });
   const accessToken = await issueTokens(user, res);
 
   res.json({ success: true, data: { user: user.toSafeJSON(), accessToken } });

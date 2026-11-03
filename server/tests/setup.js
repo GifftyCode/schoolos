@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { beforeAll, afterAll, afterEach } from "vitest";
+import { clearAllCaches } from "../utils/ttlCache.js";
 
 // Must be set before any app module imports config/env.js.
 process.env.NODE_ENV = "test";
@@ -16,6 +17,7 @@ process.env.BCRYPT_ROUNDS = "4"; // fast hashing; production keeps 12
 process.env.WORKERS_ENABLED = "false"; // tests run the outbox and scheduler explicitly
 // Tests log in constantly from one IP; production limits stay at their defaults.
 process.env.API_RATE_LIMIT_MAX = "100000";
+process.env.API_ANON_RATE_LIMIT_MAX = "100000";
 process.env.AUTH_RATE_LIMIT_MAX = "100000";
 process.env.MAIL_RATE_LIMIT_MAX = "100000";
 
@@ -24,6 +26,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  clearAllCaches(); // cached summaries must never leak from one test into the next
   const { collections } = mongoose.connection;
   await Promise.all(Object.values(collections).map((c) => c.deleteMany({})));
 });

@@ -11,6 +11,7 @@ import SchoolSettings from "../models/SchoolSettings.js";
 import { getCurrentTerm } from "../utils/timetable.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { ROLES } from "../utils/roles.js";
+import { createCache } from "../utils/ttlCache.js";
 
 export const ANALYTICS_LEADERS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 export const ANALYTICS_FINANCE = [...ANALYTICS_LEADERS, ROLES.ACCOUNTANT];
@@ -20,18 +21,8 @@ const DAY = 86_400_000;
 const r1 = (n) => Math.round(n * 10) / 10;
 const pct = (a, b) => (b > 0 ? r1((a / b) * 100) : null);
 
-// These are heavy read-only aggregations over the whole school. Leaders open this page a few times a day, so a
-// short per-key cache keeps the database calm even if many people refresh at once, with no visible staleness.
-const TTL_MS = 60_000;
-const cache = new Map();
-async function cached(key, fn) {
-  const hit = cache.get(key);
-  if (hit && hit.at > Date.now()) return hit.value;
-  const value = await fn();
-  cache.set(key, { at: Date.now() + TTL_MS, value });
-  if (cache.size > 200) cache.delete(cache.keys().next().value);
-  return value;
-}
+// Heavy read-only aggregations over the whole school: cached briefly, and cleared whenever anything is saved.
+const cache = createCache({ ttlMs: 60_000 });
 export const clearAnalyticsCache = () => cache.clear();
 
 async function currentTerm() {
@@ -154,7 +145,7 @@ async function people() {
 export async function analyticsFor(user, days) {
   const range = RANGES.includes(days) ? days : 30;
   const leader = ANALYTICS_LEADERS.includes(user.role);
-  return cached(`${leader ? "leader" : "finance"}:${range}`, async () => {
+  return cache.get(`${leader ? "leader" : "finance"}:${range}`, async () => {
     const { settings, term } = await currentTerm();
     const out = { generatedAt: new Date().toISOString(), range, term: term ? { id: String(term._id), name: term.name } : null };
     const jobs = [];

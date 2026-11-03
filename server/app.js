@@ -8,8 +8,11 @@ import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
 import path from "node:path";
+import mongoose from "mongoose";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
+import { rateIdentity } from "./utils/rateIdentity.js";
+import { invalidateCachesOnWrite } from "./utils/ttlCache.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
@@ -79,23 +82,37 @@ app.use(cookieParser());
 app.use(mongoSanitize({ replaceWith: "_" }));
 app.use(hpp()); // collapse duplicate query params (?role=a&role=b)
 
-// Baseline limiter for the whole API; auth routes add a stricter one.
+// Baseline limiter for the whole API: counts each signed-in person separately and everyone else by address
+// (see utils/rateIdentity.js); auth routes add a stricter one.
+app.use("/api", (req, res, next) => { req.rate = rateIdentity(req); next(); });
 app.use(
   "/api",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: env.API_RATE_LIMIT_MAX,
+    limit: (req) => (req.rate.signedIn ? env.API_RATE_LIMIT_MAX : env.API_ANON_RATE_LIMIT_MAX),
+    keyGenerator: (req) => req.rate.key,
     standardHeaders: true,
     legacyHeaders: false,
-    skip: (req) => req.path === "/health",
+    skip: (req) => req.path === "/health" || req.path === "/health/ready",
     message: { success: false, message: "Too many requests. Please slow down." },
   })
 );
 
 app.use("/api", auditMiddleware);
+app.use("/api", invalidateCachesOnWrite);
 
+// Liveness: the process is up. Readiness: it can actually serve (database reachable), which is what a load balancer should check.
 app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "API is running", time: new Date().toISOString() });
+});
+app.get("/api/health/ready", async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) throw new Error("database not connected");
+    await mongoose.connection.db.admin().ping();
+    res.json({ success: true, message: "Ready", uptimeSeconds: Math.round(process.uptime()) });
+  } catch {
+    res.status(503).json({ success: false, message: "Not ready" });
+  }
 });
 
 // --- Feature routes mount here as each module is built ---

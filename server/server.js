@@ -16,6 +16,11 @@ async function start() {
     logger.info(`[server] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 
+  // Slow or stalled connections can't hold the server open forever. keep-alive outlasts a typical load balancer's 60s idle timeout.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 70_000;
+  server.requestTimeout = 120_000; // generous: a 10MB upload on a weak mobile connection
+
   // Finish in-flight requests, then close the DB, so deploys never drop
   // a half-written payment or attendance save.
   let shuttingDown = false;

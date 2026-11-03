@@ -16,8 +16,13 @@ const schema = z
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     // Request limits per IP per window (tests raise these; production keeps the defaults).
-    API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
-    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    // Per signed-in person per 15 minutes (a busy page makes several calls and some poll every minute)...
+    API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1500),
+    // ...and per internet address for people who aren't signed in.
+    API_ANON_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    // Sign-in attempts per address per 15 minutes. A whole school shares one address, so this is generous; each
+    // account is also locked after repeated failures, which is what actually stops password guessing.
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
     MAIL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
     // Public base URL of the API, used in calendar subscription links (defaults to the request host).
     PUBLIC_API_URL: z.string().url().optional(),
@@ -57,6 +62,9 @@ const schema = z
           message: `${key} must be a random string of 32+ characters in production`,
         });
       }
+    }
+    if (!v.CLIENT_URL.startsWith("https://")) {
+      ctx.addIssue({ code: "custom", path: ["CLIENT_URL"], message: "CLIENT_URL must be an https:// address in production (cookies and card payments depend on it)" });
     }
     if (v.JWT_ACCESS_SECRET === v.JWT_REFRESH_SECRET) {
       ctx.addIssue({
