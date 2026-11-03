@@ -39,3 +39,15 @@ export function generateOneTimeToken() {
   const raw = crypto.randomBytes(32).toString("hex");
   return { raw, hash: hashToken(raw) };
 }
+
+// Proof that the password step succeeded, valid for five minutes, good only for the two-factor step (it can't be used
+// as an access token, and an access token can't be used as one).
+export function signChallengeToken(user) {
+  return jwt.sign({ sub: user._id.toString(), purpose: "2fa" }, process.env.JWT_REFRESH_SECRET, { algorithm: "HS256", expiresIn: "5m" });
+}
+
+export function verifyChallengeToken(token) {
+  const payload = jwt.verify(token, process.env.JWT_REFRESH_SECRET, { algorithms: ["HS256"] });
+  if (payload.purpose !== "2fa") throw new Error("Wrong kind of token");
+  return payload;
+}

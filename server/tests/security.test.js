@@ -10,6 +10,7 @@ const PUBLIC = new Set([
   "GET /api/health", "GET /api/health/ready", // load balancers and uptime monitors
   "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
   "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "POST /api/auth/verify-email",
+  "POST /api/auth/2fa/verify", // second step of signing in: proves itself with a short-lived challenge token plus the code
   "POST /api/webhooks/paystack", // authenticated by its HMAC signature instead
 ]);
 const isPublic = (r) => PUBLIC.has(`${r.method} ${r.path}`) || (r.method === "GET" && /^\/api\/calendar\/feed\//.test(r.path)); // personal calendar link carries its own secret token

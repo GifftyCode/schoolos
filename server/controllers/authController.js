@@ -8,6 +8,7 @@ import {
   verifyRefreshToken,
   hashToken,
   generateOneTimeToken,
+  signChallengeToken,
 } from "../utils/tokens.js";
 import { sendEmail } from "../services/emailService.js";
 import {
@@ -52,7 +53,7 @@ function refreshCookieOptions() {
 // double-mounting in dev, or two tabs) would both load the same document
 // version and the second save() would throw a Mongoose VersionError. An
 // atomic update has no such race — MongoDB serializes it at the document level.
-async function issueTokens(user, res) {
+export async function issueTokens(user, res) {
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
 
@@ -113,6 +114,13 @@ export const login = asyncHandler(async (req, res) => {
   }
   if (!user.isActive) {
     throw ApiError.forbidden("This account has been deactivated. Contact the school office.");
+  }
+
+  // Password was right. If they use two-factor, stop here: no session until they also give a code.
+  if (user.twoFactorEnabled) {
+    req.auditActor = user;
+    res.locals.auditAction = "auth.login_password_ok";
+    return res.json({ success: true, message: "Enter your two-factor code", data: { twoFactorRequired: true, challengeToken: signChallengeToken(user) } });
   }
 
   await User.findByIdAndUpdate(user._id, {

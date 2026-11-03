@@ -40,6 +40,12 @@ const schema = z
     // Online card/bank payments (Paystack). Without a secret key, online payment is simply switched off.
     PAYSTACK_SECRET_KEY: z.string().optional(),
     PAYSTACK_BASE_URL: z.string().url().default("https://api.paystack.co"),
+    // Encrypts people's authenticator secrets in the database. Required in production; keep it separate from the JWT
+    // secrets so rotating those never breaks two-factor.
+    TWO_FACTOR_KEY: z.string().min(32, "TWO_FACTOR_KEY must be at least 32 characters").optional(),
+    // "required": admins, finance and HR must set up two-factor before using anything else (default in production).
+    // "optional": everyone may choose (default elsewhere).
+    TWO_FACTOR_ENFORCEMENT: z.enum(["required", "optional"]).optional(),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),
@@ -62,6 +68,9 @@ const schema = z
           message: `${key} must be a random string of 32+ characters in production`,
         });
       }
+    }
+    if (!v.TWO_FACTOR_KEY) {
+      ctx.addIssue({ code: "custom", path: ["TWO_FACTOR_KEY"], message: "TWO_FACTOR_KEY is required in production (a random string of 32+ characters, separate from the JWT secrets)" });
     }
     if (!v.CLIENT_URL.startsWith("https://")) {
       ctx.addIssue({ code: "custom", path: ["CLIENT_URL"], message: "CLIENT_URL must be an https:// address in production (cookies and card payments depend on it)" });

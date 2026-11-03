@@ -14,7 +14,10 @@ import {
   resendVerification,
 } from "../controllers/authController.js";
 import { validate } from "../middleware/validate.js";
-import { protect } from "../middleware/auth.js";
+import { protect, authorize } from "../middleware/auth.js";
+import { ROLES } from "../utils/roles.js";
+import * as twoFactor from "../controllers/twoFactorController.js";
+import * as tf from "../validators/twoFactorValidators.js";
 import {
   registerSchema,
   loginSchema,
@@ -43,6 +46,15 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { success: false, message: "Too many attempts. Try again shortly." },
 });
+
+// Two-factor sign-in. `verify` is the second step of signing in; the rest are for people already signed in.
+router.post("/2fa/verify", authLimiter, validate(tf.verifyLoginSchema), twoFactor.verifyLogin);
+router.get("/2fa/status", protect, twoFactor.status);
+router.post("/2fa/setup", protect, authLimiter, twoFactor.setup);
+router.post("/2fa/enable", protect, authLimiter, validate(tf.enableSchema), twoFactor.enable);
+router.post("/2fa/disable", protect, authLimiter, validate(tf.disableSchema), twoFactor.disable);
+router.post("/2fa/backup-codes", protect, authLimiter, validate(tf.backupSchema), twoFactor.renewBackupCodes);
+router.post("/2fa/reset/:userId", protect, authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN), twoFactor.resetFor);
 
 router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/login", authLimiter, validate(loginSchema), login);

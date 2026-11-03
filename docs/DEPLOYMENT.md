@@ -21,6 +21,8 @@ Copy `server/.env.example` and `client/.env.example`. The server refuses to star
 | Variable | Where | Notes |
 |---|---|---|
 | `MONGO_URI` | server | Include `?replicaSet=...` (Atlas gives the right string). |
+| `TWO_FACTOR_KEY` | server | Random string, 32+ characters, **separate from the JWT secrets**. Encrypts everyone's authenticator secrets; required in production. Keep it safe: if it is lost, people must set two-factor up again. |
+| `TWO_FACTOR_ENFORCEMENT` | server | `required` (default in production): admins, accountants and HR must set up two-factor before using anything else. `optional`: everyone may choose. |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | server | Two different random strings, 32+ characters. `openssl rand -hex 48` |
 | `CLIENT_URL` | server | The portal's address, `https://portal.yourschool.ng`. Used for CORS, cookies and email links. |
 | `PUBLIC_SITE_URL` | server | The public website's address, for canonical links and the sitemap. |
@@ -37,7 +39,7 @@ Copy `server/.env.example` and `client/.env.example`. The server refuses to star
 
 1. **Back up the database** (section 6), even if it is empty. Migrations run automatically when the server starts.
 2. Build and start the API (`docker build ./server`), wait for `GET /api/health/ready` to return `200`.
-3. Create the first administrator: `npm run create-admin -- --email head@yourschool.ng --first Ada --last Obi` (run it inside the server container). It prints a one-time password; change it at first sign-in.
+3. Create the first administrator (they will be asked to set up two-factor sign-in at first login, so have their phone ready): `npm run create-admin -- --email head@yourschool.ng --first Ada --last Obi` (run it inside the server container). It prints a one-time password; change it at first sign-in.
 4. Build the portal with `VITE_API_URL` set, and serve it over HTTPS.
 5. Sign in, then open **Settings** and set the school name, address, phone, email, academic year and terms, grading bands, and fee structures.
 6. **Payroll rates:** have the school's accountant confirm the tax, pension and housing-fund settings and save them. They are marked "unconfirmed" until then.
@@ -103,4 +105,5 @@ Reference run on a developer laptop (single API process, in-memory database, 1,2
 | Emails/SMS not arriving | Outbox failures in the logs; Resend domain verification; Termii sender ID approval; `SMS_DRIVER`. |
 | Online payment shows pending | Paystack webhook URL and secret key; the **Online payments** page lists items needing review. |
 | Slow pages | Run the load test on staging; look for a new query that scans a collection (the index test should have caught it); check database CPU. |
+| Someone lost their phone | An administrator opens **Security → Help someone who lost their phone** and resets their two-factor (after checking it is really them). They set it up again at next sign-in. |
 | Suspected account misuse | **Audit trail** page; deactivate the account (this stops its access immediately); change the password; check for `refresh token reuse` log entries. |

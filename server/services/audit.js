@@ -22,7 +22,16 @@ function describe(req, res) {
   const status = res.statusCode;
   const base = { method: req.method, action: `${req.method} ${route}`.slice(0, 200), category: category.slice(0, 40), status, targetId: url.match(OBJECT_ID)?.[0] };
 
+  if (route === "/api/auth/2fa/verify") {
+    return { ...base, kind: "auth", action: status < 400 ? "auth.login" : "auth.login_failed", outcome: status < 400 ? "ok" : "denied", detail: status < 400 ? "With two-factor code" : "Wrong two-factor code" };
+  }
+  if (/^\/api\/auth\/2fa\/(enable|disable|backup-codes|reset)/.test(route)) {
+    const what = route.split("/")[4];
+    const names = { enable: "auth.two_factor_enabled", disable: "auth.two_factor_disabled", "backup-codes": "auth.backup_codes_renewed", reset: "auth.two_factor_reset" };
+    return { ...base, kind: "auth", action: names[what], outcome: status < 400 ? "ok" : status === 401 || status === 403 ? "denied" : "failed" };
+  }
   if (route === "/api/auth/login") {
+    if (res.locals.auditAction) return { ...base, kind: "auth", action: res.locals.auditAction, outcome: "ok" };
     return { ...base, kind: "auth", action: status < 400 ? "auth.login" : "auth.login_failed", outcome: status < 400 ? "ok" : "denied", detail: status >= 400 && typeof req.body?.email === "string" ? `Tried ${req.body.email}`.slice(0, 200) : undefined };
   }
   if (route === "/api/auth/logout") return { ...base, kind: "auth", action: "auth.logout", outcome: "ok" };

@@ -2,6 +2,7 @@ import { verifyAccessToken } from "../utils/tokens.js";
 import { ApiError } from "../utils/ApiError.js";
 import User from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { needsTwoFactorSetup } from "../utils/twoFactorPolicy.js";
 
 // Verifies the access token and attaches req.user (safe, no password/tokens).
 // Every module (students, finance, attendance...) puts `protect` first on
@@ -22,6 +23,12 @@ export const protect = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) {
     throw ApiError.unauthorized("Account not found or deactivated");
+  }
+
+  // Admins, finance and HR must finish setting up two-factor before anything else works. Only the sign-in and
+  // security routes stay open so they can do exactly that.
+  if (needsTwoFactorSetup(user) && !req.originalUrl.startsWith("/api/auth/")) {
+    throw new ApiError(403, "Set up two-factor sign-in to continue", { code: "TWO_FACTOR_SETUP_REQUIRED" });
   }
 
   req.user = user; // full mongoose doc (controllers may need to save it)

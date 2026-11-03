@@ -9,6 +9,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 - **Forged tokens are refused:** unsigned (`alg=none`), wrongly signed, and wrong-algorithm tokens. The role inside a token is ignored; permissions always come from the database. A deactivated account stops working immediately.
 - **Stolen refresh tokens are detected:** a refresh token that was already used, shown again after a 30 second grace window, signs the person out of every device.
 - **Hot database queries use indexes** (`server/tests/indexes.test.js`), so a page cannot silently become a full scan as the school grows.
+- **Two-factor sign-in works and can't be bypassed:** the code maths is checked against the published RFC 6238 test vectors; a code (or backup code) works only once; wrong codes lock the account like wrong passwords; forged, expired or wrong-purpose challenge tokens are refused; roles that must use it can use nothing else until it is on (`server/tests/twoFactor.test.js`).
 - **Audit trail is append-only** and records changes, sign-ins, refused attempts and downloads (never request contents).
 
 ## Controls in place
@@ -16,6 +17,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 | Area | Control |
 |---|---|
 | Passwords | bcrypt (work factor 12 in production); account lockout after repeated failures; per-address limits on sign-in attempts. |
+| Two-factor | Authenticator-app codes (TOTP) after the password. Required for super admins, admins, accountants and HR managers in production, optional for everyone else. Secrets are encrypted with AES-256-GCM using `TWO_FACTOR_KEY`; ten single-use backup codes are stored only as hashes; an administrator can reset it for someone who lost their phone (this signs them out everywhere and is recorded in the audit trail). |
 | Sessions | Short-lived access token (15 min) held in memory only; refresh token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie scoped to `/api/auth`, stored hashed, rotated on every use, capped at 10 devices. Signing algorithm pinned to HS256. |
 | Authorisation | Enforced on the server for every route and again per record (a parent only ever sees their own children; a house parent only their own house, and so on). The UI hiding a button is never the control. |
 | Input | Every write is validated with a schema; Mongo operators are stripped from input; duplicate query parameters collapsed; request bodies limited to 1 MB; uploads limited by type, size and file signature. |
@@ -32,7 +34,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 - **Registration reveals whether an email is already registered** ("an account with this email already exists"). Hiding it would make sign-up confusing for parents; sign-in and password reset do not reveal it. Rate limits slow enumeration.
 - **Rate limits and caches are per server instance.** Fine for one school; use a shared store if you scale to many instances.
 - **Public website images are not supported yet** (uploads are private by design), so the site has no image-upload attack surface.
-- **No two-factor sign-in yet.** Recommended next for administrators and finance staff.
+- **Two-factor uses authenticator apps only** (no SMS codes, which can be intercepted). Principals and teachers may turn it on but are not required to.
 - **Payroll and tax settings** reflect our reading of current Nigerian rules and must be confirmed by the school's accountant before the first payroll.
 - **A penetration test by an independent party** is advisable before launch. Automated tests and this review do not replace one.
 
