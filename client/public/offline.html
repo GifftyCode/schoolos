@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<title>You're offline | Ivory Hall</title>
+<style>
+  :root { color-scheme: light dark; --bg:#faf7f1; --fg:#1a2233; --muted:#5a667d; --gold:#b8965a; --navy:#0f1a2b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0a1220; --fg:#f2ede2; --muted:#b3bdd0; --gold:#cbaa6e; --navy:#cbaa6e; } }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--fg); font:400 1.05rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:1.5rem; text-align:center; }
+  main { max-width:26rem; }
+  .mark { width:4rem; height:4rem; border-radius:1rem; margin:0 auto 1.5rem; display:grid; place-items:center; background:linear-gradient(135deg,#d8bb83,#a98446); }
+  .mark svg { width:2.2rem; height:2.2rem; fill:#0f1a2b; }
+  h1 { font:500 1.8rem/1.2 "Iowan Old Style","Palatino Linotype",Georgia,serif; margin:0 0 .6rem; }
+  p { color:var(--muted); margin:0 0 1.5rem; }
+  button { font:600 1rem system-ui,sans-serif; padding:.85rem 1.6rem; border-radius:.7rem; border:0; background:var(--navy); color:#fff; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { button { color:#0a1220; } }
+  button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 512 512"><path d="M256 128 428 206 256 284 84 206Z"/><path d="M160 262v68c0 36 44 66 96 66s96-30 96-66v-68l-96 44Z"/></svg></div>
+  <h1>You're offline</h1>
+  <p>Ivory Hall needs a connection to show your children's records, fees and messages. Check your signal or Wi-Fi, then try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

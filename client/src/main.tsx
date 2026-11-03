@@ -5,6 +5,7 @@ import "@fontsource-variable/fraunces";
 import "./index.css";
 import App from "./App";
 import { Providers } from "./app/Providers";
+import { registerServiceWorker } from "./lib/registerServiceWorker";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found");
@@ -16,3 +17,5 @@ createRoot(root).render(
     </Providers>
   </StrictMode>
 );
+
+registerServiceWorker();
