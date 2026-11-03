@@ -1,0 +1,106 @@
+# Deployment and operations runbook
+
+How to put the platform live, keep it healthy, and recover when something goes wrong.
+
+## 1. What runs where
+
+| Piece | What it is | Suggested address |
+|---|---|---|
+| **API + public website** | One Node 22 service (`server/`). Serves `/api/*` and the public website pages (`/`, `/about`, `/news`, `/contact`, `/sitemap.xml`). | `www.yourschool.ng` (public) and `api.yourschool.ng` can both point at it |
+| **Portal** | The React app, static files behind nginx (`client/`). | `portal.yourschool.ng` |
+| **Database** | MongoDB 7 **replica set** (required for transactions). MongoDB Atlas is the easiest managed option. | |
+| **Files** | Cloudinary (private/authenticated uploads). | |
+| **Email / SMS / card payments** | Resend / Termii / Paystack. | |
+
+The API is stateless, so you can run more than one copy behind a load balancer. Background jobs (emails, SMS, reminders) are safe on every copy because each job is claimed atomically.
+
+## 2. Environment variables
+
+Copy `server/.env.example` and `client/.env.example`. The server refuses to start in production if a secret is weak, the two JWT secrets are equal, or `CLIENT_URL` is not `https://`.
+
+| Variable | Where | Notes |
+|---|---|---|
+| `MONGO_URI` | server | Include `?replicaSet=...` (Atlas gives the right string). |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | server | Two different random strings, 32+ characters. `openssl rand -hex 48` |
+| `CLIENT_URL` | server | The portal's address, `https://portal.yourschool.ng`. Used for CORS, cookies and email links. |
+| `PUBLIC_SITE_URL` | server | The public website's address, for canonical links and the sitemap. |
+| `TRUST_PROXY` | server | `1` when behind one proxy/load balancer, so rate limits and logs see real visitor addresses. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | server | Verify your sending domain in Resend first. |
+| `CLOUDINARY_URL` | server | Without it files go to local disk, which is lost on redeploy. |
+| `PAYSTACK_SECRET_KEY` | server | Then set the webhook URL (section 4). |
+| `SMS_DRIVER=termii`, `TERMII_API_KEY`, `TERMII_SENDER_ID` | server | Sender ID needs Termii approval, which takes days: start early. |
+| `API_RATE_LIMIT_MAX`, `API_ANON_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | server | Defaults are sized for a school sharing one internet address. |
+| `VITE_API_URL` | client (build time) | `https://api.yourschool.ng/api` |
+| `VITE_PUBLIC_SITE_URL` | client (build time) | `https://www.yourschool.ng` |
+
+## 3. First deployment checklist
+
+1. **Back up the database** (section 6), even if it is empty. Migrations run automatically when the server starts.
+2. Build and start the API (`docker build ./server`), wait for `GET /api/health/ready` to return `200`.
+3. Create the first administrator: `npm run create-admin -- --email head@yourschool.ng --first Ada --last Obi` (run it inside the server container). It prints a one-time password; change it at first sign-in.
+4. Build the portal with `VITE_API_URL` set, and serve it over HTTPS.
+5. Sign in, then open **Settings** and set the school name, address, phone, email, academic year and terms, grading bands, and fee structures.
+6. **Payroll rates:** have the school's accountant confirm the tax, pension and housing-fund settings and save them. They are marked "unconfirmed" until then.
+7. Open **Website** and review the default wording, then add contact details and the first news post.
+8. Place a test online payment with Paystack's test keys before switching to live keys.
+9. Point DNS at the services and confirm the padlock on every address.
+
+## 4. Third-party setup
+
+- **Paystack:** Dashboard → Settings → API Keys & Webhooks. Webhook URL: `https://api.yourschool.ng/api/webhooks/paystack`. Events are verified by signature, so the URL itself is not secret.
+- **Resend:** add and verify the sending domain (DNS records), then set `EMAIL_FROM`.
+- **Termii:** register the sender ID and wait for approval. Until then use `SMS_DRIVER=log`.
+- **Cloudinary:** nothing special; files are stored as authenticated assets.
+
+## 5. Monitoring
+
+- **Uptime monitor** (UptimeRobot, Better Stack, etc.): check `GET /api/health/ready` every minute. It returns `503` if the database is unreachable. Alert by SMS or WhatsApp, not only email.
+- **Logs:** the API writes structured JSON to standard output. Ship them to your host's log viewer. Passwords, tokens, cookies and payment signatures are redacted.
+- **Look for** `[auth] refresh token reuse detected` (possible stolen session), `[outbox] ... failed` (emails or SMS not sending), `[error]` entries, and a growing outbox.
+- **Audit trail:** the in-app **Audit trail** page shows who changed what, including refused attempts and failed sign-ins.
+- **Weekly:** read the Security workflow's results in GitHub, and merge Dependabot's pull requests.
+
+## 6. Backups and recovery
+
+- **Atlas:** turn on **Continuous Cloud Backup** (point-in-time recovery). Do this first.
+- **Spare copy:** `sh server/scripts/backup.sh` (or `npm run backup`) writes a compressed archive and prunes copies older than 30 days. Schedule it nightly and **copy the files off the server**.
+- **Restore drill (do it once before launch, then every term):** restore the latest backup into an empty *staging* database with `mongorestore --uri="$STAGING_URI" --archive=FILE --gzip --drop`, start the API against it, sign in, and open a student, an invoice and a result. A backup you have never restored is a hope, not a backup.
+- **Uploaded files** live in Cloudinary, which keeps its own redundancy. Export them yearly if the school needs an offline copy.
+- **Recovery targets** to agree with the school: lose at most 24 hours of data (nightly backups) or minutes (Atlas continuous backup); be back within a few hours.
+
+## 7. Releasing and rolling back
+
+1. Every pull request runs lint, all tests, a production build, a dependency audit, a security scan and a check that both Docker images build. Do not merge on red.
+2. Deploy the API first, wait for `/api/health/ready`, then the portal. The server drains in-flight requests on `SIGTERM`, so deploys do not interrupt a payment.
+3. Rollback: redeploy the previous image. Migrations are additive and safe to leave in place. If a release changed data in a way you must undo, restore from backup into staging first and compare.
+4. After each release, run the load test against **staging** (section 8).
+
+## 8. Load testing
+
+```bash
+cd server
+LOAD_URL=https://staging.yourschool.ng LOAD_EMAIL=admin@yourschool.ng LOAD_PASSWORD='...' \
+  npm run loadtest -- --connections 50 --seconds 20
+```
+
+It signs in, then hits the public pages, dashboard, insights, student list, notifications and finance summary with many simultaneous users, and fails if any page errors or is slower than its budget. **Never point it at production.**
+
+Reference run on a developer laptop (single API process, in-memory database, 1,200 students, 50,000 attendance marks, 25 simultaneous users): every page within budget; dashboard 410 requests/second (p95 73 ms), public home page 360 requests/second (p95 80 ms). A real database adds network time, so expect to re-run it on staging.
+
+## 9. Scaling notes
+
+- The API is stateless: add instances behind a load balancer when CPU stays high. Set `TRUST_PROXY` to the number of proxies in front.
+- Rate-limit counters and the summary caches are per instance. That is correct for a single school. If you run many instances and want exact shared limits, move the rate limiter to a Redis store.
+- Database indexes for the hot queries are enforced by `server/tests/indexes.test.js`; if a change makes one of them scan a whole collection, the build fails.
+- Notifications are kept 180 days and email/SMS history 90 days (automatic expiry). The audit trail is kept indefinitely by design.
+
+## 10. When something goes wrong
+
+| Symptom | First checks |
+|---|---|
+| Everyone gets errors | `/api/health/ready`; database status and connection string; recent deploy. |
+| Nobody can sign in | Clock skew on the server; `JWT_*` secrets changed (this signs everyone out, which is expected); rate limit headers. |
+| Emails/SMS not arriving | Outbox failures in the logs; Resend domain verification; Termii sender ID approval; `SMS_DRIVER`. |
+| Online payment shows pending | Paystack webhook URL and secret key; the **Online payments** page lists items needing review. |
+| Slow pages | Run the load test on staging; look for a new query that scans a collection (the index test should have caught it); check database CPU. |
+| Suspected account misuse | **Audit trail** page; deactivate the account (this stops its access immediately); change the password; check for `refresh token reuse` log entries. |

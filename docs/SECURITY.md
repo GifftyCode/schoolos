@@ -1,0 +1,44 @@
+# Security posture and review
+
+Last reviewed with the Phase 7 hardening pass. This lists what protects the system, what the automated tests guarantee, and what remains the school's responsibility.
+
+## What the tests guarantee on every build
+
+- **Every API route requires sign-in** except an explicit, reviewed list (health checks, sign-in/registration/password-reset, the Paystack webhook which checks its own signature, and personal calendar links which carry their own secret). The test reads the route list from Express itself, so a new route that forgets authentication fails the build (`server/tests/security.test.js`).
+- **No route crashes on junk input:** every route is called as a super administrator with an unknown id and an empty body and must answer with a client error, never a server error.
+- **Forged tokens are refused:** unsigned (`alg=none`), wrongly signed, and wrong-algorithm tokens. The role inside a token is ignored; permissions always come from the database. A deactivated account stops working immediately.
+- **Stolen refresh tokens are detected:** a refresh token that was already used, shown again after a 30 second grace window, signs the person out of every device.
+- **Hot database queries use indexes** (`server/tests/indexes.test.js`), so a page cannot silently become a full scan as the school grows.
+- **Audit trail is append-only** and records changes, sign-ins, refused attempts and downloads (never request contents).
+
+## Controls in place
+
+| Area | Control |
+|---|---|
+| Passwords | bcrypt (work factor 12 in production); account lockout after repeated failures; per-address limits on sign-in attempts. |
+| Sessions | Short-lived access token (15 min) held in memory only; refresh token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie scoped to `/api/auth`, stored hashed, rotated on every use, capped at 10 devices. Signing algorithm pinned to HS256. |
+| Authorisation | Enforced on the server for every route and again per record (a parent only ever sees their own children; a house parent only their own house, and so on). The UI hiding a button is never the control. |
+| Input | Every write is validated with a schema; Mongo operators are stripped from input; duplicate query parameters collapsed; request bodies limited to 1 MB; uploads limited by type, size and file signature. |
+| Output | Server-rendered public pages escape everything; editors' formatting is limited to bold, italic, lists and `https` links, so no markup can be injected. CSV exports guard against spreadsheet formulas. |
+| Transport and headers | HTTPS required in production (server refuses an `http://` `CLIENT_URL`); `helmet` on the API; the portal's nginx sends a strict Content Security Policy, HSTS, `X-Frame-Options: DENY`, `Permissions-Policy` and `nosniff`. |
+| Payments | Paystack webhooks are verified with HMAC-SHA512 over the raw body; amounts are re-checked server-side; a gateway reference can only be recorded once. |
+| Privacy (NDPA) | Data export for any person; erasure requests that anonymise while keeping legally required records; sensitive health data restricted by role. |
+| Secrets | Weak or equal secrets stop the server starting in production; passwords, tokens, cookies and payment signatures are redacted from logs. |
+| Supply chain | `npm audit` clean (no known vulnerabilities in production dependencies at review time), weekly Dependabot updates, CodeQL scanning on every change and weekly. |
+| Availability | Rate limits count signed-in people individually (so a school's shared internet address is not throttled as one user); request, header and keep-alive timeouts; graceful shutdown; readiness endpoint for load balancers. |
+
+## Known trade-offs and things to watch
+
+- **Registration reveals whether an email is already registered** ("an account with this email already exists"). Hiding it would make sign-up confusing for parents; sign-in and password reset do not reveal it. Rate limits slow enumeration.
+- **Rate limits and caches are per server instance.** Fine for one school; use a shared store if you scale to many instances.
+- **Public website images are not supported yet** (uploads are private by design), so the site has no image-upload attack surface.
+- **No two-factor sign-in yet.** Recommended next for administrators and finance staff.
+- **Payroll and tax settings** reflect our reading of current Nigerian rules and must be confirmed by the school's accountant before the first payroll.
+- **A penetration test by an independent party** is advisable before launch. Automated tests and this review do not replace one.
+
+## Operating the security controls
+
+- Keep Dependabot and the Security workflow enabled; act on CodeQL alerts within a week.
+- Rotate `JWT_*` secrets if they may have leaked (everyone is signed out, which is expected).
+- Review the **Audit trail** for refused attempts and unusual sign-ins monthly.
+- Remove staff accounts the day people leave (deactivate; do not delete, so history stays intact).

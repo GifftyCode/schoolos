@@ -12,5 +12,5 @@ RUN mkdir -p uploads && chown -R node:node /app
 USER node
 EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD wget -qO- http://localhost:5000/api/health || exit 1
+  CMD wget -qO- http://localhost:5000/api/health/ready || exit 1
 CMD ["node", "server.js"]

@@ -51,10 +51,9 @@ npm test               # server tests (in-memory MongoDB replica set; first run 
 docker compose up --build    # client :8080, API :5000, MongoDB replica set :27017
 ```
 
-## Deployment (planned, not yet configured)
-- API: Render / Railway / Fly.io (Node host) + MongoDB Atlas
-- Frontend: Vercel / Netlify
-- File storage: Cloudinary (set CLOUDINARY_URL; local disk otherwise, dev only)
-- Email: Resend (set RESEND_API_KEY and a verified EMAIL_FROM domain)
-- Payments: Paystack (planned)
-- CI: GitHub Actions (.github/workflows/ci.yml) runs lint, tests, build, format check, audit
+## Going live
+
+- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**: what runs where, environment variables, first-deploy checklist, monitoring, backups and restore drill, rollback, load testing, troubleshooting.
+- **[docs/SECURITY.md](docs/SECURITY.md)**: what protects the system, what the tests guarantee, known trade-offs.
+- CI (`.github/workflows/ci.yml`) runs lint, tests, build, format check, audit and Docker image builds; `security.yml` adds CodeQL and a weekly dependency audit; Dependabot keeps dependencies current.
+- The server also serves the public website (`/`, `/about`, `/news`, ...); the portal is the separate `client/` app.

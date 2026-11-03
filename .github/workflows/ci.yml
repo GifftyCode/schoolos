@@ -56,3 +56,11 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run format:check
+
+  # Proves both images still build, so a Dockerfile mistake is caught on the pull request, not at deploy time.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build ./server -t school-api:ci
+      - run: docker build ./client -t school-web:ci --build-arg VITE_API_URL=https://api.example.ng/api
