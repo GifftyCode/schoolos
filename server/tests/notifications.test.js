@@ -18,8 +18,8 @@ const setPrefs = (u, prefs) => NotificationPreference.create({ user: u._id, pref
 describe("preferences", () => {
   it("falls back to sensible defaults and only stores overrides", () => {
     const p = resolvePrefs({ fees: { email: false } });
-    expect(p.fees).toEqual({ inApp: true, email: false, sms: false });
-    expect(p.attendance).toEqual({ inApp: true, email: true, sms: false });
+    expect(p.fees).toEqual({ inApp: true, email: false, sms: false, whatsapp: false });
+    expect(p.attendance).toEqual({ inApp: true, email: true, sms: false, whatsapp: false });
     expect(p.assignments.email).toBe(false); // homework doesn't email by default
     expect(resolvePrefs({ nonsense: { inApp: false }, fees: { inApp: "no" } }).fees.inApp).toBe(true); // junk ignored
   });
@@ -29,7 +29,7 @@ describe("notify()", () => {
   it("records an in-app notification and queues an email by default", async () => {
     const u = await user({ email: "ngozi@example.com" });
     const res = await notify({ users: [u._id], ...base });
-    expect(res).toEqual({ notified: 1, emails: 1, sms: 0 });
+    expect(res).toEqual({ notified: 1, emails: 1, sms: 0, whatsapp: 0 });
     expect(await Notification.countDocuments({ user: u._id, inApp: true })).toBe(1);
     const d = await Delivery.findOne({ user: u._id });
     expect(d).toMatchObject({ channel: "email", status: "pending", to: "ngozi@example.com", subject: "New invoice INV-1" });
@@ -41,7 +41,7 @@ describe("notify()", () => {
     const none = await user({ email: "none@example.com" });
     await setPrefs(none, { fees: { inApp: false, email: false } });
     const res = await notify({ users: [quiet._id, none._id], ...base });
-    expect(res).toEqual({ notified: 1, emails: 0, sms: 0 });
+    expect(res).toEqual({ notified: 1, emails: 0, sms: 0, whatsapp: 0 });
     expect(await Delivery.countDocuments()).toBe(0);
     expect(await Notification.countDocuments({ user: none._id })).toBe(0);
   });
@@ -115,7 +115,7 @@ describe("notify()", () => {
 
   it("handles an empty or duplicated audience", async () => {
     const u = await user({ email: "u@example.com" });
-    expect(await notify({ users: [], ...base })).toEqual({ notified: 0, emails: 0, sms: 0 });
+    expect(await notify({ users: [], ...base })).toEqual({ notified: 0, emails: 0, sms: 0, whatsapp: 0 });
     expect((await notify({ users: [u._id, String(u._id), u._id], ...base })).notified).toBe(1);
   });
 });
@@ -254,7 +254,7 @@ describe("notifications API", () => {
 
   it("shows and saves preferences, and validates the phone number", async () => {
     const view = (await api().get("/api/notifications/preferences").set(h)).body.data;
-    expect(view.categories.find((c) => c.id === "fees").channels).toEqual({ inApp: true, email: true, sms: false });
+    expect(view.categories.find((c) => c.id === "fees").channels).toEqual({ inApp: true, email: true, sms: false, whatsapp: false });
     expect(view).toMatchObject({ phone: "", phoneUsable: false, smsAvailable: false });
 
     const bad = await api().patch("/api/notifications/preferences").set(h).send({ phone: "12345" });
@@ -262,7 +262,7 @@ describe("notifications API", () => {
     const saved = await api().patch("/api/notifications/preferences").set(h).send({ phone: "0803 123 4567", preferences: { fees: { sms: true, email: false }, nonsense: { sms: true } } });
     expect(saved.status).toBe(200);
     expect(saved.body.data.phoneUsable).toBe(true);
-    expect(saved.body.data.categories.find((c) => c.id === "fees").channels).toEqual({ inApp: true, email: false, sms: true });
+    expect(saved.body.data.categories.find((c) => c.id === "fees").channels).toEqual({ inApp: true, email: false, sms: true, whatsapp: false });
     expect((await User.findById(me._id)).phone).toBe("0803 123 4567");
 
     // and those choices now drive delivery

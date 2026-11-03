@@ -15,6 +15,11 @@ process.env.LOGIN_MAX_ATTEMPTS = "3";
 process.env.PAYSTACK_SECRET_KEY = "sk_test_unit_tests";
 process.env.TWO_FACTOR_KEY = "test-two-factor-key-0123456789abcdefghij";
 process.env.TWO_FACTOR_ENFORCEMENT = "optional"; // suites that exercise enforcement switch it on themselves
+process.env.WHATSAPP_DRIVER = "meta"; // tests stub fetch; nobody has WhatsApp turned on unless a test opts them in
+process.env.WHATSAPP_ACCESS_TOKEN = "test-whatsapp-token";
+process.env.WHATSAPP_PHONE_NUMBER_ID = "1234567890";
+process.env.WHATSAPP_APP_SECRET = "test-whatsapp-app-secret";
+process.env.WHATSAPP_VERIFY_TOKEN = "test-verify-token";
 process.env.BCRYPT_ROUNDS = "4"; // fast hashing; production keeps 12
 process.env.WORKERS_ENABLED = "false"; // tests run the outbox and scheduler explicitly
 // Tests log in constantly from one IP; production limits stay at their defaults.

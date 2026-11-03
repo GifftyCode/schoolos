@@ -3,6 +3,8 @@ import { logger } from "../config/logger.js";
 import { sendEmailDetailed } from "./emailService.js";
 import { notificationTemplate } from "./emailTemplates.js";
 import { sendSms } from "./sms.js";
+import { sendWhatsapp } from "./whatsapp.js";
+import SchoolSettings from "../models/SchoolSettings.js";
 
 const MAX_ATTEMPTS = 4;
 const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000]; // after the 1st, 2nd and 3rd failure
@@ -11,10 +13,11 @@ const STUCK_AFTER_MS = 5 * 60_000;
 const defaultChannels = {
   email: (d) => sendEmailDetailed({ to: d.to, ...notificationTemplate({ firstName: d.firstName, title: d.subject, body: d.body, link: d.link }) }),
   sms: (d) => sendSms({ to: d.to, message: d.body }),
+  whatsapp: async (d) => sendWhatsapp({ to: d.to, title: d.subject, body: d.body, schoolName: (await SchoolSettings.getSettings()).schoolName }),
 };
 
 /**
- * Sends queued emails and SMS. Safe to run on several servers at once: each delivery
+ * Sends queued emails, SMS and WhatsApp messages. Safe to run on several servers at once: each delivery
  * is claimed atomically, so it is only ever sent by one of them.
  *
  *  - success                → "sent"
@@ -47,7 +50,7 @@ export async function processOutbox({ limit = 100, now = new Date(), channels = 
     }
 
     if (result.status === "sent") {
-      await Delivery.updateOne({ _id: d._id }, { $set: { status: "sent", sentAt: new Date(), lastError: undefined } });
+      await Delivery.updateOne({ _id: d._id }, { $set: { status: "sent", sentAt: new Date(), lastError: undefined, ...(result.providerId ? { providerId: result.providerId } : {}) } });
       stats.sent += 1;
     } else if (result.status === "skipped") {
       await Delivery.updateOne({ _id: d._id }, { $set: { status: "skipped", lastError: result.error } });

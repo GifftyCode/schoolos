@@ -12,6 +12,7 @@ const PUBLIC = new Set([
   "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "POST /api/auth/verify-email",
   "POST /api/auth/2fa/verify", // second step of signing in: proves itself with a short-lived challenge token plus the code
   "POST /api/webhooks/paystack", // authenticated by its HMAC signature instead
+  "GET /api/webhooks/whatsapp", "POST /api/webhooks/whatsapp", // Meta: a shared verify token, and an HMAC signature on every call
 ]);
 const isPublic = (r) => PUBLIC.has(`${r.method} ${r.path}`) || (r.method === "GET" && /^\/api\/calendar\/feed\//.test(r.path)); // personal calendar link carries its own secret token
 

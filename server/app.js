@@ -49,6 +49,7 @@ import auditRoutes from "./routes/auditRoutes.js";
 import privacyRoutes from "./routes/privacyRoutes.js";
 import { auditMiddleware } from "./services/audit.js";
 import { paystackWebhook } from "./controllers/onlinePaymentController.js";
+import * as whatsappWebhook from "./controllers/whatsappWebhookController.js";
 import "./services/notificationSubscribers.js"; // registers who gets told what
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
@@ -149,6 +150,8 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/privacy", privacyRoutes);
 app.use("/api/site", siteAdminRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
+app.get("/api/webhooks/whatsapp", whatsappWebhook.verify);
+app.post("/api/webhooks/whatsapp", whatsappWebhook.receive);
 
 // The public website (server-rendered pages, sitemap, robots). Its stylesheet is long-cached; the page links it with a version.
 app.use("/site-assets", express.static(path.resolve("public"), { maxAge: "30d", immutable: true, index: false }));

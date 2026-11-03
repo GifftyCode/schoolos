@@ -46,6 +46,16 @@ const schema = z
     // "required": admins, finance and HR must set up two-factor before using anything else (default in production).
     // "optional": everyone may choose (default elsewhere).
     TWO_FACTOR_ENFORCEMENT: z.enum(["required", "optional"]).optional(),
+    // WhatsApp (Meta's WhatsApp Business Cloud API). "log" prints instead of sending. The template is the one message
+    // layout Meta approved for this school: see docs/DEPLOYMENT.md for its exact wording.
+    WHATSAPP_DRIVER: z.enum(["log", "meta"]).default("log"),
+    WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+    WHATSAPP_APP_SECRET: z.string().optional(), // verifies that webhook calls really come from Meta
+    WHATSAPP_VERIFY_TOKEN: z.string().optional(), // a password you choose when subscribing the webhook in Meta's dashboard
+    WHATSAPP_TEMPLATE_NAME: z.string().default("school_update"),
+    WHATSAPP_TEMPLATE_LANG: z.string().default("en"),
+    WHATSAPP_API_VERSION: z.string().default("v21.0"),
     LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
     STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),

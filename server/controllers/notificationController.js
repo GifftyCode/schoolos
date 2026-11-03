@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_IDS, CHANNELS, resolvePrefs } from "../utils/notif
 import { normalizePhone } from "../utils/phone.js";
 import { isEmailConfigured } from "../services/emailService.js";
 import { isSmsConfigured } from "../services/sms.js";
+import { isWhatsappConfigured } from "../services/whatsapp.js";
 
 const toItem = (n) => ({ _id: n._id, category: n.category, title: n.title, body: n.body, link: n.link, read: Boolean(n.readAt), createdAt: n.createdAt });
 const mine = (req) => ({ user: req.user._id, inApp: true });
@@ -52,6 +53,8 @@ async function preferencesView(user) {
     // Honest about what can actually be delivered right now.
     emailAvailable: isEmailConfigured(),
     smsAvailable: isSmsConfigured(),
+    whatsappAvailable: isWhatsappConfigured(),
+    whatsappConsent: Boolean(saved?.whatsapp?.consentAt && !saved?.whatsapp?.optedOutAt),
   };
 }
 
@@ -60,9 +63,10 @@ export const getPreferences = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await preferencesView(req.user) });
 });
 
-// PATCH /api/notifications/preferences  { preferences?: { [category]: { inApp?, email?, sms? } }, phone?: string }
+// PATCH /api/notifications/preferences
+//   { preferences?: { [category]: { inApp?, email?, sms?, whatsapp? } }, phone?: string, whatsappConsent?: boolean }
 export const updatePreferences = asyncHandler(async (req, res) => {
-  const { preferences, phone } = req.body;
+  const { preferences, phone, whatsappConsent } = req.body;
 
   if (phone !== undefined) {
     const trimmed = String(phone).trim();
@@ -72,15 +76,33 @@ export const updatePreferences = asyncHandler(async (req, res) => {
     await User.updateOne({ _id: req.user._id }, { $set: { phone: trimmed } });
   }
 
+  const doc = await NotificationPreference.findOne({ user: req.user._id });
+  const next = { ...(doc?.prefs ?? {}) };
+  const whatsapp = { ...(doc?.whatsapp?.toObject?.() ?? {}) };
+  const number = normalizePhone((await User.findById(req.user._id).select("phone")).phone);
+
+  // WhatsApp consent: given explicitly, tied to a number, and withdrawn with one tap.
+  if (whatsappConsent === true) {
+    if (!number) throw ApiError.badRequest("Add your mobile number first: WhatsApp messages go to that number.", [{ field: "phone", message: "Add your mobile number first" }]);
+    whatsapp.consentAt = new Date(); whatsapp.number = number; whatsapp.optedOutAt = undefined;
+  } else if (whatsappConsent === false) {
+    whatsapp.optedOutAt = new Date();
+    for (const id of Object.keys(next)) if (next[id]) next[id] = { ...next[id], whatsapp: false };
+  } else if (whatsapp.consentAt && !whatsapp.optedOutAt && number && whatsapp.number !== number) {
+    whatsapp.number = number; // they changed their phone number: messages follow it
+  }
+  const consented = Boolean(whatsapp.consentAt && !whatsapp.optedOutAt);
+
   if (preferences) {
-    const saved = (await NotificationPreference.findOne({ user: req.user._id }))?.prefs ?? {};
-    const next = { ...saved };
     for (const [category, channels] of Object.entries(preferences)) {
       if (!CATEGORY_IDS.includes(category)) continue;
       next[category] = { ...(next[category] ?? {}) };
       for (const ch of CHANNELS) if (typeof channels?.[ch] === "boolean") next[category][ch] = channels[ch];
+      if (channels?.whatsapp === true && !consented) {
+        throw ApiError.badRequest("Tick the box to agree to WhatsApp messages first.", [{ field: "whatsappConsent", message: "Agree to WhatsApp messages first" }]);
+      }
     }
-    await NotificationPreference.findOneAndUpdate({ user: req.user._id }, { $set: { prefs: next } }, { upsert: true });
   }
+  await NotificationPreference.findOneAndUpdate({ user: req.user._id }, { $set: { prefs: next, whatsapp } }, { upsert: true });
   res.json({ success: true, message: "Saved", data: await preferencesView(req.user) });
 });

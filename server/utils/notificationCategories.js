@@ -22,13 +22,13 @@ export const CATEGORIES = {
 };
 
 export const CATEGORY_IDS = Object.keys(CATEGORIES);
-export const CHANNELS = ["inApp", "email", "sms"];
+export const CHANNELS = ["inApp", "email", "sms", "whatsapp"];
 
 /** Merge a person's saved overrides over the defaults. Unknown categories/channels are ignored. */
 export function resolvePrefs(saved = {}) {
   const out = {};
   for (const id of CATEGORY_IDS) {
-    out[id] = { ...CATEGORIES[id].defaults };
+    out[id] = { whatsapp: false, ...CATEGORIES[id].defaults }; // WhatsApp is always opt-in
     for (const ch of CHANNELS) {
       if (typeof saved?.[id]?.[ch] === "boolean") out[id][ch] = saved[id][ch];
     }

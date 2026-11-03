@@ -9,7 +9,7 @@ import { logger } from "../config/logger.js";
 import { unique } from "./recipients.js";
 
 /**
- * Tell people something, through whichever channels each of them has chosen.
+ * Tell people something, through whichever channels each of them has chosen (in-app, email, SMS, and WhatsApp for those who opted in).
  *
  *   await notify({
  *     users: [parentId, ...],           // user ids
@@ -26,11 +26,11 @@ import { unique } from "./recipients.js";
  * retries). Inactive accounts are skipped, as are students' auto-generated school
  * addresses, which have no mailbox.
  *
- * @returns {{ notified: number, emails: number, sms: number }}
+ * @returns {{ notified: number, emails: number, sms: number, whatsapp: number }}
  */
 export async function notify({ users, category, title, body = "", link = "", dedupeKey, sms }) {
   const ids = unique(users ?? []);
-  if (ids.length === 0) return { notified: 0, emails: 0, sms: 0 };
+  if (ids.length === 0) return { notified: 0, emails: 0, sms: 0, whatsapp: 0 };
 
   const [accounts, saved, settings] = await Promise.all([
     User.find({ _id: { $in: ids }, isActive: true }).select("firstName email phone"),
@@ -38,6 +38,7 @@ export async function notify({ users, category, title, body = "", link = "", ded
     SchoolSettings.getSettings(),
   ]);
   const savedBy = new Map(saved.map((p) => [String(p.user), p.prefs]));
+  const consentBy = new Map(saved.filter((p) => p.whatsapp?.consentAt && !p.whatsapp?.optedOutAt).map((p) => [String(p.user), true]));
   const noMailbox = (email) => !email || email.toLowerCase().endsWith(`@${String(settings.studentEmailDomain).toLowerCase()}`);
   const smsText = `${(settings.shortName || settings.schoolName).slice(0, 24)}: ${sms ?? `${title}. ${body}`}`.replace(/\s+/g, " ").trim().slice(0, 300);
 
@@ -45,9 +46,11 @@ export async function notify({ users, category, title, body = "", link = "", ded
     const ch = resolvePrefs(savedBy.get(String(u._id)))[category];
     const email = ch.email && !noMailbox(u.email);
     const phone = ch.sms ? normalizePhone(u.phone) : null;
-    return ch.inApp || email || phone ? [{ user: u, inApp: ch.inApp, email, phone }] : [];
+    // WhatsApp only with the person's own opt-in, and only if they have a usable number.
+    const whatsapp = ch.whatsapp && consentBy.get(String(u._id)) ? normalizePhone(u.phone) : null;
+    return ch.inApp || email || phone || whatsapp ? [{ user: u, inApp: ch.inApp, email, phone, whatsapp }] : [];
   });
-  if (plan.length === 0) return { notified: 0, emails: 0, sms: 0 };
+  if (plan.length === 0) return { notified: 0, emails: 0, sms: 0, whatsapp: 0 };
 
   const docs = plan.map((p) => ({ user: p.user._id, category, title, body, link, inApp: p.inApp, ...(dedupeKey ? { dedupeKey } : {}) }));
   let created; // index in `plan` → notification _id, only for ones that were newly created
@@ -68,6 +71,7 @@ export async function notify({ users, category, title, body = "", link = "", ded
     if (!notification) return; // already notified for this event
     if (p.email) deliveries.push({ notification, user: p.user._id, channel: "email", to: p.user.email, firstName: p.user.firstName, subject: title, body, link });
     if (p.phone) deliveries.push({ notification, user: p.user._id, channel: "sms", to: p.phone, firstName: p.user.firstName, body: smsText, link });
+    if (p.whatsapp) deliveries.push({ notification, user: p.user._id, channel: "whatsapp", to: p.whatsapp, firstName: p.user.firstName, subject: title, body: body || title, link });
   });
   if (deliveries.length) await Delivery.insertMany(deliveries);
 
@@ -75,6 +79,7 @@ export async function notify({ users, category, title, body = "", link = "", ded
     notified: created.size,
     emails: deliveries.filter((d) => d.channel === "email").length,
     sms: deliveries.filter((d) => d.channel === "sms").length,
+    whatsapp: deliveries.filter((d) => d.channel === "whatsapp").length,
   };
 }
 
@@ -84,6 +89,6 @@ export async function notifySafe(args) {
     return await notify(args);
   } catch (err) {
     logger.error({ err, category: args?.category }, "[notify] failed");
-    return { notified: 0, emails: 0, sms: 0 };
+    return { notified: 0, emails: 0, sms: 0, whatsapp: 0 };
   }
 }
