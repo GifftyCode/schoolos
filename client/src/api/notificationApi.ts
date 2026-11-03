@@ -11,6 +11,6 @@ export const notificationApi = {
   markRead: (id: string) => unwrap<{ unread: number }>(api.post(`/notifications/${id}/read`)),
   markAllRead: () => unwrap<{ unread: number }>(api.post("/notifications/read-all")),
   preferences: () => unwrap<NotificationPreferences>(api.get("/notifications/preferences")),
-  savePreferences: (body: { preferences?: Record<string, Partial<ChannelPrefs>>; phone?: string }) =>
+  savePreferences: (body: { preferences?: Record<string, Partial<ChannelPrefs>>; phone?: string; whatsappConsent?: boolean }) =>
     unwrap<NotificationPreferences>(api.patch("/notifications/preferences", body)),
 };

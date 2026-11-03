@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
 import { TextField } from "@/components/ui/TextField";
 import { toast } from "@/components/ui/toast";
@@ -34,6 +35,11 @@ export function PreferencesPanel() {
       }
     );
   };
+
+  const consent = (agree: boolean) =>
+    save.mutate({ whatsappConsent: agree }, { onSuccess: () => toast.success(agree ? "WhatsApp messages are on" : "WhatsApp messages are off"), onError: (e) => toast.error(getErrorMessage(e)) });
+  const channels = (["inApp", "email", "sms", ...(data.whatsappAvailable || data.whatsappConsent ? ["whatsapp"] : [])] as const) as readonly (keyof ChannelPrefs)[];
+  const NAME: Record<keyof ChannelPrefs, string> = { inApp: "In app", email: "Email", sms: "SMS", whatsapp: "WhatsApp" };
 
   return (
     <div className="space-y-6">
@@ -71,6 +77,24 @@ export function PreferencesPanel() {
         </CardContent>
       </Card>
 
+      {data.whatsappAvailable && (
+        <Card>
+          <CardContent className="space-y-3 pt-6">
+            <div>
+              <h2 className="font-display text-base font-medium text-fg">WhatsApp</h2>
+              <p className="text-sm text-fg-muted">Get the school&apos;s updates on WhatsApp, where you already are. It&apos;s optional and you stay in control.</p>
+            </div>
+            <Checkbox
+              checked={data.whatsappConsent}
+              disabled={save.isPending || (!data.whatsappConsent && !data.phoneUsable)}
+              onCheckedChange={(v) => consent(v === true)}
+              label="Yes, message me on WhatsApp"
+              description={data.phoneUsable ? <>The school will message <strong className="text-fg">{data.phone}</strong> about the topics you choose below. Reply STOP to any message, or untick this box, to stop them at any time.</> : "Add and save your mobile number above first. WhatsApp messages go to that number."}
+            />
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardContent className="pt-6">
           <h2 className="font-display text-base font-medium text-fg">What you hear about, and how</h2>
@@ -80,9 +104,7 @@ export function PreferencesPanel() {
               <thead>
                 <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-fg-subtle">
                   <th scope="col" className="py-2 pr-4 font-medium">Topic</th>
-                  <th scope="col" className="w-20 px-2 py-2 text-center font-medium">In app</th>
-                  <th scope="col" className="w-20 px-2 py-2 text-center font-medium">Email</th>
-                  <th scope="col" className="w-20 px-2 py-2 text-center font-medium">SMS</th>
+                  {channels.map((ch) => <th key={ch} scope="col" className="w-20 px-2 py-2 text-center font-medium">{NAME[ch]}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -92,13 +114,13 @@ export function PreferencesPanel() {
                       <span className="block font-medium text-fg">{c.label}</span>
                       <span className="block text-xs text-fg-subtle">{c.description}</span>
                     </th>
-                    {(["inApp", "email", "sms"] as const).map((ch) => (
+                    {channels.map((ch) => (
                       <td key={ch} className="px-2 py-3">
                         <div className="flex justify-center">
                           <Switch
-                            aria-label={`${c.label} by ${ch === "inApp" ? "in-app notification" : ch}`}
+                            aria-label={`${c.label} by ${ch === "inApp" ? "in-app notification" : ch === "whatsapp" ? "WhatsApp" : ch}`}
                             checked={c.channels[ch]}
-                            disabled={save.isPending}
+                            disabled={save.isPending || (ch === "whatsapp" && !data.whatsappConsent)}
                             onCheckedChange={(v) => toggle(c.id, ch, v)}
                           />
                         </div>

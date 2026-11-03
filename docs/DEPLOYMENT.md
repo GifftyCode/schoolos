@@ -55,6 +55,28 @@ Copy `server/.env.example` and `client/.env.example`. The server refuses to star
 - **Termii:** register the sender ID and wait for approval. Until then use `SMS_DRIVER=log`.
 - **Cloudinary:** nothing special; files are stored as authenticated assets.
 
+### WhatsApp (optional, recommended for Nigeria)
+
+Most parents use WhatsApp more than email or SMS. The platform sends notifications through Meta's official WhatsApp Business Cloud API, **only to people who ticked the opt-in box** in their notification settings and picked the topics (everything else stays as before).
+
+1. In [Meta Business Suite](https://business.facebook.com), verify the school's business, then create a **WhatsApp Business app** at developers.facebook.com and add a **phone number** for the school (a number not already on a personal WhatsApp account).
+2. Create a **message template** named `school_update`, category **Utility**, language **English**, with exactly this body (three fill-ins):
+
+   ```
+   {{1}}
+
+   {{2}}
+
+   {{3}}
+   ```
+
+   Meta usually approves a plain utility template like this within minutes to a day. The platform fills {{1}} with the headline, {{2}} with the details and {{3}} with the school's name.
+3. Set the server variables: `WHATSAPP_DRIVER=meta`, `WHATSAPP_ACCESS_TOKEN` (a permanent System User token, not the 24-hour test one), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` (App settings, Basic), and `WHATSAPP_VERIFY_TOKEN` (a long random string you choose).
+4. In the app's WhatsApp, Configuration, set the webhook URL to `https://api.yourschool.ng/api/webhooks/whatsapp`, the verify token to the same string, and subscribe to **messages**. This is how delivery receipts and **STOP** replies reach the platform (a STOP reply switches that person's WhatsApp messages off and sends a confirmation).
+5. Test with your own number first: opt in under **Notifications, Preferences**, switch on a topic, and trigger it.
+
+Costs and rules to know: Meta charges per message (utility templates cost a small amount per message, billed through Meta, and the first 1,000 service conversations a month are free); only people who opted in are messaged; a number that is not on WhatsApp simply fails and is recorded in the outbox. WhatsApp complements email and SMS, it doesn't replace them.
+
 ## 5. Monitoring
 
 - **Uptime monitor** (UptimeRobot, Better Stack, etc.): check `GET /api/health/ready` every minute. It returns `503` if the database is unreachable. Alert by SMS or WhatsApp, not only email.

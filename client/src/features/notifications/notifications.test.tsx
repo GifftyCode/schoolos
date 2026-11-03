@@ -16,10 +16,10 @@ const item = (over: Partial<NotificationItem> = {}): NotificationItem => ({
 });
 const prefs = (over: Partial<NotificationPreferences> = {}): NotificationPreferences => ({
   categories: [
-    { id: "attendance", label: "Attendance", description: "When your child is marked absent.", channels: { inApp: true, email: true, sms: false } },
-    { id: "fees", label: "Fees and payments", description: "Invoices and payments.", channels: { inApp: true, email: false, sms: false } },
+    { id: "attendance", label: "Attendance", description: "When your child is marked absent.", channels: { inApp: true, email: true, sms: false, whatsapp: false } },
+    { id: "fees", label: "Fees and payments", description: "Invoices and payments.", channels: { inApp: true, email: false, sms: false, whatsapp: false } },
   ],
-  phone: "", phoneUsable: false, emailAvailable: true, smsAvailable: false, ...over,
+  phone: "", phoneUsable: false, emailAvailable: true, smsAvailable: false, whatsappAvailable: false, whatsappConsent: false, ...over,
 });
 
 function Where() { return <p data-testid="where">{useLocation().pathname}</p>; }
@@ -149,5 +149,49 @@ describe("NotificationsPage", () => {
     await user.type(field, "08031234567");
     await user.click(screen.getByRole("button", { name: "Save number" }));
     await waitFor(() => expect(save).toHaveBeenLastCalledWith({ phone: "08031234567" }));
+  });
+
+  describe("WhatsApp", () => {
+    const open = async (over: Partial<NotificationPreferences>) => {
+      const user = userEvent.setup();
+      vi.spyOn(notificationApi, "preferences").mockResolvedValue(prefs(over));
+      page();
+      await user.click(await screen.findByRole("tab", { name: "Preferences" }));
+      return user;
+    };
+
+    it("stays out of the way when the school hasn't set WhatsApp up", async () => {
+      await open({});
+      expect(await screen.findByText("What you hear about, and how")).toBeInTheDocument();
+      expect(screen.queryByText("Yes, message me on WhatsApp")).toBeNull();
+      expect(screen.queryByRole("switch", { name: /by WhatsApp/ })).toBeNull();
+    });
+
+    it("asks for permission first: topics stay locked until they agree", async () => {
+      const user = await open({ whatsappAvailable: true, phone: "0803 555 0101", phoneUsable: true });
+      const box = await screen.findByRole("checkbox", { name: /Yes, message me on WhatsApp/ });
+      expect(box).not.toBeChecked();
+      expect(screen.getByText(/Reply STOP to any message/)).toBeInTheDocument();
+      expect(screen.getByRole("switch", { name: "Attendance by WhatsApp" })).toBeDisabled();
+      const save = vi.spyOn(notificationApi, "savePreferences").mockResolvedValue(prefs({ whatsappAvailable: true, whatsappConsent: true, phone: "0803 555 0101", phoneUsable: true }));
+      await user.click(box);
+      expect(save).toHaveBeenCalledWith({ whatsappConsent: true });
+    });
+
+    it("lets them choose topics once they've agreed, and withdraw", async () => {
+      const user = await open({ whatsappAvailable: true, whatsappConsent: true, phone: "0803 555 0101", phoneUsable: true });
+      const save = vi.spyOn(notificationApi, "savePreferences").mockResolvedValue(prefs({ whatsappAvailable: true, whatsappConsent: true }));
+      await user.click(await screen.findByRole("switch", { name: "Attendance by WhatsApp" }));
+      expect(save).toHaveBeenCalledWith({ preferences: { attendance: { whatsapp: true } } });
+      await user.click(screen.getByRole("checkbox", { name: /Yes, message me on WhatsApp/ }));
+      expect(save).toHaveBeenLastCalledWith({ whatsappConsent: false });
+    });
+
+    it("needs a saved phone number before it can be turned on, and passes accessibility checks", async () => {
+      await open({ whatsappAvailable: true });
+      expect(await screen.findByRole("checkbox", { name: /Yes, message me on WhatsApp/ })).toBeDisabled();
+      expect(screen.getByText(/Add and save your mobile number above first/)).toBeInTheDocument();
+      expect(await violations()).toEqual([]);
+    });
   });
 });

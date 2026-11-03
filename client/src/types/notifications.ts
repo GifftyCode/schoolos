@@ -17,7 +17,7 @@ export interface NotificationList {
   unread: number;
 }
 
-export interface ChannelPrefs { inApp: boolean; email: boolean; sms: boolean }
+export interface ChannelPrefs { inApp: boolean; email: boolean; sms: boolean; whatsapp: boolean }
 
 export interface NotificationPreferences {
   categories: { id: NotificationCategory; label: string; description: string; channels: ChannelPrefs }[];
@@ -25,4 +25,7 @@ export interface NotificationPreferences {
   phoneUsable: boolean;
   emailAvailable: boolean;
   smsAvailable: boolean;
+  whatsappAvailable: boolean;
+  /** The person has agreed to be messaged on WhatsApp (and hasn't withdrawn). */
+  whatsappConsent: boolean;
 }
