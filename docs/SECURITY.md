@@ -27,6 +27,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 | Privacy (NDPA) | Data export for any person; erasure requests that anonymise while keeping legally required records; sensitive health data restricted by role. |
 | Secrets | Weak or equal secrets stop the server starting in production; passwords, tokens, cookies and payment signatures are redacted from logs. |
 | Supply chain | `npm audit` clean (no known vulnerabilities in production dependencies at review time), weekly Dependabot updates, CodeQL scanning on every change and weekly. |
+| Installable app | The service worker (`client/public/sw.js`) caches only the app's own files (scripts, styles, fonts, icons). It never stores anything from the API, so student records, fees and messages are never written to a phone's cache; it ignores other websites entirely. Navigation always tries the network first, so fixes reach users at once. |
 | Availability | Rate limits count signed-in people individually (so a school's shared internet address is not throttled as one user); request, header and keep-alive timeouts; graceful shutdown; readiness endpoint for load balancers. |
 
 ## Known trade-offs and things to watch

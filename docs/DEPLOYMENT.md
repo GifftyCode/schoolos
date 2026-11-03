@@ -90,14 +90,22 @@ It signs in, then hits the public pages, dashboard, insights, student list, noti
 
 Reference run on a developer laptop (single API process, in-memory database, 1,200 students, 50,000 attendance marks, 25 simultaneous users): every page within budget; dashboard 410 requests/second (p95 73 ms), public home page 360 requests/second (p95 80 ms). A real database adds network time, so expect to re-run it on staging.
 
-## 9. Scaling notes
+## 9. Installable app (PWA)
+
+The portal can be installed to a phone or computer's home screen (Chrome and Edge on Android and desktop show an **Install** button; on iPhone, Safari's Share menu, then Add to Home Screen). Once opened online, it also opens with no signal, showing an offline notice instead of an error. Data is never kept offline (see `docs/SECURITY.md`).
+
+- It needs HTTPS (already required) and the portal's nginx config, which serves `sw.js` and the manifest uncached so updates reach people.
+- To change the installed icon, edit `client/public/favicon.svg` and regenerate the PNGs in `client/public/icons/`.
+- If an update ever misbehaves, bump the cache names (`ih-shell-v1`, `ih-assets-v1`) in `client/public/sw.js`; old caches are deleted automatically when the new worker activates.
+
+## 10. Scaling notes
 
 - The API is stateless: add instances behind a load balancer when CPU stays high. Set `TRUST_PROXY` to the number of proxies in front.
 - Rate-limit counters and the summary caches are per instance. That is correct for a single school. If you run many instances and want exact shared limits, move the rate limiter to a Redis store.
 - Database indexes for the hot queries are enforced by `server/tests/indexes.test.js`; if a change makes one of them scan a whole collection, the build fails.
 - Notifications are kept 180 days and email/SMS history 90 days (automatic expiry). The audit trail is kept indefinitely by design.
 
-## 10. When something goes wrong
+## 11. When something goes wrong
 
 | Symptom | First checks |
 |---|---|
