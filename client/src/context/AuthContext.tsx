@@ -10,7 +10,7 @@ import {
 } from "react";
 import { authApi, type RegisterPayload } from "@/api/authApi";
 import { setAccessToken } from "@/api/axios";
-import type { User } from "@/types/auth";
+import { needsSecondStep, type User } from "@/types/auth";
 
 interface AuthContextValue {
   user: User | null;
@@ -22,7 +22,9 @@ interface AuthContextValue {
    * bounced to login for a split second on every page refresh.
    */
   booting: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  /** Returns the user, or a challenge token when a two-factor code is needed next. */
+  login: (email: string, password: string) => Promise<User | { challengeToken: string }>;
+  completeTwoFactor: (challengeToken: string, code: string) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
 }
@@ -50,6 +52,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const { data } = await authApi.login({ email, password });
+    if (needsSecondStep(data)) return { challengeToken: data.challengeToken };
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const completeTwoFactor = useCallback(async (challengeToken: string, code: string) => {
+    const { data } = await authApi.verifyTwoFactor({ challengeToken, code });
     setAccessToken(data.accessToken);
     setUser(data.user);
     return data.user;
@@ -72,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, booting, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, booting, login, completeTwoFactor, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

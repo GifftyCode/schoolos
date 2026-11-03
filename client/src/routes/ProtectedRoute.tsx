@@ -23,6 +23,11 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  // Roles that must use two-factor can't do anything else until it's on.
+  if (user.twoFactor?.required && !user.twoFactor.enabled && location.pathname !== "/dashboard/security") {
+    return <Navigate to="/dashboard/security" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }

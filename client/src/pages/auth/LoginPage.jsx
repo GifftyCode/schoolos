@@ -7,10 +7,14 @@ import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, completeTwoFactor } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
+  // Set once the password is right and the account uses two-factor: we now ask for the code.
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState("");
+  const [useBackup, setUseBackup] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -23,7 +27,8 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      const result = await login(form.email, form.password);
+      if (result && "challengeToken" in result) { setChallenge(result.challengeToken); return; }
       navigate(from, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
@@ -31,6 +36,55 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  const onVerify = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await completeTwoFactor(challenge, code);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err));
+      // An expired sign-in (5 minutes) can't be retried with another code: start over.
+      if (err?.response?.status === 401 && /expired/i.test(getErrorMessage(err))) { setChallenge(null); setCode(""); }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <>
+        <h1 className="font-display text-2xl text-fg">Check your phone</h1>
+        <p className="mt-1.5 text-sm text-fg-muted">
+          {useBackup ? "Enter one of your backup codes. Each one works only once." : "Enter the 6-digit code from your authenticator app."}
+        </p>
+        <form onSubmit={onVerify} className="mt-8 space-y-4" noValidate>
+          <Alert type="error">{error}</Alert>
+          <TextField
+            label={useBackup ? "Backup code" : "6-digit code"}
+            name="code"
+            inputMode={useBackup ? "text" : "numeric"}
+            autoComplete="one-time-code"
+            autoFocus
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            maxLength={useBackup ? 12 : 7}
+            placeholder={useBackup ? "xxxxx-xxxxx" : "123 456"}
+          />
+          <Button type="submit" loading={loading} className="w-full">Verify and sign in</Button>
+        </form>
+        <div className="mt-6 flex items-center justify-between text-sm">
+          <button type="button" className="font-medium text-fg hover:underline" onClick={() => { setUseBackup((b) => !b); setCode(""); setError(""); }}>
+            {useBackup ? "Use my authenticator app" : "Use a backup code"}
+          </button>
+          <button type="button" className="text-fg-muted hover:underline" onClick={() => { setChallenge(null); setCode(""); setError(""); }}>Back</button>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

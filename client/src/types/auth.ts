@@ -12,9 +12,16 @@ export interface User {
   isEmailVerified: boolean;
   lastLoginAt?: string;
   createdAt: string;
+  /** Whether they use two-factor sign-in, and whether their role must. */
+  twoFactor?: { enabled: boolean; required: boolean };
 }
 
 export interface Session {
   user: User;
   accessToken: string;
 }
+
+/** What signing in with a password returns: a session, or a request for the second step. */
+export interface TwoFactorChallenge { twoFactorRequired: true; challengeToken: string }
+export type LoginResult = Session | TwoFactorChallenge;
+export const needsSecondStep = (r: LoginResult): r is TwoFactorChallenge => "twoFactorRequired" in r;
