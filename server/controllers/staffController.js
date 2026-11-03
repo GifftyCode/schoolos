@@ -1,44 +1,15 @@
-import mongoose from "mongoose";
 import Staff from "../models/Staff.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { getNextSequence } from "../models/Counter.js";
-import { generateTempPassword } from "../utils/userProvisioning.js";
 import { sendAccountInvite } from "../utils/invites.js";
+import { createStaffMember } from "../services/enrolment.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 
-// POST /api/staff — creates the User (login) AND the Staff profile together,
-// atomically. If either half fails, neither is left behind.
+// POST /api/staff: creates the User (login) AND the Staff profile together, atomically
+// (see services/enrolment.js, shared with bulk import).
 export const createStaff = asyncHandler(async (req, res) => {
-  const { firstName, lastName, email, phone, role, department, jobTitle, employmentType } = req.body;
-
-  const existing = await User.findOne({ email });
-  if (existing) throw ApiError.conflict("An account with this email already exists");
-
-  const session = await mongoose.startSession();
-  let staff;
-  const tempPassword = generateTempPassword();
-
-  try {
-    await session.withTransaction(async () => {
-      const [user] = await User.create(
-        [{ firstName, lastName, email, phone, role, password: tempPassword }],
-        { session }
-      );
-
-      const seq = await getNextSequence("staff");
-      const staffId = `STF-${String(seq).padStart(4, "0")}`;
-
-      [staff] = await Staff.create(
-        [{ user: user._id, staffId, department, jobTitle, employmentType }],
-        { session }
-      );
-      staff = await staff.populate("user", "-password -refreshTokens");
-    });
-  } finally {
-    session.endSession();
-  }
+  const { staff, tempPassword } = await createStaffMember(req.body);
 
   // Invite by email; only if that fails (or no mail provider is configured)
   // do we hand the admin a temporary password to relay manually.

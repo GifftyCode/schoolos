@@ -48,3 +48,16 @@ export const uploadWork = multer({
   },
   limits: { fileSize: MAX_FILE_SIZE, files: MAX_WORK_FILES },
 }).array("files", MAX_WORK_FILES);
+
+// Spreadsheets saved as CSV for bulk import. Browsers label them text/csv, Excel on Windows application/vnd.ms-excel.
+const CSV_TYPES = new Set(["text/csv", "application/csv", "application/vnd.ms-excel", "text/plain", "text/x-csv", "application/octet-stream"]);
+export const uploadCsv = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, cb) {
+    if (!CSV_TYPES.has(file.mimetype) || !/\.(csv|txt)$/i.test(file.originalname)) {
+      return cb(ApiError.badRequest("Upload a .csv file. In Excel: File, Save As, CSV (Comma delimited)."));
+    }
+    cb(null, true);
+  },
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+}).single("file");
