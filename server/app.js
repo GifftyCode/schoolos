@@ -7,6 +7,7 @@ import mongoSanitize from "express-mongo-sanitize";
 import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import cookieParser from "cookie-parser";
+import path from "node:path";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 
@@ -37,6 +38,9 @@ import clinicRoutes from "./routes/clinicRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import boardingRoutes from "./routes/boardingRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import siteRoutes from "./routes/siteRoutes.js";
+import siteAdminRoutes from "./routes/siteAdminRoutes.js";
+import { notFound as siteNotFound } from "./controllers/siteController.js";
 import auditRoutes from "./routes/auditRoutes.js";
 import privacyRoutes from "./routes/privacyRoutes.js";
 import { auditMiddleware } from "./services/audit.js";
@@ -124,10 +128,17 @@ app.use("/api/boarding", boardingRoutes);
 app.use("/api/audit", auditRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/privacy", privacyRoutes);
+app.use("/api/site", siteAdminRoutes);
 app.post("/api/webhooks/paystack", paystackWebhook);
+
+// The public website (server-rendered pages, sitemap, robots). Its stylesheet is long-cached; the page links it with a version.
+app.use("/site-assets", express.static(path.resolve("public"), { maxAge: "30d", immutable: true, index: false }));
+app.use(siteRoutes);
 // next feature mounts here
 // ... etc, see PROJECT_STATE.md for the full module list
 
+// Browsers asking for a missing page get the friendly one; API clients keep the JSON 404.
+app.use((req, res, next) => (req.method === "GET" && !req.path.startsWith("/api") ? siteNotFound(req, res, next) : next()));
 app.use(notFoundHandler);
 app.use(errorHandler);
 

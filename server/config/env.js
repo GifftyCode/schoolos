@@ -21,6 +21,8 @@ const schema = z
     MAIL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
     // Public base URL of the API, used in calendar subscription links (defaults to the request host).
     PUBLIC_API_URL: z.string().url().optional(),
+    // The public website's address (e.g. https://www.ivoryhall.edu.ng), used for canonical links and the sitemap. Defaults to the request host.
+    PUBLIC_SITE_URL: z.string().url().optional(),
     // bcrypt work factor. Keep 12+ in production; tests lower it for speed.
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     // Background delivery of emails and SMS (the outbox worker and the daily scheduler).
