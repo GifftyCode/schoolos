@@ -1,6 +1,8 @@
 import { Outlet, Link } from "react-router-dom";
 import { GraduationCap, ShieldCheck, LineChart, Users } from "lucide-react";
 import { brand } from "@/lib/brand";
+import { useT } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 
 const POINTS = [
   { icon: Users, text: "Admissions, academics and fees in one place" },
@@ -9,6 +11,7 @@ const POINTS = [
 ];
 
 export function AuthLayout() {
+  const t = useT();
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-navy-950 p-14 text-ivory-50 lg:flex">
@@ -35,7 +38,7 @@ export function AuthLayout() {
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-champagne-400">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                {text}
+                {t(text)}
               </li>
             ))}
           </ul>
@@ -48,6 +51,7 @@ export function AuthLayout() {
 
       <main className="flex items-center justify-center bg-canvas px-6 py-12">
         <div className="w-full max-w-sm animate-rise">
+          <div className="mb-6 flex justify-end"><LanguageSwitcher /></div>
           <Link to="/" className="mb-10 flex items-center gap-2.5 lg:hidden">
             <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary text-primary-fg">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />

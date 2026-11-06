@@ -5,9 +5,11 @@ import { TextField } from "../../components/ui/TextField";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useT } from "../../lib/i18n";
 
 export default function LoginPage() {
   const { login, completeTwoFactor } = useAuth();
+  const t = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
@@ -56,14 +58,14 @@ export default function LoginPage() {
   if (challenge) {
     return (
       <>
-        <h1 className="font-display text-2xl text-fg">Check your phone</h1>
+        <h1 className="font-display text-2xl text-fg">{t("Check your phone")}</h1>
         <p className="mt-1.5 text-sm text-fg-muted">
-          {useBackup ? "Enter one of your backup codes. Each one works only once." : "Enter the 6-digit code from your authenticator app."}
+          {t(useBackup ? "Enter one of your backup codes. Each one works only once." : "Enter the 6-digit code from your authenticator app.")}
         </p>
         <form onSubmit={onVerify} className="mt-8 space-y-4" noValidate>
           <Alert type="error">{error}</Alert>
           <TextField
-            label={useBackup ? "Backup code" : "6-digit code"}
+            label={t(useBackup ? "Backup code" : "6-digit code")}
             name="code"
             inputMode={useBackup ? "text" : "numeric"}
             autoComplete="one-time-code"
@@ -74,13 +76,13 @@ export default function LoginPage() {
             maxLength={useBackup ? 12 : 7}
             placeholder={useBackup ? "xxxxx-xxxxx" : "123 456"}
           />
-          <Button type="submit" loading={loading} className="w-full">Verify and sign in</Button>
+          <Button type="submit" loading={loading} className="w-full">{t("Verify and sign in")}</Button>
         </form>
         <div className="mt-6 flex items-center justify-between text-sm">
           <button type="button" className="font-medium text-fg hover:underline" onClick={() => { setUseBackup((b) => !b); setCode(""); setError(""); }}>
-            {useBackup ? "Use my authenticator app" : "Use a backup code"}
+            {t(useBackup ? "Use my authenticator app" : "Use a backup code")}
           </button>
-          <button type="button" className="text-fg-muted hover:underline" onClick={() => { setChallenge(null); setCode(""); setError(""); }}>Back</button>
+          <button type="button" className="text-fg-muted hover:underline" onClick={() => { setChallenge(null); setCode(""); setError(""); }}>{t("Back")}</button>
         </div>
       </>
     );
@@ -88,13 +90,13 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-fg">Welcome back</h1>
-      <p className="mt-1.5 text-sm text-fg-muted">Sign in to your Ivory Hall account.</p>
+      <h1 className="font-display text-2xl text-fg">{t("Welcome back")}</h1>
+      <p className="mt-1.5 text-sm text-fg-muted">{t("Sign in to your Ivory Hall account.")}</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         <Alert type="error">{error}</Alert>
         <TextField
-          label="Email address"
+          label={t("Email address")}
           name="email"
           type="email"
           autoComplete="email"
@@ -103,7 +105,7 @@ export default function LoginPage() {
           onChange={onChange}
         />
         <TextField
-          label="Password"
+          label={t("Password")}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -113,18 +115,18 @@ export default function LoginPage() {
         />
         <div className="-mt-1 text-right">
           <Link to="/forgot-password" className="text-xs font-medium text-fg hover:underline">
-            Forgot password?
+            {t("Forgot password?")}
           </Link>
         </div>
         <Button type="submit" loading={loading} className="w-full">
-          Sign in
+          {t("Sign in")}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-fg-muted">
-        New parent?{" "}
+        {t("New parent?")}{" "}
         <Link to="/register" className="font-medium text-fg hover:underline">
-          Create an account
+          {t("Create an account")}
         </Link>
       </p>
     </>
