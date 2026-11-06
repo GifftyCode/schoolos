@@ -5,9 +5,11 @@ import { TextField } from "../../components/ui/TextField";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useT } from "../../lib/i18n";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 
 export default function ResetPasswordPage() {
+  const t = useT();
   const [params] = useSearchParams();
   const token = params.get("token");
   const isInvite = params.get("invite") === "1";
@@ -23,7 +25,7 @@ export default function ResetPasswordPage() {
     setError("");
     setFieldErrors({});
     if (form.password !== form.confirm) {
-      setFieldErrors({ confirm: "Passwords do not match" });
+      setFieldErrors({ confirm: t("Passwords do not match") });
       return;
     }
     setLoading(true);
@@ -42,13 +44,13 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <>
-        <h1 className="font-display text-2xl text-fg">Link not valid</h1>
+        <h1 className="font-display text-2xl text-fg">{t("Link not valid")}</h1>
         <div className="mt-6">
-          <Alert type="error">This reset link is missing its token. Request a new one.</Alert>
+          <Alert type="error">{t("This reset link is missing its token. Request a new one.")}</Alert>
         </div>
         <p className="mt-6 text-center text-sm">
           <Link to="/forgot-password" className="font-medium text-fg hover:underline">
-            Request a new link
+            {t("Request a new link")}
           </Link>
         </p>
       </>
@@ -58,21 +60,21 @@ export default function ResetPasswordPage() {
   return (
     <>
       <h1 className="font-display text-2xl text-fg">
-        {isInvite ? "Set up your account" : "Choose a new password"}
+        {t(isInvite ? "Set up your account" : "Choose a new password")}
       </h1>
       <p className="mt-1.5 text-sm text-fg-muted">
-        {isInvite ? "Create a password to finish setting up your account. " : ""}Use at least 8 characters.
+        {isInvite ? t("Create a password to finish setting up your account.") + " " : ""}{t("Use at least 8 characters.")}
       </p>
 
       {done ? (
         <div className="mt-8">
-          <Alert type="success">Password updated. Redirecting you to sign in…</Alert>
+          <Alert type="success">{t("Password updated. Redirecting you to sign in…")}</Alert>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
           <Alert type="error">{error}</Alert>
           <TextField
-            label="New password"
+            label={t("New password")}
             name="password"
             type="password"
             autoComplete="new-password"
@@ -82,7 +84,7 @@ export default function ResetPasswordPage() {
             onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
           />
           <TextField
-            label="Confirm new password"
+            label={t("Confirm new password")}
             name="confirm"
             type="password"
             autoComplete="new-password"
@@ -92,7 +94,7 @@ export default function ResetPasswordPage() {
             onChange={(e) => setForm((f) => ({ ...f, confirm: e.target.value }))}
           />
           <Button type="submit" loading={loading} className="w-full">
-            {isInvite ? "Create password" : "Update password"}
+            {t(isInvite ? "Create password" : "Update password")}
           </Button>
         </form>
       )}

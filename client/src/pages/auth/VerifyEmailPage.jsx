@@ -4,9 +4,11 @@ import { Loader2 } from "lucide-react";
 import { authApi } from "../../api/authApi";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useT } from "../../lib/i18n";
 import { useAuth } from "../../context/AuthContext";
 
 export default function VerifyEmailPage() {
+  const t = useT();
   const [params] = useSearchParams();
   const token = params.get("token");
   const { user, setUser } = useAuth();
@@ -33,19 +35,19 @@ export default function VerifyEmailPage() {
 
   return (
     <>
-      <h1 className="font-display text-2xl text-fg">Email verification</h1>
+      <h1 className="font-display text-2xl text-fg">{t("Email verification")}</h1>
       <div className="mt-8" aria-live="polite">
         {state === "loading" && (
           <p className="flex items-center gap-2 text-sm text-fg-muted">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Verifying your email…
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t("Verifying your email…")}
           </p>
         )}
-        {state === "success" && <Alert type="success">Your email has been verified. Thank you!</Alert>}
-        {state === "error" && <Alert type="error">{message}</Alert>}
+        {state === "success" && <Alert type="success">{t("Your email has been verified. Thank you!")}</Alert>}
+        {state === "error" && <Alert type="error">{t(message)}</Alert>}
       </div>
       <p className="mt-6 text-center text-sm">
         <Link to={user ? "/dashboard" : "/login"} className="font-medium text-fg hover:underline">
-          {user ? "Go to dashboard" : "Go to sign in"}
+          {t(user ? "Go to dashboard" : "Go to sign in")}
         </Link>
       </p>
     </>
