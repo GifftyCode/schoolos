@@ -120,14 +120,35 @@ The portal can be installed to a phone or computer's home screen (Chrome and Edg
 - To change the installed icon, edit `client/public/favicon.svg` and regenerate the PNGs in `client/public/icons/`.
 - If an update ever misbehaves, bump the cache names (`ih-shell-v1`, `ih-assets-v1`) in `client/public/sw.js`; old caches are deleted automatically when the new worker activates.
 
-## 10. Scaling notes
+## 10. Setting up for another country
+
+The platform was built for Nigeria and is the default, but one setting changes how everything is written for a school elsewhere. Set these on the **server** before first start:
+
+| Variable | Example | What it controls |
+|---|---|---|
+| `SCHOOL_COUNTRY` | `GH`, `KE`, `ZA`, `GB`, `US` | Phone number rules (local formats such as `024 412 3456` or `07911 123456` are understood), the public website's language tag, and the bank-account format (10 digits only in Nigeria; elsewhere account numbers and IBANs are accepted). |
+| `SCHOOL_LOCALE` | `en-GB` | How dates and numbers are written. Defaults to English as written in that country (`en-US` puts the month first); set `en-GB` for day-first anywhere. |
+| `DEFAULT_TIMEZONE` | `Africa/Accra`, `Europe/London` | The school's clock for attendance dates, reminders (never sent at night), timetables and calendar feeds. |
+| `DEFAULT_CURRENCY` | `GHS`, `GBP`, `USD` | The currency a new installation starts with (administrators can change it later in Settings). Money is shown in the local style with the right symbol. |
+
+What follows automatically: every screen, PDF receipt and statement, email, text message and the public website use the same profile. Grading scales include IB (1 to 7), UK GCSE (9 to 1) and A-level, American letter grades, Cambridge IGCSE, WAEC, and the Nigerian A to F, each editable.
+
+**Things to do differently outside Nigeria**
+
+- **Payroll:** the tax bands, pension and housing-fund rates start as Nigerian figures. The screen says so and asks you to replace every figure (set anything that doesn't apply to 0) and have your accountant confirm them. We have not built other countries' tax tables, because wrong tax figures are worse than none.
+- **Online card payments:** Paystack works for schools in Nigeria, Ghana, South Africa and Kenya. Elsewhere, leave `PAYSTACK_SECRET_KEY` unset: online payment is then simply switched off, and cash, transfer and cheque payments are recorded as usual. Another gateway (such as Stripe) would need to be added.
+- **Text messages:** set `SMS_DRIVER=twilio` with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (a Twilio number, or a sender name your country allows). `termii` is the cheaper local route in Nigeria. WhatsApp and email work worldwide.
+- **Language:** the interface is in English. It does not yet translate into other languages.
+- **Data protection:** the privacy tools (data export and erasure) follow the Nigerian Data Protection Act. Other laws (GDPR, POPIA, and so on) are similar in spirit, but have your legal adviser check the wording and retention periods for your country.
+
+## 11. Scaling notes
 
 - The API is stateless: add instances behind a load balancer when CPU stays high. Set `TRUST_PROXY` to the number of proxies in front.
 - Rate-limit counters and the summary caches are per instance. That is correct for a single school. If you run many instances and want exact shared limits, move the rate limiter to a Redis store.
 - Database indexes for the hot queries are enforced by `server/tests/indexes.test.js`; if a change makes one of them scan a whole collection, the build fails.
 - Notifications are kept 180 days and email/SMS history 90 days (automatic expiry). The audit trail is kept indefinitely by design.
 
-## 11. When something goes wrong
+## 12. When something goes wrong
 
 | Symptom | First checks |
 |---|---|
