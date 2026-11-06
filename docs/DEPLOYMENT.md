@@ -43,8 +43,8 @@ Copy `server/.env.example` and `client/.env.example`. The server refuses to star
 4. Build the portal with `VITE_API_URL` set, and serve it over HTTPS.
 5. Sign in, then open **Settings** and set the school name, address, phone, email, academic year and terms, grading bands, and fee structures.
 6. **Payroll rates:** have the school's accountant confirm the tax, pension and housing-fund settings and save them. They are marked "unconfirmed" until then.
-7. **Bring in your existing people:** open **Import**, download the template, paste in the school's student and guardian list (and staff), and import. Rows with problems are explained and skipped, people already added are recognised, and you get a sign-in sheet to hand out (guardians and staff are emailed an invitation when email is configured). Import in batches of up to 500 rows; large files are saved a few rows at a time with a progress bar.
-8. Open **Website** and review the default wording, then add contact details and the first news post.
+7. **Bring in your existing people:** open **Import**, download the template, paste in the school's student and guardian list (and staff), and import. Rows with problems are explained and skipped, people already added are recognised, and you get a sign-in sheet to hand out (guardians and staff are emailed an invitation when email is configured). The file can be Excel (.xlsx) or CSV. Import in batches of up to 500 rows; large files are saved a few rows at a time with a progress bar.
+8. Open **Website** and review the default wording, then add contact details and the first news post. In **Photos**, add a photo of the school for the front page and others for the gallery (photos are made web-ready automatically in the browser and kept in the database, so a full 150-photo library is only tens of megabytes; they are public, so only upload what you would print).
 9. Place a test online payment with Paystack's test keys before switching to live keys.
 10. Point DNS at the services and confirm the padlock on every address.
 

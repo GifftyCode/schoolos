@@ -23,6 +23,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 | Input | Every write is validated with a schema; Mongo operators are stripped from input; duplicate query parameters collapsed; request bodies limited to 1 MB; uploads limited by type, size and file signature. |
 | Output | Server-rendered public pages escape everything; editors' formatting is limited to bold, italic, lists and `https` links, so no markup can be injected. CSV exports guard against spreadsheet formulas. |
 | Transport and headers | HTTPS required in production (server refuses an `http://` `CLIENT_URL`); `helmet` on the API; the portal's nginx sends a strict Content Security Policy, HSTS, `X-Frame-Options: DENY`, `Permissions-Policy` and `nosniff`. |
+| Uploads | Spreadsheets for import (.xlsx, CSV) are size-limited, and Excel files are opened by a small purpose-built reader with hard limits on unpacked size, entries and rows, and no XML parser (so no external-entity or zip-bomb tricks). Website photos accept only JPEG, PNG and WebP, identified from their real bytes (never the claimed type or name), with SVG refused because it can carry scripts; sizes are capped, hidden location data is stripped in the browser, and photos are served with `nosniff`. |
 | WhatsApp | Opt-in only: a person must tick the consent box (tied to their number) and choose topics; consent is withdrawn with one tap or by replying STOP. Messages use one fixed, Meta-approved template, so no free-form personal data is pushed. Webhook calls must carry Meta's HMAC-SHA256 signature. Consent changes are recorded in the audit trail. |
 | Payments | Paystack webhooks are verified with HMAC-SHA512 over the raw body; amounts are re-checked server-side; a gateway reference can only be recorded once. |
 | Privacy (NDPA) | Data export for any person; erasure requests that anonymise while keeping legally required records; sensitive health data restricted by role. |
@@ -35,7 +36,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 
 - **Registration reveals whether an email is already registered** ("an account with this email already exists"). Hiding it would make sign-up confusing for parents; sign-in and password reset do not reveal it. Rate limits slow enumeration.
 - **Rate limits and caches are per server instance.** Fine for one school; use a shared store if you scale to many instances.
-- **Public website images are not supported yet** (uploads are private by design), so the site has no image-upload attack surface.
+- **Website photos are public by design** and kept in the database (not the private file store). The server doesn't re-encode them, so it relies on the checks above rather than on cleaning the image itself.
 - **Two-factor uses authenticator apps only** (no SMS codes, which can be intercepted). Principals and teachers may turn it on but are not required to.
 - **Payroll and tax settings** reflect our reading of current Nigerian rules and must be confirmed by the school's accountant before the first payroll.
 - **A penetration test by an independent party** is advisable before launch. Automated tests and this review do not replace one.
