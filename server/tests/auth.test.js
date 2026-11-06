@@ -132,3 +132,21 @@ describe("password reset & email verification", () => {
     expect((await api().post("/api/auth/verify-email").send({ token: raw })).status).toBe(400);
   });
 });
+
+describe("interface language", () => {
+  it("is remembered on the account and comes back with the session", async () => {
+    const u = await createUser();
+    const { token } = await loginAs(u);
+    const set = await api().put("/api/auth/language").set(bearer(token)).send({ language: "fr" });
+    expect(set.status).toBe(200);
+    expect(set.body.data.user.language).toBe("fr");
+    const me = await api().get("/api/auth/me").set(bearer(token));
+    expect(me.body.data.user.language).toBe("fr");
+  });
+  it("rejects a language the app doesn't have, and anonymous callers", async () => {
+    const u = await createUser();
+    const { token } = await loginAs(u);
+    expect((await api().put("/api/auth/language").set(bearer(token)).send({ language: "xx" })).status).toBe(400);
+    expect((await api().put("/api/auth/language").send({ language: "fr" })).status).toBe(401);
+  });
+});

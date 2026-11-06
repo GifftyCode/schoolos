@@ -33,6 +33,10 @@ export const resetPasswordSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
+export const setLanguageSchema = z.object({
+  language: z.enum(["en", "fr"], { message: "Choose a supported language" }),
+});
+
 export const verifyEmailSchema = z.object({
   token: z.string().min(1, "Verification token is missing"),
 });

@@ -200,6 +200,12 @@ export const getMe = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { user: req.user.toSafeJSON() } });
 });
 
+// PUT /api/auth/language — remember the interface language so it follows the person to any device
+export const setLanguage = asyncHandler(async (req, res) => {
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: { language: req.body.language } }, { new: true });
+  res.json({ success: true, data: { user: user.toSafeJSON() } });
+});
+
 // POST /api/auth/change-password
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;

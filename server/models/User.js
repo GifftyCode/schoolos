@@ -24,6 +24,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ALL_ROLES, required: true, index: true },
     phone: { type: String, trim: true },
     avatarUrl: { type: String },
+    /** Interface language the person chose (a code from the client's list). Unset = follow the browser. */
+    language: { type: String, enum: ["en", "fr"] },
 
     isActive: { type: Boolean, default: true },
     isEmailVerified: { type: Boolean, default: false },

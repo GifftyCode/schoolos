@@ -8,6 +8,7 @@ import {
   logout,
   getMe,
   changePassword,
+  setLanguage,
   forgotPassword,
   resetPassword,
   verifyEmail,
@@ -25,6 +26,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  setLanguageSchema,
 } from "../validators/authValidators.js";
 
 const router = Router();
@@ -65,6 +67,7 @@ router.post("/resend-verification", protect, mailLimiter, resendVerification);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);
+router.put("/language", protect, validate(setLanguageSchema), setLanguage);
 router.post("/change-password", protect, validate(changePasswordSchema), changePassword);
 
 export default router;
