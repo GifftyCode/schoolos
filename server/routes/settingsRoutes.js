@@ -4,6 +4,7 @@ import { validate } from "../middleware/validate.js";
 import { ROLES } from "../utils/roles.js";
 import {
   getSettings,
+  getRegion,
   updateSettings,
   updateGradingBands,
   createAcademicYear,
@@ -20,6 +21,7 @@ import {
 const router = Router();
 const canManage = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
 
+router.get("/region", getRegion); // public: it only says how the school writes dates, money and phone numbers
 router.get("/", protect, getSettings);
 router.patch("/", protect, canManage, validate(updateSettingsSchema), updateSettings);
 router.patch(

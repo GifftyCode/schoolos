@@ -2,6 +2,8 @@ import PDFDocument from "pdfkit";
 import path from "path";
 import { fileURLToPath } from "url";
 import { ordinal } from "../utils/reportCardMath.js";
+import { REGION } from "../config/region.js";
+import { env } from "../config/env.js";
 
 const FONT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "fonts");
 const C = { navy: "#0f1a2b", gold: "#b8965a", text: "#23262b", muted: "#647289", tint: "#f6f1e6", line: "#e4dfd3", danger: "#b42318" };
@@ -221,7 +223,7 @@ export function renderReportCard({ school, student, yearLabel, termLabel, card, 
   signatures(doc, ["Class teacher", "Principal", "Parent / guardian"]);
 
   if (!published) draftWatermark(doc);
-  footers(doc, school, `Generated ${generatedAt.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}${published ? "" : "  ·  Not yet published"}`);
+  footers(doc, school, `Generated ${generatedAt.toLocaleDateString(REGION.locale, { day: "numeric", month: "long", year: "numeric" })}${published ? "" : "  ·  Not yet published"}`);
   return toBuffer(doc);
 }
 
@@ -257,19 +259,19 @@ export function renderTranscript({ school, student, terms, bands, generatedAt = 
 
   gradingKey(doc, bands);
   signatures(doc, ["Registrar", "Principal"]);
-  footers(doc, school, `Issued ${generatedAt.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}`);
+  footers(doc, school, `Issued ${generatedAt.toLocaleDateString(REGION.locale, { day: "numeric", month: "long", year: "numeric" })}`);
   return toBuffer(doc);
 }
 
 // ── Finance documents ─────────────────────────────────────────────────────────
 
-const money = (n, currency = "NGN") =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n ?? 0);
-const day = (d) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const money = (n, currency = env.DEFAULT_CURRENCY) =>
+  new Intl.NumberFormat(REGION.locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n ?? 0);
+const day = (d) => new Date(d).toLocaleDateString(REGION.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const METHODS = { cash: "Cash", bank_transfer: "Bank transfer", card: "Card", cheque: "Cheque", other: "Other", paystack: "Paid online (Paystack)" };
 
 /** A payment receipt. @returns {Promise<Buffer>} */
-export function renderReceipt({ school, student, invoice, payment, balanceAfter, currency = "NGN", generatedAt = new Date() }) {
+export function renderReceipt({ school, student, invoice, payment, balanceAfter, currency = env.DEFAULT_CURRENCY, generatedAt = new Date() }) {
   const doc = newDoc(`Receipt ${payment.receiptNumber}`);
   letterhead(doc, school, "Payment receipt", `Receipt ${payment.receiptNumber}`);
 
@@ -310,7 +312,7 @@ export function renderReceipt({ school, student, invoice, payment, balanceAfter,
 }
 
 /** A statement of everything billed and paid for one student. @returns {Promise<Buffer>} */
-export function renderStatement({ school, student, invoices, payments, currency = "NGN", scope, generatedAt = new Date() }) {
+export function renderStatement({ school, student, invoices, payments, currency = env.DEFAULT_CURRENCY, scope, generatedAt = new Date() }) {
   const doc = newDoc(`Fee statement — ${student.name}`);
   letterhead(doc, school, "Fee statement", scope ? `${scope}` : "All terms");
 
@@ -352,10 +354,10 @@ export function renderStatement({ school, student, invoices, payments, currency 
 }
 
 /** A payslip for one person for one month. @returns {Promise<Buffer>} */
-export function renderPayslip({ school, line, period, status, paidAt, currency = "NGN", generatedAt = new Date() }) {
+export function renderPayslip({ school, line, period, status, paidAt, currency = env.DEFAULT_CURRENCY, generatedAt = new Date() }) {
   const doc = newDoc(`Payslip ${period} — ${line.name}`);
   const [y, m] = period.split("-").map(Number);
-  const monthName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-NG", { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthName = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(REGION.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   letterhead(doc, school, "Payslip", `${monthName}`);
 
   const masked = line.bank?.accountNumber ? `${line.bank.name ? `${line.bank.name}  ` : ""}•••• ${line.bank.accountNumber.slice(-4)}` : "—";

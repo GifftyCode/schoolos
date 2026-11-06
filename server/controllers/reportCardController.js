@@ -8,6 +8,7 @@ import { assertCanViewStudent, isClassTeacherOf } from "../utils/studentAccess.j
 import { computeReportCard } from "../services/reportCardService.js";
 import { renderReportCard, renderTranscript } from "../services/pdfReports.js";
 import { ROLES } from "../utils/roles.js";
+import { REGION } from "../config/region.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
@@ -227,7 +228,7 @@ export const downloadTranscriptPdf = asyncHandler(async (req, res) => {
     school: schoolInfo(settings),
     student: {
       ...studentInfo(student),
-      admissionDate: student.admissionDate ? new Date(student.admissionDate).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : undefined,
+      admissionDate: student.admissionDate ? new Date(student.admissionDate).toLocaleDateString(REGION.locale, { day: "numeric", month: "long", year: "numeric" }) : undefined,
     },
     terms: terms.map((t) => ({ yearLabel: t.year.label, termLabel: t.term.name, card: t.card })),
     bands: settings.gradingBands,

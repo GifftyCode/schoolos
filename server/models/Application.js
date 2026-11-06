@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { emit } from "../utils/domainEvents.js";
+import { env } from "../config/env.js";
 
 // Sensible defaults; admissions staff tick these off as physically/digitally
 // received. No file storage service is wired up yet (see PROJECT_STATE.md),
@@ -80,7 +81,7 @@ const applicationSchema = new mongoose.Schema(
 
     applicationFee: {
       amount: { type: Number, default: 0 },
-      currency: { type: String, default: "NGN" },
+      currency: { type: String, default: () => env.DEFAULT_CURRENCY },
       status: { type: String, enum: ["unpaid", "waived", "paid"], default: "unpaid" },
       paidAt: { type: Date, default: null },
       markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

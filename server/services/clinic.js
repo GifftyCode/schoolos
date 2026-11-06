@@ -7,10 +7,11 @@ import { ROLES } from "../utils/roles.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { guardianUserIds } from "./recipients.js";
 import { notifySafe } from "./notifications.js";
+import { REGION } from "../config/region.js";
 
 const DAY = 86_400_000;
 const sid = (x) => String(x?._id ?? x);
-const time = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
+const time = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: REGION.timezone });
 export const FEVER = 38;
 
 /** Does this visit warrant telling the family right away? Routine plasters and rests don't, everything else does. */

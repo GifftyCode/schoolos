@@ -4,9 +4,10 @@ import NewsPost from "../models/NewsPost.js";
 import SiteImage from "../models/SiteImage.js";
 import { env } from "../config/env.js";
 import { esc, plainText, renderRichText } from "./richText.js";
+import { REGION } from "../config/region.js";
 
 const KIND = { news: "News", event: "Event", achievement: "Achievement" };
-const fmtDate = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
+const fmtDate = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: REGION.timezone, day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
 const isoDay = (d) => new Date(d).toISOString();
 const listOr = (v, fallback) => (Array.isArray(v) && v.length ? v : fallback);
 const has = (v) => typeof v === "string" && v.trim().length > 0;
@@ -82,7 +83,7 @@ function layout({ site, base, path, title, description, body, jsonLd = [], type 
   const social = Object.entries(site.social).filter(([, v]) => v);
   const ld = [{ "@context": "https://schema.org", "@type": "EducationalOrganization", name: site.name, url: base, ...(site.contact.phone && { telephone: site.contact.phone }), ...(site.contact.email && { email: site.contact.email }), ...(site.contact.address && { address: { "@type": "PostalAddress", streetAddress: site.contact.address, addressCountry: "NG" } }), ...(social.length && { sameAs: social.map(([, v]) => v) }) }, ...jsonLd];
   return `<!doctype html>
-<html lang="en-NG">
+<html lang="${REGION.locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

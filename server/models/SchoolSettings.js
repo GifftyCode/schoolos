@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { env } from "../config/env.js";
 
 // Deliberately a singleton: exactly one document ever exists (enforced by
 // always using SchoolSettings.getSettings() below rather than .find()/.create()
@@ -35,8 +36,8 @@ const schoolSettingsSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
     email: { type: String, trim: true },
 
-    currency: { type: String, default: "NGN" }, // ISO 4217 code, never hardcode symbols elsewhere
-    timezone: { type: String, default: "Africa/Lagos" },
+    currency: { type: String, default: () => env.DEFAULT_CURRENCY }, // ISO 4217 code, never hardcode symbols elsewhere
+    timezone: { type: String, default: () => env.DEFAULT_TIMEZONE },
 
     // Used to auto-generate a student's login email when the admin doesn't
     // type one in at enrollment (many secondary-school students don't have

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountNumberHint, isValidAccountNumber } from "../utils/bankAccount.js";
 
 const money = z.coerce.number().min(0).max(1_000_000_000);
 const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use a month like 2026-11");
@@ -17,7 +18,7 @@ export const compensationSchema = z.object({
 
 export const profileSchema = z.object({
   bankName: z.string().trim().max(80).optional(),
-  accountNumber: z.string().trim().regex(/^\d{10}$/, "Nigerian account numbers have 10 digits").or(z.literal("")).optional(),
+  accountNumber: z.string().trim().refine((v) => v === "" || isValidAccountNumber(v), { message: accountNumberHint() }).optional(),
   accountName: z.string().trim().max(120).optional(),
   pfa: z.string().trim().max(80).optional(),
   rsaPin: z.string().trim().max(20).optional(),

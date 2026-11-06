@@ -20,6 +20,9 @@ process.env.WHATSAPP_ACCESS_TOKEN = "test-whatsapp-token";
 process.env.WHATSAPP_PHONE_NUMBER_ID = "1234567890";
 process.env.WHATSAPP_APP_SECRET = "test-whatsapp-app-secret";
 process.env.WHATSAPP_VERIFY_TOKEN = "test-verify-token";
+process.env.TWILIO_ACCOUNT_SID = "ACtest0123456789";
+process.env.TWILIO_AUTH_TOKEN = "twilio-test-token";
+process.env.TWILIO_FROM = "+15005550006";
 process.env.BCRYPT_ROUNDS = "4"; // fast hashing; production keeps 12
 process.env.WORKERS_ENABLED = "false"; // tests run the outbox and scheduler explicitly
 // Tests log in constantly from one IP; production limits stay at their defaults.

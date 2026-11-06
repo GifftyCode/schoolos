@@ -17,14 +17,16 @@ import SchoolSettings from "../models/SchoolSettings.js";
 import { on } from "../utils/domainEvents.js";
 import { classFamilyUserIds, familyUserIds, guardianUserIds } from "./recipients.js";
 import { notifySafe } from "./notifications.js";
+import { REGION } from "../config/region.js";
+import { env } from "../config/env.js";
 
 // Who gets told what, and when. Controllers announce events; this file turns them into
 // notifications. Everything here is idempotent (dedupeKey), so a retry, a second click or
 // a re-saved register can never message a family twice.
 
-const dateLong = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
+const dateLong = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
-const money = (n, currency = "NGN") => new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n);
+const money = (n, currency = env.DEFAULT_CURRENCY) => new Intl.NumberFormat(REGION.locale, { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n);
 const names = (s) => ({ first: s.user.firstName, full: `${s.user.firstName} ${s.user.lastName}` });
 
 const withNames = (ids) => Student.find({ _id: { $in: ids } }).populate("user", "firstName lastName").select("user guardians.parent");
@@ -232,7 +234,7 @@ on("payroll.approved", async ({ runId }) => {
   const run = await PayrollRun.findById(runId).select("period lines.user");
   if (!run) return;
   const [y, m] = run.period.split("-").map(Number);
-  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-NG", { month: "long", year: "numeric", timeZone: "UTC" });
+  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(REGION.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   // Deliberately says nothing about amounts: notifications can be read over a shoulder or in a mail preview.
   await notifySafe({
     users: run.lines.map((l) => l.user),

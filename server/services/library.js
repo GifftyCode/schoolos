@@ -12,11 +12,12 @@ import { ROLES } from "../utils/roles.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { guardianUserIds } from "./recipients.js";
 import { notifySafe } from "./notifications.js";
+import { REGION } from "../config/region.js";
 
 const DAY = 86_400_000;
 const round2 = (n) => Math.round(n * 100) / 100;
-const money = (n, currency) => new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
-const dateLong = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(d));
+const money = (n, currency) => new Intl.NumberFormat(REGION.locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+const dateLong = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(d));
 const sid = (x) => String(x?._id ?? x);
 
 /** Students and staff can borrow. Parents and the signed-out can only browse. */

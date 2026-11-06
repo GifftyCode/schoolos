@@ -7,6 +7,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { emit } from "../utils/domainEvents.js";
 import { computePay } from "../utils/payrollMath.js";
 import { workingDays } from "./leave.js";
+import { env } from "../config/env.js";
 
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const sid = (x) => String(x?._id ?? x);
@@ -140,13 +141,13 @@ export async function markPaid(run, user, { reference, paidAt }) {
 }
 
 /** The bank transfer schedule for an approved run, as CSV. Cells that a spreadsheet could read as a formula are neutralised. */
-export function bankCsv(run) {
+export function bankCsv(run, currency = env.DEFAULT_CURRENCY) {
   const cell = (v) => {
     let s = String(v ?? "");
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = [["Staff ID", "Account name", "Bank", "Account number", "Amount (NGN)", "Narration"]];
+  const rows = [["Staff ID", "Account name", "Bank", "Account number", `Amount (${currency})`, "Narration"]];
   const narration = `Salary ${run.period}`;
   for (const l of run.lines) rows.push([l.staffId, l.bank?.accountName || l.name, l.bank?.name || "", l.bank?.accountNumber || "", l.net.toFixed(2), narration]);
   return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

@@ -10,10 +10,11 @@ import { runTransportReminders } from "./transport.js";
 import { runClinicReminders } from "./clinic.js";
 import { runInventoryReminders } from "./inventory.js";
 import { runBoardingReminders } from "./boarding.js";
+import { REGION } from "../config/region.js";
 
 const DAY = 86_400_000;
-const money = (n, currency) => new Intl.NumberFormat("en-NG", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
-const dateLong = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
+const money = (n, currency) => new Intl.NumberFormat(REGION.locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+const dateLong = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
 
 /**
  * Fee reminders: three days before an invoice is due, the day after it becomes overdue,

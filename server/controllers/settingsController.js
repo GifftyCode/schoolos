@@ -1,6 +1,7 @@
 import SchoolSettings from "../models/SchoolSettings.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { REGION } from "../config/region.js";
 
 // GET /api/settings — readable by any authenticated user (frontend needs
 // currency/school name everywhere), writes are admin-only (enforced in routes).
@@ -57,4 +58,12 @@ export const addTerm = asyncHandler(async (req, res) => {
   year.terms.push(req.body);
   await settings.save();
   res.status(201).json({ success: true, message: "Term added", data: { settings } });
+});
+
+// GET /api/settings/region (public): the school's regional profile, so every screen formats dates, money and phone
+// numbers the way people there write them. Nothing private is in it.
+export const getRegion = asyncHandler(async (req, res) => {
+  const settings = await SchoolSettings.getSettings();
+  res.set("Cache-Control", "public, max-age=300");
+  res.json({ success: true, data: { country: REGION.country, countryName: REGION.countryName, locale: REGION.locale, timezone: REGION.timezone, dial: REGION.dial, currency: settings.currency } });
 });

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { accountNumberHint, isValidAccountNumber } from "../utils/bankAccount.js";
 
 // One Staff profile per staff-role User (teacher, admin, accountant, etc).
 // Kept separate from User so employment-specific fields don't bloat the
@@ -20,7 +21,7 @@ const staffSchema = new mongoose.Schema(
     // Pay details used by payroll. Visible only to the person themselves, HR and administrators.
     payroll: {
       bankName: { type: String, trim: true, maxlength: 80 },
-      accountNumber: { type: String, trim: true, match: /^\d{10}$/ }, // Nigerian NUBAN
+      accountNumber: { type: String, trim: true, validate: { validator: (v) => !v || isValidAccountNumber(v), message: () => accountNumberHint() } }, // 10 digits in Nigeria (NUBAN), more flexible elsewhere
       accountName: { type: String, trim: true, maxlength: 120 },
       pfa: { type: String, trim: true, maxlength: 80 }, // pension fund administrator
       rsaPin: { type: String, trim: true, maxlength: 20 },

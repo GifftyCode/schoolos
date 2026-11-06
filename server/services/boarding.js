@@ -11,11 +11,12 @@ import { ROLES } from "../utils/roles.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { guardianUserIds } from "./recipients.js";
 import { notifySafe } from "./notifications.js";
+import { REGION } from "../config/region.js";
 
 const DAY = 86_400_000;
 const sid = (x) => String(x?._id ?? x);
-const clock = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
-const when = (d) => new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+const clock = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: REGION.timezone });
+const when = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: REGION.timezone, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
 
 // ── Who may do what ───────────────────────────────────────────────────────────
 

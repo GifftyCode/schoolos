@@ -12,6 +12,7 @@ import { getCurrentTerm } from "../utils/timetable.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { ROLES } from "../utils/roles.js";
 import { createCache } from "../utils/ttlCache.js";
+import { REGION } from "../config/region.js";
 
 export const ANALYTICS_LEADERS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 export const ANALYTICS_FINANCE = [...ANALYTICS_LEADERS, ROLES.ACCOUNTANT];
@@ -115,7 +116,7 @@ async function fees(term, currency) {
     Invoice.aggregate([{ $match: { status: { $in: ["unpaid", "partially_paid", "overdue"] }, dueDate: { $lt: new Date() } } }, { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: { $subtract: ["$totalAmount", "$amountPaid"] } } } }]),
     Payment.aggregate([
       { $match: { paidAt: { $gte: sixMonths } } },
-      { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: "Africa/Lagos" } }, total: { $sum: { $subtract: ["$amount", { $ifNull: ["$refundedAmount", 0] }] } } } },
+      { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: REGION.timezone } }, total: { $sum: { $subtract: ["$amount", { $ifNull: ["$refundedAmount", 0] }] } } } },
       { $sort: { _id: 1 } },
     ]),
     Invoice.aggregate([

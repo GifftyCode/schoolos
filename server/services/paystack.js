@@ -31,7 +31,7 @@ async function call(path, { method = "GET", body } = {}) {
   return json.data;
 }
 
-/** Start a payment. `amount` is in naira (the major unit); Paystack wants kobo. */
+/** Start a payment. `amount` is in the major unit (naira, cedis, rand, shillings); Paystack wants the minor unit (kobo, pesewas, cents). */
 export const initializeTransaction = ({ email, amount, currency, reference, callbackUrl, metadata }) =>
   call("/transaction/initialize", {
     method: "POST",

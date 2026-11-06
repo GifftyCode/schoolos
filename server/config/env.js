@@ -34,7 +34,10 @@ const schema = z
     WORKERS_ENABLED: z.enum(["true", "false"]).optional(),
     OUTBOX_INTERVAL_MS: z.coerce.number().int().min(1000).default(10_000),
     // SMS: "log" (default; prints instead of sending) or "termii" (Nigeria). More drivers slot into services/sms.js.
-    SMS_DRIVER: z.enum(["log", "termii"]).default("log"),
+    SMS_DRIVER: z.enum(["log", "termii", "twilio"]).default("log"),
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_FROM: z.string().optional(), // a Twilio number (+14155550100) or an approved alphanumeric sender name
     TERMII_API_KEY: z.string().optional(),
     TERMII_SENDER_ID: z.string().default("IvoryHall"),
     // Online card/bank payments (Paystack). Without a secret key, online payment is simply switched off.
@@ -65,6 +68,10 @@ const schema = z
     EMAIL_FROM: z.string().default("Ivory Hall <onboarding@resend.dev>"),
     SCHOOL_NAME: z.string().default("Ivory Hall International School"),
     DEFAULT_CURRENCY: z.string().default("NGN"),
+    // Where the school is. One school per deployment, so these are set once: dates, times, phone numbers and number
+    // formats all follow them. See docs/DEPLOYMENT.md, "Setting up for another country".
+    SCHOOL_COUNTRY: z.string().length(2, "SCHOOL_COUNTRY is a 2-letter country code, e.g. NG, GH, KE, ZA, GB, US").transform((s) => s.toUpperCase()).default("NG"),
+    SCHOOL_LOCALE: z.string().optional(), // e.g. en-GB. Defaults to English as written in the school's country.
     DEFAULT_TIMEZONE: z.string().default("Africa/Lagos"),
   })
   .superRefine((v, ctx) => {

@@ -55,7 +55,7 @@ export const REPORTS = [
     roles: [...LEADERS, ROLES.ACCOUNTANT],
     filters: [
       { key: "overdueOnly", label: "Show", type: "select", default: "", options: [["", "All unpaid invoices"], ["1", "Past due date only"]] },
-      { key: "minBalance", label: "Balance at least (₦)", type: "text", placeholder: "e.g. 50000" },
+      { key: "minBalance", label: "Balance at least", type: "text", placeholder: "e.g. 50000" },
     ],
     async build(f) {
       const q = { status: { $in: ["unpaid", "partially_paid", "overdue"] } };
