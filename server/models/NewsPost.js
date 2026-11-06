@@ -14,6 +14,8 @@ const newsSchema = new mongoose.Schema(
     publishedAt: Date,
     /** For events: when it takes place. */
     eventDate: Date,
+    /** Optional picture shown on the post and its card. */
+    cover: { type: mongoose.Schema.Types.ObjectId, ref: "SiteImage", default: null },
     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true }

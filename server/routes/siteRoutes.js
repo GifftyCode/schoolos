@@ -15,6 +15,8 @@ const enquiryLimit = rateLimit({
 router.get("/", c.home);
 router.get("/about", c.about);
 router.get("/admissions", c.admissions);
+router.get("/gallery", c.gallery);
+router.get("/media/:id/:variant", c.media);
 router.get("/news", c.newsIndex);
 router.get("/news/:slug", c.post);
 router.get("/contact", c.contactPage);

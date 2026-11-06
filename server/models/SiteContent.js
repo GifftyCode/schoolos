@@ -6,7 +6,7 @@ const pair = (a, b) => ({ [a]: { type: String, trim: true, maxlength: 200 }, [b]
 // so the site looks finished from the first day and the school only changes what it wants to.
 const siteContentSchema = new mongoose.Schema(
   {
-    hero: { eyebrow: { type: String, trim: true, maxlength: 80 }, headline: { type: String, trim: true, maxlength: 120 }, subline: { type: String, trim: true, maxlength: 300 } },
+    hero: { image: { type: mongoose.Schema.Types.ObjectId, ref: "SiteImage", default: null }, eyebrow: { type: String, trim: true, maxlength: 80 }, headline: { type: String, trim: true, maxlength: 120 }, subline: { type: String, trim: true, maxlength: 300 } },
     stats: { type: [pair("value", "label")], default: undefined, validate: { validator: (v) => v.length <= 4, message: "At most 4 figures" } },
     about: { story: { type: String, trim: true, maxlength: 4000 }, values: { type: [pair("title", "text")], default: undefined } },
     programmes: { type: [pair("title", "text")], default: undefined, validate: { validator: (v) => v.length <= 8, message: "At most 8 programmes" } },

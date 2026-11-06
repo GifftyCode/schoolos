@@ -1,6 +1,7 @@
 import SchoolSettings from "../models/SchoolSettings.js";
 import SiteContent from "../models/SiteContent.js";
 import NewsPost from "../models/NewsPost.js";
+import SiteImage from "../models/SiteImage.js";
 import { env } from "../config/env.js";
 import { esc, plainText, renderRichText } from "./richText.js";
 
@@ -48,22 +49,33 @@ let siteCache = null;
 export const clearSiteCache = () => { siteCache = null; };
 export async function loadSite() {
   if (siteCache && siteCache.until > Date.now()) return siteCache.value;
-  const [settings, content] = await Promise.all([SchoolSettings.getSettings(), SiteContent.getContent()]);
+  const [settings, content, galleryCount] = await Promise.all([SchoolSettings.getSettings(), SiteContent.getContent(), SiteImage.countDocuments({ gallery: true })]);
   const value = withDefaults(content, settings);
+  const hero = content.hero?.image ? await SiteImage.findById(content.hero.image).select("alt width height thumb.width") : null;
+  value.heroImage = hero ? pic(hero) : null;
+  value.galleryCount = galleryCount;
   siteCache = { value, until: Date.now() + 30_000 };
   return value;
 }
 
-export const publishedNews = (limit, skip = 0) => NewsPost.find({ status: "published" }).sort({ publishedAt: -1 }).skip(skip).limit(limit);
+// Pictures. Only the small facts about an image are ever loaded for a page; the bytes are served from /media.
+const PIC_FIELDS = "alt caption width height thumb.width";
+export const pic = (i) => ({ id: String(i._id), alt: i.alt, caption: i.caption || "", width: i.width, height: i.height, thumbWidth: i.thumb?.width || Math.min(i.width, 640) });
+export const publishedNews = (limit, skip = 0) => NewsPost.find({ status: "published" }).sort({ publishedAt: -1 }).skip(skip).limit(limit).populate("cover", PIC_FIELDS);
+export const galleryImages = (limit = 200) => SiteImage.find({ gallery: true }).sort({ order: 1, createdAt: -1 }).limit(limit).select(PIC_FIELDS);
+
+/** <img> with its real size (so the page doesn't jump as it loads), a small and a large file for the browser to choose from, and lazy loading unless it's the first thing on the page. */
+const img = (i, { sizes = "(min-width: 62rem) 33vw, 100vw", first = false, cls = "" } = {}) =>
+  `<img${cls ? ` class="${cls}"` : ""} src="/media/${i.id}/thumb" srcset="/media/${i.id}/thumb ${i.thumbWidth}w, /media/${i.id}/full ${i.width}w" sizes="${sizes}" width="${i.width}" height="${i.height}" alt="${esc(i.alt)}" decoding="async"${first ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
 
 export function baseUrl(req) {
   return (env.PUBLIC_SITE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 }
 
 // ── Templates ─────────────────────────────────────────────────────────────────
-const NAV = [["/", "Home"], ["/about", "About"], ["/admissions", "Admissions"], ["/news", "News & events"], ["/contact", "Contact"]];
+const navFor = (site) => [["/", "Home"], ["/about", "About"], ["/admissions", "Admissions"], ...(site.galleryCount ? [["/gallery", "Gallery"]] : []), ["/news", "News & events"], ["/contact", "Contact"]];
 
-function layout({ site, base, path, title, description, body, jsonLd = [], type = "website", noindex = false, cssV }) {
+function layout({ site, base, path, title, description, body, jsonLd = [], type = "website", noindex = false, cssV, image = null }) {
   const url = `${base}${path}`;
   const fullTitle = path === "/" ? title : `${title} | ${site.short}`;
   const portal = env.CLIENT_URL.replace(/\/$/, "");
@@ -86,9 +98,13 @@ ${noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" cont
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:locale" content="en_NG">
-<meta name="twitter:card" content="summary">
+${image ? `<meta property="og:image" content="${esc(`${base}/media/${image.id}/full`)}">
+<meta property="og:image:width" content="${image.width}">
+<meta property="og:image:height" content="${image.height}">
+<meta property="og:image:alt" content="${esc(image.alt)}">
+<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <link rel="icon" href="${esc(portal)}/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/site-assets/site.css?v=${cssV}">
+${image ? `<link rel="preload" as="image" href="/media/${image.id}/thumb" imagesrcset="/media/${image.id}/thumb ${image.thumbWidth}w, /media/${image.id}/full ${image.width}w" imagesizes="(min-width: 62rem) 40vw, 100vw">\n` : ""}<link rel="stylesheet" href="/site-assets/site.css?v=${cssV}">
 ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
 <body>
@@ -99,7 +115,7 @@ ${ld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(
     <input type="checkbox" id="menu" class="menu-toggle" aria-label="Open menu">
     <label for="menu" class="menu-btn" aria-hidden="true"><span></span></label>
     <nav class="nav" aria-label="Main">
-      ${NAV.map(([href, label]) => `<a href="${href}"${href === path || (href !== "/" && path.startsWith(`${href}/`)) ? ' aria-current="page"' : ""}>${label}</a>`).join("")}
+      ${navFor(site).map(([href, label]) => `<a href="${href}"${href === path || (href !== "/" && path.startsWith(`${href}/`)) ? ' aria-current="page"' : ""}>${label}</a>`).join("")}
       <a class="btn btn-quiet" href="${esc(portal)}/login">Portal sign in</a>
       <a class="btn" href="${esc(portal)}/register">Apply now</a>
     </nav>
@@ -124,7 +140,8 @@ ${body}
 const cta = () => `<section class="band"><div class="wrap band-in"><div><h2>Ready to meet us?</h2><p>Apply online or send us a message. We reply within one working day.</p></div><p class="actions"><a class="btn btn-light" href="${esc(env.CLIENT_URL.replace(/\/$/, ""))}/register">Apply now</a><a class="btn btn-ghost" href="/contact">Book a visit</a></p></div></section>`;
 
 function newsCard(p) {
-  return `<article class="card"><p class="kicker">${esc(KIND[p.kind] ?? "News")} · <time datetime="${isoDay(p.publishedAt)}">${fmtDate(p.publishedAt)}</time></p><h3><a href="/news/${esc(p.slug)}">${esc(p.title)}</a></h3><p>${esc(p.summary)}</p><a class="more" href="/news/${esc(p.slug)}" aria-label="Read more: ${esc(p.title)}">Read more →</a></article>`;
+  const cover = p.cover ? pic(p.cover) : null;
+  return `<article class="card${cover ? " card-pic" : ""}">${cover ? `<a class="card-media" href="/news/${esc(p.slug)}" tabindex="-1" aria-hidden="true">${img(cover, { sizes: "(min-width: 62rem) 30vw, 100vw" })}</a>` : ""}<p class="kicker">${esc(KIND[p.kind] ?? "News")} · <time datetime="${isoDay(p.publishedAt)}">${fmtDate(p.publishedAt)}</time></p><h3><a href="/news/${esc(p.slug)}">${esc(p.title)}</a></h3><p>${esc(p.summary)}</p><a class="more" href="/news/${esc(p.slug)}" aria-label="Read more: ${esc(p.title)}">Read more →</a></article>`;
 }
 
 const head = (kicker, title, lead) => `<section class="page-head"><div class="wrap"><p class="eyebrow">${esc(kicker)}</p><h1>${esc(title)}</h1>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}</div></section>`;
@@ -134,12 +151,13 @@ export function pages(ctx) {
   const L = (o) => layout({ site, base, cssV, ...o });
   const portal = env.CLIENT_URL.replace(/\/$/, "");
   return {
-    home: (news) => L({
-      path: "/", title: site.seo.title, description: site.seo.description,
-      body: `<section class="hero"><div class="wrap hero-in"><p class="eyebrow">${esc(site.hero.eyebrow)}</p><h1>${esc(site.hero.headline)}</h1><p class="lead">${esc(site.hero.subline)}</p><p class="actions"><a class="btn btn-lg" href="${esc(portal)}/register">Apply now</a><a class="btn btn-lg btn-quiet" href="/contact">Book a visit</a></p></div></section>
+    home: (news, gallery = []) => L({
+      path: "/", title: site.seo.title, description: site.seo.description, image: site.heroImage,
+      body: `<section class="hero"><div class="wrap hero-in${site.heroImage ? " has-media" : ""}"><div class="hero-text"><p class="eyebrow">${esc(site.hero.eyebrow)}</p><h1>${esc(site.hero.headline)}</h1><p class="lead">${esc(site.hero.subline)}</p><p class="actions"><a class="btn btn-lg" href="${esc(portal)}/register">Apply now</a><a class="btn btn-lg btn-quiet" href="/contact">Book a visit</a></p></div>${site.heroImage ? `<figure class="hero-media">${img(site.heroImage, { first: true, sizes: "(min-width: 62rem) 40vw, 100vw" })}</figure>` : ""}</div></section>
 <section class="stats" aria-label="At a glance"><div class="wrap stats-in">${site.stats.map((s) => `<div><p class="stat">${esc(s.value)}</p><p class="muted">${esc(s.label)}</p></div>`).join("")}</div></section>
 <section class="section"><div class="wrap"><p class="eyebrow">Our programmes</p><h2>An education for every stage</h2><div class="grid">${site.programmes.map((p) => `<article class="card"><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`).join("")}</div></div></section>
 <section class="section alt"><div class="wrap split"><div><p class="eyebrow">About us</p><h2>A school that knows every child</h2><div class="prose">${renderRichText(site.about.story.split(/\n{2,}/)[0])}</div><p><a class="more" href="/about">Our story →</a></p></div><ul class="values">${site.about.values.map((v) => `<li><strong>${esc(v.title)}</strong><span>${esc(v.text)}</span></li>`).join("")}</ul></div></section>
+${gallery.length ? `<section class="section alt"><div class="wrap"><p class="eyebrow">Life at ${esc(site.short)}</p><h2>A look around</h2><ul class="strip" aria-label="Photos">${gallery.slice(0, 6).map((g) => `<li>${img(pic(g), { sizes: "(min-width: 62rem) 16vw, 33vw" })}</li>`).join("")}</ul><p><a class="more" href="/gallery">See the gallery →</a></p></div></section>` : ""}
 ${news.length ? `<section class="section"><div class="wrap"><p class="eyebrow">Latest</p><h2>News & events</h2><div class="grid">${news.map(newsCard).join("")}</div><p><a class="more" href="/news">All news →</a></p></div></section>` : ""}
 ${cta()}`,
     }),
@@ -157,9 +175,13 @@ ${cta()}`,
       body: `${head("News & events", "What's happening", "Stories, dates and achievements from across the school.")}<section class="section"><div class="wrap">${items.length ? `<div class="grid">${items.map(newsCard).join("")}</div>` : '<p class="muted">Nothing has been published yet. Please check back soon.</p>'}${pages_ > 1 ? `<nav class="pager" aria-label="Pages">${page > 1 ? `<a href="/news?page=${page - 1}">← Newer</a>` : "<span></span>"}<span>Page ${page} of ${pages_}</span>${page < pages_ ? `<a href="/news?page=${page + 1}">Older →</a>` : "<span></span>"}</nav>` : ""}</div></section>`,
     }),
     post: (p) => L({
-      path: `/news/${p.slug}`, title: p.title, description: p.summary, type: "article",
+      path: `/news/${p.slug}`, title: p.title, description: p.summary, type: "article", image: p.cover ? pic(p.cover) : null,
       jsonLd: [{ "@context": "https://schema.org", "@type": "Article", headline: p.title, description: p.summary, datePublished: isoDay(p.publishedAt), dateModified: isoDay(p.updatedAt), mainEntityOfPage: `${base}/news/${p.slug}`, publisher: { "@type": "Organization", name: site.name } }],
-      body: `<article><section class="page-head"><div class="wrap narrow"><p class="eyebrow">${esc(KIND[p.kind] ?? "News")} · <time datetime="${isoDay(p.publishedAt)}">${fmtDate(p.publishedAt)}</time></p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${p.kind === "event" && p.eventDate ? `<p class="event-date">Takes place on <time datetime="${isoDay(p.eventDate)}">${fmtDate(p.eventDate)}</time></p>` : ""}</div></section><section class="section"><div class="wrap narrow prose">${renderRichText(p.body)}<p><a class="more" href="/news">← All news</a></p></div></section></article>`,
+      body: `<article><section class="page-head"><div class="wrap narrow"><p class="eyebrow">${esc(KIND[p.kind] ?? "News")} · <time datetime="${isoDay(p.publishedAt)}">${fmtDate(p.publishedAt)}</time></p><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${p.kind === "event" && p.eventDate ? `<p class="event-date">Takes place on <time datetime="${isoDay(p.eventDate)}">${fmtDate(p.eventDate)}</time></p>` : ""}</div></section><section class="section"><div class="wrap narrow">${p.cover ? `<figure class="post-cover">${img(pic(p.cover), { first: true, sizes: "(min-width: 46rem) 46rem, 100vw" })}</figure>` : ""}<div class="prose">${renderRichText(p.body)}<p><a class="more" href="/news">← All news</a></p></div></div></section></article>`,
+    }),
+    gallery: (images) => L({
+      path: "/gallery", title: "Gallery", description: `Photos from around ${site.name}: lessons, events and everyday school life.`,
+      body: `${head("Gallery", "Life at the school", "Moments from lessons, events and everyday school life.")}<section class="section"><div class="wrap">${images.length ? `<ul class="gallery" aria-label="Photos">${images.map((g) => { const i = pic(g); return `<li><figure><a href="/media/${i.id}/full" aria-label="Open larger photo: ${esc(i.alt)}">${img(i, { sizes: "(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw" })}</a>${i.caption ? `<figcaption>${esc(i.caption)}</figcaption>` : ""}</figure></li>`; }).join("")}</ul>` : '<p class="muted">Photos will appear here soon.</p>'}</div></section>`,
     }),
     contact: ({ values = {}, errors = {}, sent = false } = {}) => L({
       path: "/contact", title: "Contact us", description: `Get in touch with ${site.name}: book a visit, ask about admissions or say hello.`,
