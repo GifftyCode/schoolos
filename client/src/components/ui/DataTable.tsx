@@ -35,7 +35,7 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft">
       {/* tabIndex lets keyboard users scroll wide tables */}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption ?? "Data table"}>
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption ?? "Data table"}>
         <table className="min-w-full text-sm" aria-busy={loading || undefined}>
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="bg-sunken/70">

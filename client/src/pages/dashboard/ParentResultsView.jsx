@@ -44,13 +44,13 @@ export default function ParentResultsView() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
           <p className="mt-1 text-sm text-fg-muted">Assessment scores and grades.</p>
         </div>
         {activeId && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <TranscriptButton studentId={activeId} />
             <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
           </div>

@@ -10,7 +10,7 @@ import { SidebarNav } from "./SidebarNav";
 
 export function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <Link to="/dashboard" className="flex items-center gap-3 rounded-control px-3 py-5" aria-label={`${brand.fullName} home`}>
+    <Link to="/dashboard" className="flex items-center gap-3 rounded-control px-3 py-5" aria-label={collapsed ? `${brand.fullName} home` : undefined}>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-gradient-to-br from-champagne-400 to-champagne-600 text-navy-950 shadow-soft">
         <GraduationCap className="h-5 w-5" aria-hidden="true" />
       </span>

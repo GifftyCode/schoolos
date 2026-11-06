@@ -12,7 +12,7 @@ interface EmptyStateProps {
   headingLevel?: 2 | 3;
 }
 
-export function EmptyState({ icon: Icon = Inbox, title, description, action, className, headingLevel = 3 }: EmptyStateProps) {
+export function EmptyState({ icon: Icon = Inbox, title, description, action, className, headingLevel = 2 }: EmptyStateProps) {
   const Heading = `h${headingLevel}` as const;
   return (
     <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>

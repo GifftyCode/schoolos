@@ -39,7 +39,7 @@ describe("overview", () => {
   it("shows value, low stock, warranties, waiting requests and recent movements, and passes axe", async () => {
     renderPage("/dashboard/inventory");
     expect(await screen.findByText("₦15,600")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "2 requests waiting" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Requests waiting\s*2/ })).toBeInTheDocument();
     expect(screen.getByText(/Markers/)).toBeInTheDocument();
     expect(screen.getByText("17 days")).toBeInTheDocument();
     expect(screen.getByText(/to Year 7/)).toBeInTheDocument();

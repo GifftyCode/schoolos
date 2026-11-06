@@ -26,7 +26,7 @@ export default function App() {
         <ErrorBoundary>
           <Suspense fallback={<div className="p-8"><PageLoader /></div>}>
             <Routes>
-              {/* Public marketing site arrives in Phase 6; until then, go to sign-in. */}
+              {/* The public website is served by the API host (see docs/DEPLOYMENT.md); on the portal itself, go to sign-in. */}
               <Route path="/" element={<Navigate to="/login" replace />} />
 
               {ComponentGallery && <Route path="/design" element={<ComponentGallery />} />}

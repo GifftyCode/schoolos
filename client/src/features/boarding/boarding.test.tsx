@@ -38,7 +38,7 @@ afterEach(() => { vi.restoreAllMocks(); role = "teacher"; });
 describe("overview", () => {
   it("shows beds, who's away, waiting requests and today's roll calls, and passes axe", async () => {
     renderAt();
-    expect(await screen.findByRole("button", { name: "2 exeat requests waiting" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Exeat requests waiting\s*2/ })).toBeInTheDocument();
     const house = screen.getByRole("list", { name: "Houses" });
     expect(within(house).getByText("2 of 6 beds in use · 4 free")).toBeInTheDocument();
     expect(within(house).getByText("1 away")).toBeInTheDocument();

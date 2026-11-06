@@ -31,6 +31,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Resuming a session rotates the refresh cookie, so two refreshes at the same instant (React's dev double-run, or two
+// tabs opening together) would make the loser look signed out. Share one request, and if another tab rotated the
+// cookie first, try once more: the browser now holds the new one.
+let resuming: ReturnType<typeof authApi.refresh> | null = null;
+function resumeSession() {
+  resuming ??= authApi.refresh()
+    .catch(async (e: { response?: { status?: number } }) => {
+      if (e?.response?.status !== 401) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+      return authApi.refresh();
+    })
+    .finally(() => { setTimeout(() => { resuming = null; }, 1000); });
+  return resuming;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
@@ -38,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await authApi.refresh();
+        const { data } = await resumeSession();
         setAccessToken(data.accessToken);
         setUser(data.user);
       } catch {

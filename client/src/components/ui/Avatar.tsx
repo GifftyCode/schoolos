@@ -21,9 +21,11 @@ interface AvatarProps {
   src?: string;
   size?: keyof typeof SIZES;
   className?: string;
+  /** Draw the initials with CSS, so they're decoration rather than text: the control around the avatar already has a proper name. */
+  textless?: boolean;
 }
 
-export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+export function Avatar({ name, src, size = "md", className, textless = false }: AvatarProps) {
   const [failed, setFailed] = useState(false);
   const initials = name
     .split(/\s+/)
@@ -46,7 +48,7 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
       {src && !failed ? (
         <img src={src} alt="" className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <span aria-hidden="true">{initials || "?"}</span>
+        <span aria-hidden="true" data-initials={initials || "?"} className={textless ? "after:content-[attr(data-initials)]" : undefined}>{textless ? null : initials || "?"}</span>
       )}
     </span>
   );

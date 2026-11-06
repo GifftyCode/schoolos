@@ -43,9 +43,9 @@ export function Agenda({ events, onSelect, empty }: { events: CalendarEvent[]; o
     <div className="space-y-5">
       {[...groups.entries()].map(([date, items]) => (
         <section key={date} aria-label={formatDate(date, { weekday: "long", day: "numeric", month: "long" })}>
-          <h3 className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+          <h2 className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
             {formatDate(date, { weekday: "long", day: "numeric", month: "long" })}
-          </h3>
+          </h2>
           <ul className="divide-y divide-line rounded-card border border-line bg-surface p-1 shadow-soft">
             {items.map((e) => <li key={e._id}><EventRow event={e} onClick={onSelect} /></li>)}
           </ul>

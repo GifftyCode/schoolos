@@ -44,7 +44,7 @@ export function StatTile({ label, value, hint, icon: Icon, tone = "default", to 
     </div>
   );
   return to ? (
-    <Link to={to} className="block rounded-card" aria-label={`${label}: open`}>
+    <Link to={to} className="block rounded-card">
       {body}
     </Link>
   ) : (

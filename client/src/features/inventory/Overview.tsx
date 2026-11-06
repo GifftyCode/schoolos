@@ -19,7 +19,7 @@ export function Overview({ onTab }: { onTab: (tab: string) => void }) {
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Stock items" value={data.items} /><Stat label="Stock value" value={formatCurrency(data.stockValue)} /><Stat label="Assets tracked" value={data.assets.total} />
-        <button type="button" onClick={() => onTab("requests")} className="text-left" aria-label={`${data.pendingRequests} requests waiting`}><Stat label="Requests waiting" value={data.pendingRequests} /></button>
+        <button type="button" onClick={() => onTab("requests")} className="text-left"><Stat label="Requests waiting" value={data.pendingRequests} /></button>
       </div>
       {data.lowStock.length > 0 && (
         <section aria-labelledby="low-h" className="space-y-2">

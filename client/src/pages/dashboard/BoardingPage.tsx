@@ -15,7 +15,7 @@ export default function BoardingPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const parent = user?.role === ROLES.PARENT;
-  const houses = useHouses();
+  const houses = useHouses(!parent); // families only see their own child, never the houses list
   if (parent) return (<><PageHeader title="Boarding" description="Where your child sleeps, who looks after them, and exeats." /><Family /></>);
 
   const list = houses.data?.houses.map((h) => ({ id: h.id, name: h.name })) ?? [];

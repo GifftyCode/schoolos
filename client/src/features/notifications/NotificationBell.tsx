@@ -22,10 +22,9 @@ export function NotificationBell() {
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none text-primary-fg"
-            >
-              {unread > 9 ? "9+" : unread}
-            </span>
+              data-count={unread > 9 ? "9+" : String(unread)}
+              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none text-primary-fg after:content-[attr(data-count)]"
+            />
           )}
         </Button>
       </DropdownMenuTrigger>

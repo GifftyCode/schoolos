@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { boardingApi } from "@/api/boardingApi";
 
 export const useOverview = () => useQuery({ queryKey: ["boarding", "overview"], queryFn: () => boardingApi.overview(), refetchInterval: 60_000 });
-export const useHouses = () => useQuery({ queryKey: ["boarding", "houses"], queryFn: () => boardingApi.houses() });
+export const useHouses = (enabled = true) => useQuery({ queryKey: ["boarding", "houses"], queryFn: () => boardingApi.houses(), enabled });
 export const useHouse = (id: string | null) => useQuery({ queryKey: ["boarding", "house", id], queryFn: () => boardingApi.house(id!), enabled: Boolean(id) });
 export const useExeats = (status: string, house: string) => useQuery({ queryKey: ["boarding", "exeats", status, house], queryFn: () => boardingApi.exeats({ status: status || undefined, house: house || undefined }), refetchInterval: 60_000 });
 export const useRoll = (id: string | null) => useQuery({ queryKey: ["boarding", "roll", id], queryFn: () => boardingApi.roll(id!), enabled: Boolean(id), refetchInterval: 15_000 });

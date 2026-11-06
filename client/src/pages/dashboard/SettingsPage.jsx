@@ -259,27 +259,31 @@ export default function SettingsPage() {
           {gradingBands.map((band, i) => (
             <div key={i} className="grid grid-cols-[4rem_5rem_5rem_1fr_auto] items-center gap-2">
               <input
+                aria-label={`Grade ${i + 1}: letter`}
                 value={band.grade}
                 onChange={(e) => updateBand(i, "grade", e.target.value)}
                 className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
+                aria-label={`Grade ${i + 1}: lowest percentage`}
                 type="number" min="0" max="100" value={band.minScore}
                 onChange={(e) => updateBand(i, "minScore", e.target.value)}
                 className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
+                aria-label={`Grade ${i + 1}: highest percentage`}
                 type="number" min="0" max="100" value={band.maxScore}
                 onChange={(e) => updateBand(i, "maxScore", e.target.value)}
                 className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
               <input
+                aria-label={`Grade ${i + 1}: remark`}
                 value={band.remark || ""}
                 onChange={(e) => updateBand(i, "remark", e.target.value)}
                 placeholder="e.g. Excellent"
                 className="w-full rounded-md border border-line px-2 py-1.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
               />
-              <button onClick={() => removeBand(i)} className="text-fg-subtle hover:text-danger" aria-label="Remove band">
+              <button type="button" onClick={() => removeBand(i)} className="text-fg-subtle hover:text-danger" aria-label={`Remove grade ${i + 1}`}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>

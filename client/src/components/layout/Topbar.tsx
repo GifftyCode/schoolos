@@ -61,14 +61,13 @@ export function Topbar({ onMenuClick, onSearchClick }: TopbarProps) {
         type="button"
         onClick={onSearchClick}
         className="hidden h-10 w-64 items-center gap-2.5 rounded-control border border-line bg-surface px-3 text-sm text-fg-subtle shadow-soft transition-colors hover:border-line-strong md:flex"
-        aria-label="Search and jump to a page"
         aria-keyshortcuts="Control+K Meta+K"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
-        <span className="flex-1 text-left">Jump to…</span>
+        <span className="flex-1 text-left">Jump to…<span className="sr-only"> (search pages and actions)</span></span>
         <kbd className="rounded-md border border-line px-1.5 py-0.5 text-[0.6875rem]">{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
-      <Button variant="ghost" size="icon" className="md:hidden" onClick={onSearchClick} aria-label="Search and jump to a page">
+      <Button variant="ghost" size="icon" className="md:hidden" onClick={onSearchClick} aria-label="Jump to a page (search)">
         <Search className="h-5 w-5" aria-hidden="true" />
       </Button>
 
@@ -87,9 +86,9 @@ export function Topbar({ onMenuClick, onSearchClick }: TopbarProps) {
           <button
             type="button"
             className="flex items-center gap-2.5 rounded-control py-1 pl-1 pr-2 transition-colors hover:bg-sunken"
-            aria-label={`Account menu for ${name}`}
           >
-            <Avatar name={name || "User"} size="sm" />
+            <span aria-hidden="true"><Avatar name={name || "User"} size="sm" textless /></span>
+            <span className="sr-only">Account menu</span>
             <span className="hidden text-left sm:block">
               <span className="block text-sm font-medium leading-tight text-fg">{name}</span>
               <span className="block text-xs leading-tight text-fg-subtle">{user && ROLE_LABELS[user.role]}</span>

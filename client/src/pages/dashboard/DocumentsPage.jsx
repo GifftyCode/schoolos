@@ -34,8 +34,7 @@ export default function DocumentsPage() {
     <div>
       <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Documents</h1>
       <p className="mt-1 text-sm text-fg-muted">
-        Documents you've uploaded for admissions applications. School-wide policy
-        and form documents will appear here too once that module is built.
+        The documents uploaded with your admissions applications, and whether the school has verified them.
       </p>
 
       {error && <div className="mt-4"><Alert type="error">{error}</Alert></div>}
@@ -53,7 +52,7 @@ export default function DocumentsPage() {
             { key: "verified", header: "Verified", render: (r) => (
               <StatusBadge status={r.verifiedByStaff ? "verified" : "pending_verification"} />
             ) },
-            { key: "action", header: "", render: (r) => (
+            { key: "action", header: <span className="sr-only">Actions</span>, render: (r) => (
               <Button
                 variant="ghost"
                 onClick={() => onDownload(r)}

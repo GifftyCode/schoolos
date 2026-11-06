@@ -20,7 +20,7 @@ export function Overview({ onTab }: { onTab: (tab: string) => void }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-3">
-        <button type="button" className="text-left" onClick={() => onTab("exeats")} aria-label={`${data.pendingExeats} exeat requests waiting`}><Stat label="Exeat requests waiting" value={data.pendingExeats} /></button>
+        <button type="button" className="text-left" onClick={() => onTab("exeats")}><Stat label="Exeat requests waiting" value={data.pendingExeats} /></button>
         <Stat label="Boarders away" value={data.away} />
         <Stat label="Overdue back" value={data.overdue} warn={data.overdue > 0} />
       </div>

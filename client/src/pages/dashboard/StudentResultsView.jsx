@@ -40,7 +40,7 @@ export default function StudentResultsView() {
           <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
           <p className="mt-1 text-sm text-fg-muted">Your assessment scores and grades.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {studentId && <TranscriptButton studentId={studentId} />}
           <Button variant="outline" onClick={() => setReportCardOpen(true)}>View report card</Button>
         </div>
