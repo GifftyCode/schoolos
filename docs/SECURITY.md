@@ -39,6 +39,7 @@ Last reviewed with the Phase 7 hardening pass. This lists what protects the syst
 - **Website photos are public by design** and kept in the database (not the private file store). The server doesn't re-encode them, so it relies on the checks above rather than on cleaning the image itself.
 - **Two-factor uses authenticator apps only** (no SMS codes, which can be intercepted). Principals and teachers may turn it on but are not required to.
 - **Payroll and tax settings** reflect our reading of current Nigerian rules and must be confirmed by the school's accountant before the first payroll.
+- **Offline registers are kept on the teacher's device.** Teachers and form tutors get today's class lists and any unsent registers stored in the browser (IndexedDB), refreshed within 36 hours, plus a remembered name and role that lets the app open offline for up to 12 hours. All of it is wiped at sign-out. The service worker still never caches API responses. On shared devices, teachers should sign out, and browsers should not be shared between people.
 - **A penetration test by an independent party** is advisable before launch. Automated tests and this review do not replace one.
 
 ## Operating the security controls
