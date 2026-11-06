@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { classApi } from "../../api/classApi";
 import { attendanceApi } from "../../api/attendanceApi";
 import { useAuth } from "../../context/AuthContext";
@@ -8,6 +8,8 @@ import { TextField } from "../../components/ui/TextField";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { loadPack, cachedDailySheet } from "@/features/offline/store";
+import { enqueue, isNetworkError } from "@/features/offline/sync";
 
 const STATUSES = [
   { value: "present", label: "Present", active: "bg-success-soft text-success border-success/30" },
@@ -16,7 +18,8 @@ const STATUSES = [
   { value: "excused", label: "Excused", active: "bg-sunken text-fg border-line-strong" },
 ];
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// The school day as the teacher sees it (their local date), the same one the lessons tab and the saved class lists use.
+const todayISO = () => new Date().toLocaleDateString("en-CA");
 
 export default function MarkAttendancePanel() {
   const { user } = useAuth();
@@ -29,6 +32,8 @@ export default function MarkAttendancePanel() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [usingSaved, setUsingSaved] = useState(false); // the class list came from this device, not the server
+  const baseline = useRef(new Map()); // what each student's mark was when the register was opened
 
   useEffect(() => {
     // Deliberately "classTeacher", not "true" — the attendance register
@@ -37,6 +42,13 @@ export default function MarkAttendancePanel() {
     classApi.list(isLeadership ? {} : { mine: "classTeacher" }).then(({ data }) => {
       setClasses(data.items);
       if (data.items.length === 1) setClassId(data.items[0]._id);
+    }).catch(async (err) => {
+      // No signal: offer the classes saved on this device earlier today.
+      const pack = isNetworkError(err) && user ? await loadPack(user._id) : null;
+      if (!pack) return;
+      const saved = pack.classes.map((c) => ({ _id: c.classId, name: c.className }));
+      setClasses(saved);
+      if (saved.length === 1) setClassId(saved[0]._id);
     });
   }, [isLeadership]);
 
@@ -44,16 +56,25 @@ export default function MarkAttendancePanel() {
     if (!classId || !date) return;
     setLoading(true);
     setMessage({ type: "", text: "" });
+    setUsingSaved(false);
     try {
       const { data } = await attendanceApi.getSheet(classId, date);
       setSheet(data.sheet);
+      baseline.current = new Map(data.sheet.map((r) => [r.studentId, r.status]));
     } catch (err) {
-      setMessage({ type: "error", text: getErrorMessage(err) });
-      setSheet([]);
+      const saved = isNetworkError(err) && user ? await cachedDailySheet(user._id, classId, date) : null;
+      if (saved) {
+        setSheet(saved.map((r) => ({ ...r })));
+        baseline.current = new Map(saved.map((r) => [r.studentId, r.status]));
+        setUsingSaved(true);
+      } else {
+        setMessage({ type: "error", text: getErrorMessage(err) });
+        setSheet([]);
+      }
     } finally {
       setLoading(false);
     }
-  }, [classId, date]);
+  }, [classId, date, user]);
 
   useEffect(() => { loadSheet(); }, [loadSheet]);
 
@@ -72,6 +93,7 @@ export default function MarkAttendancePanel() {
     setSaving(true);
     setMessage({ type: "", text: "" });
     try {
+      if (!navigator.onLine) throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
       await attendanceApi.mark({
         classId,
         date,
@@ -79,7 +101,15 @@ export default function MarkAttendancePanel() {
       });
       setMessage({ type: "success", text: "Attendance saved" });
     } catch (err) {
-      setMessage({ type: "error", text: getErrorMessage(err) });
+      if (user && isNetworkError(err)) {
+        // No signal: keep the register safely on this device. It's sent automatically when the connection returns.
+        const className = classes.find((c) => c._id === classId)?.name ?? "Class";
+        await enqueue({
+          userId: user._id, kind: "daily", ref: { classId, date }, label: `Daily register · ${className}`, sub: "Morning register",
+          entries: sheet.map((r) => ({ studentId: r.studentId, name: r.name, status: r.status, remarks: r.remarks, baseline: baseline.current.get(r.studentId) ?? null })),
+        });
+        setMessage({ type: "success", text: "Saved on this device. It will be sent when you're back online." });
+      } else setMessage({ type: "error", text: getErrorMessage(err) });
     } finally {
       setSaving(false);
     }
@@ -109,6 +139,9 @@ export default function MarkAttendancePanel() {
         )}
       </div>
 
+      {usingSaved && (
+        <div className="mt-4"><Alert type="info">You're offline. This is the class list saved on this device. Your marks will be saved here and sent when you're back online.</Alert></div>
+      )}
       {message.text && (
         <div className="mt-4"><Alert type={message.type}>{message.text}</Alert></div>
       )}

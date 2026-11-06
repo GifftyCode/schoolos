@@ -8,6 +8,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { formatDate } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
+import { useAuth } from "@/context/AuthContext";
+import { loadPack } from "@/features/offline/store";
+import { isNetworkError } from "@/features/offline/sync";
+import { lessonKey } from "@/features/offline/types";
+import { useSyncSnapshot } from "@/features/offline/useSync";
 import { lessonAttendanceApi, type MyLesson } from "./api";
 import { LessonRegisterModal } from "./LessonRegisterModal";
 
@@ -17,13 +22,26 @@ const todayLocal = () => new Date().toLocaleDateString("en-CA");
 export function MyLessons() {
   const [date, setDate] = useState(todayLocal);
   const [open, setOpen] = useState<MyLesson | null>(null);
+  const { user } = useAuth();
+  const queued = new Set(useSyncSnapshot().items.filter((i) => i.kind === "lesson").map((i) => lessonKey(i.ref)));
+  const [fromDevice, setFromDevice] = useState(false);
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["attendance", "lessons", date],
-    queryFn: () => lessonAttendanceApi.lessons(date),
+    queryFn: async () => {
+      setFromDevice(false);
+      try { return await lessonAttendanceApi.lessons(date); } catch (e) {
+        // No signal: show the lessons saved on this device earlier today.
+        const pack = isNetworkError(e) && user ? await loadPack(user._id) : null;
+        if (!pack || pack.date !== date) throw e;
+        setFromDevice(true);
+        return { date, canMark: true, lessons: pack.lessons.map((l) => l.lesson) };
+      }
+    },
   });
 
   const lessons = data?.lessons ?? [];
-  const todo = lessons.filter((l) => !l.coveredAway && !l.marked).length;
+  const isQueued = (l: MyLesson) => queued.has(lessonKey({ classId: l.class._id, subjectId: l.subject._id, slotId: l.slot._id, date }));
+  const todo = lessons.filter((l) => !l.coveredAway && !l.marked && !isQueued(l)).length;
 
   return (
     <div className="space-y-5">
@@ -36,6 +54,7 @@ export function MyLessons() {
         )}
       </div>
 
+      {fromDevice && <Alert type="info">You're offline. These are the lessons saved on this device. Registers you take are kept here and sent when you're back online.</Alert>}
       {isError && <Alert type="error">{getErrorMessage(error)}</Alert>}
       {isLoading && <div className="space-y-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-card" />)}</div>}
 
@@ -51,6 +70,7 @@ export function MyLessons() {
 
       <ul className="space-y-3">
         {lessons.map((l) => {
+          const waiting = isQueued(l) && !l.marked;
           const taken = Boolean(l.marked);
           return (
             <li key={`${l.entryId}`} className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-4 shadow-soft">
@@ -65,6 +85,11 @@ export function MyLessons() {
 
               {l.coveredAway ? (
                 <Badge tone="warning"><UserRoundCheck className="h-3 w-3" aria-hidden="true" /> Covered by {l.cover?.substitute?.name}</Badge>
+              ) : waiting ? (
+                <>
+                  <Badge tone="info">Taken · waiting to send</Badge>
+                  <Button variant="secondary" size="sm" onClick={() => setOpen(l)}>Review</Button>
+                </>
               ) : taken ? (
                 <>
                   <Badge tone="success" dot>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCheck } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
@@ -8,6 +8,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { getErrorMessage } from "@/utils/getErrorMessage";
+import { useAuth } from "@/context/AuthContext";
+import { cachedLessonSheet } from "@/features/offline/store";
+import { enqueue, isNetworkError } from "@/features/offline/sync";
 import { lessonAttendanceApi, type AttendanceStatus, type MyLesson, type SheetRow } from "./api";
 
 const OPTIONS: { value: AttendanceStatus; label: string; active: string }[] = [
@@ -27,12 +30,25 @@ interface Props {
 /** The register for one lesson: a roster with a status for every student. */
 export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }: Props) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?._id;
+  const [usingSaved, setUsingSaved] = useState(false); // the class list came from this device, not the server
+  const baseline = useRef<Map<string, AttendanceStatus | null>>(new Map()); // what the screen showed when opened
   const ref = lesson
     ? { classId: lesson.class._id, subjectId: lesson.subject._id, slotId: lesson.slot._id, date }
     : null;
   const sheet = useQuery({
     queryKey: ["attendance", "sheet", ref],
-    queryFn: () => lessonAttendanceApi.sheet(ref!),
+    queryFn: async () => {
+      setUsingSaved(false);
+      try { return await lessonAttendanceApi.sheet(ref!); } catch (e) {
+        // No signal: use the class list saved on this device earlier today.
+        const saved = isNetworkError(e) && userId ? await cachedLessonSheet(userId, ref!) : null;
+        if (!saved) throw e;
+        setUsingSaved(true);
+        return saved.map((r) => ({ ...r }));
+      }
+    },
     enabled: Boolean(ref),
     gcTime: 0,
   });
@@ -40,7 +56,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
   const [rows, setRows] = useState<SheetRow[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (sheet.data) { setRows(sheet.data); setError(""); } }, [sheet.data]);
+  useEffect(() => { if (sheet.data) { setRows(sheet.data); baseline.current = new Map(sheet.data.map((r) => [r.studentId, r.status])); setError(""); } }, [sheet.data]);
 
   const setStatus = (id: string, status: AttendanceStatus) =>
     setRows((r) => r.map((x) => (x.studentId === id ? { ...x, status } : x)));
@@ -56,13 +72,23 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
     setSaving(true);
     setError("");
     try {
+      if (!navigator.onLine) throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
       await lessonAttendanceApi.mark(ref, rows.map((r) => ({ studentId: r.studentId, status: r.status!, remarks: r.remarks })));
       toast.success("Register saved");
       void qc.invalidateQueries({ queryKey: ["attendance"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (userId && lesson && isNetworkError(err)) {
+        // No signal: keep the register safely on this device. It's sent automatically when the connection returns.
+        await enqueue({
+          userId, kind: "lesson", ref,
+          label: `${lesson.subject.name} · ${lesson.class.name}`, sub: `${lesson.slot.name}, ${lesson.slot.startTime}–${lesson.slot.endTime}`,
+          entries: rows.map((r) => ({ studentId: r.studentId, name: r.name, status: r.status!, remarks: r.remarks, baseline: baseline.current.get(r.studentId) ?? null })),
+        });
+        toast.success("Saved on this device. It will be sent when you're back online.");
+        onClose();
+      } else setError(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -83,6 +109,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
       }
     >
       <div className="space-y-4">
+        {usingSaved && <Alert type="info">You're offline. This is the class list saved on this device. Your marks will be saved here and sent when you're back online.</Alert>}
         {sheet.isError && <Alert type="error">{getErrorMessage(sheet.error)}</Alert>}
         {error && <Alert type="error">{error}</Alert>}
         {sheet.isLoading && <div className="space-y-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>}

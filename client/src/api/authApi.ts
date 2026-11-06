@@ -1,4 +1,4 @@
-import { api } from "./axios";
+import { api, refreshAccess } from "./axios";
 import type { ApiResponse } from "@/types/api";
 import type { LoginResult, Session } from "@/types/auth";
 
@@ -17,7 +17,7 @@ export const authApi = {
     api.post<ApiResponse<LoginResult>>("/auth/login", payload).then((r) => r.data),
   verifyTwoFactor: (payload: { challengeToken: string; code: string }) =>
     api.post<ApiResponse<Session & { backupCodesLeft: number }>>("/auth/2fa/verify", payload).then((r) => r.data),
-  refresh: () => api.post<ApiResponse<Session>>("/auth/refresh").then((r) => r.data),
+  refresh: () => refreshAccess<ApiResponse<Session>>().then((r) => r.data),
   logout: () => api.post<ApiResponse<null>>("/auth/logout").then((r) => r.data),
   me: () => api.get<ApiResponse<{ user: Session["user"] }>>("/auth/me").then((r) => r.data),
   changePassword: (payload: { currentPassword: string; newPassword: string }) =>

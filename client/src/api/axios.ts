@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -26,7 +26,16 @@ api.interceptors.request.use((config) => {
 // Retried requests are flagged so a second 401 never loops.
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-let refreshPromise: Promise<{ data: { data: { accessToken: string } } }> | null = null;
+let refreshPromise: Promise<AxiosResponse> | null = null;
+
+/**
+ * Every refresh in the app goes through here. Refreshing rotates the cookie, so two refreshes started together (a 401
+ * retry and a reconnect, say) would make the loser look signed out. Callers share the one request in flight.
+ */
+export function refreshAccess<T = { data: { accessToken: string } }>(): Promise<AxiosResponse<T>> {
+  refreshPromise ??= api.post("/auth/refresh").finally(() => { refreshPromise = null; });
+  return refreshPromise as Promise<AxiosResponse<T>>;
+}
 
 api.interceptors.response.use(
   (res) => res,
@@ -41,14 +50,11 @@ api.interceptors.response.use(
       original._retry = true;
       try {
         // Multiple simultaneous 401s should trigger exactly one refresh call.
-        refreshPromise = refreshPromise || api.post("/auth/refresh");
-        const { data } = await refreshPromise;
-        refreshPromise = null;
+        const { data } = await refreshAccess();
         setAccessToken(data.data.accessToken);
         original.headers.Authorization = `Bearer ${data.data.accessToken}`;
         return api(original);
       } catch (refreshErr) {
-        refreshPromise = null;
         setAccessToken(null);
         return Promise.reject(refreshErr);
       }

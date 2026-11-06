@@ -6,8 +6,11 @@ import { InstallPrompt } from "./InstallPrompt";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { violations } from "@/test/axe";
 
+let role = "parent";
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { _id: "u1", role } }) }));
+
 const setOnline = (v: boolean) => Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
-afterEach(() => { setOnline(true); vi.restoreAllMocks(); });
+afterEach(() => { setOnline(true); vi.restoreAllMocks(); role = "parent"; });
 
 describe("OfflineBanner", () => {
   it("appears when the connection drops and goes when it returns", () => {
@@ -19,6 +22,17 @@ describe("OfflineBanner", () => {
     act(() => { setOnline(true); window.dispatchEvent(new Event("online")); });
     expect(screen.queryByRole("status")).toBeNull();
   });
+  it("tells a teacher they can still take registers, and everyone else what won't work", () => {
+    setOnline(false);
+    role = "teacher";
+    const { unmount } = render(<OfflineBanner />);
+    expect(screen.getByRole("status")).toHaveTextContent(/You can still take registers/);
+    unmount();
+    role = "accountant";
+    render(<OfflineBanner />);
+    expect(screen.getByRole("status")).toHaveTextContent(/changes can't be saved/);
+  });
+
   it("starts visible if the page opens with no connection, and is accessible", async () => {
     setOnline(false);
     const { container } = render(<main><OfflineBanner /></main>);

@@ -6,6 +6,8 @@ import { MyLessons } from "./MyLessons";
 import { lessonAttendanceApi, type MyLesson, type SheetRow } from "./api";
 import { violations } from "@/test/axe";
 
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { _id: "t1", firstName: "Ade", lastName: "Teacher", role: "teacher" } }) }));
+
 const slot = (name: string, s: string, e: string) => ({ _id: name, name, kind: "lesson" as const, startTime: s, endTime: e });
 const base = {
   dayOfWeek: 1, class: { _id: "c1", name: "Year 7 Gold" }, subject: { _id: "m", name: "Mathematics" },
