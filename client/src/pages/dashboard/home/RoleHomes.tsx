@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useT } from "@/lib/i18n";
 import {
   AlertCircle, BookOpenCheck, CalendarClock, CheckCircle2, ClipboardCheck, FileCheck2, GraduationCap,
   Landmark, Receipt, UserCog, Users, Wallet,
@@ -126,8 +127,9 @@ export function TeacherHome({ data }: { data: TeacherDashboard }) {
 }
 
 function AssignmentList({ items }: { items: ChildSnapshot["upcomingAssignments"] }) {
+  const t = useT();
   if (items.length === 0) {
-    return <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" /> Nothing due in the next two weeks.</p>;
+    return <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" /> {t("Nothing due in the next two weeks.")}</p>;
   }
   return (
     <ul className="space-y-2">
@@ -142,11 +144,12 @@ function AssignmentList({ items }: { items: ChildSnapshot["upcomingAssignments"]
 }
 
 export function ParentHome({ data }: { data: ParentDashboard }) {
+  const t = useT();
   if (data.children.length === 0) {
     return (
       <Card>
         <EmptyState icon={Users} title="No children linked yet" description="Once a child is enrolled, their attendance, assignments and fees appear here."
-          action={<Button asChild><Link to="/dashboard/admissions">Start an application</Link></Button>} />
+          action={<Button asChild><Link to="/dashboard/admissions">{t("Start an application")}</Link></Button>} />
       </Card>
     );
   }
@@ -157,19 +160,19 @@ export function ParentHome({ data }: { data: ParentDashboard }) {
           <CardContent className="space-y-5">
             <div>
               <h2 className="font-display text-xl font-medium text-fg">{c.name}</h2>
-              <p className="text-sm text-fg-muted">{c.className ?? "Class not assigned"} · {c.studentId}</p>
+              <p className="text-sm text-fg-muted">{c.className ?? t("Class not assigned")} · {c.studentId}</p>
             </div>
             <MissedLessonsAlert lessons={c.missedLessons ?? []} who="your child" />
             <div className="grid grid-cols-2 gap-4">
               <StatTile label="Attendance, 30 days" value={formatPercent(c.attendance.rate)} icon={ClipboardCheck} to="/dashboard/attendance"
                 tone={c.attendance.rate !== null && c.attendance.rate < 90 ? "warning" : "default"}
-                hint={c.attendance.total ? `${c.attendance.absent} absent · ${c.attendance.late} late` : "No registers yet"} />
+                hint={c.attendance.total ? t("{absent} absent · {late} late", { absent: c.attendance.absent, late: c.attendance.late }) : "No registers yet"} />
               <StatTile label="Fees outstanding" value={formatCurrency(c.outstandingFees, data.currency, { compact: true })} icon={Wallet} to="/dashboard/fees"
                 tone={c.outstandingFees > 0 ? "warning" : "success"} hint={c.outstandingFees > 0 ? "Review invoices" : "Fully paid"} />
             </div>
             {c.lessonsToday.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Today</h3>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">{t("Today")}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {c.lessonsToday.map((l) => (
                     <li key={l.entryId} className="flex justify-between gap-3">
@@ -181,7 +184,7 @@ export function ParentHome({ data }: { data: ParentDashboard }) {
               </div>
             )}
             <div>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Upcoming assignments</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">{t("Upcoming assignments")}</h3>
               <AssignmentList items={c.upcomingAssignments} />
             </div>
           </CardContent>

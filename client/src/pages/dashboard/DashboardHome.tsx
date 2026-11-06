@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatLongToday, greeting } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { ROLE_LABELS } from "@/utils/roles";
 import { LeadershipHome } from "./home/LeadershipHome";
@@ -32,6 +33,7 @@ function HomeSkeleton() {
 
 export default function DashboardHome() {
   const { user } = useAuth();
+  const t = useT();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["dashboard"],
     queryFn: dashboardApi.get,
@@ -42,11 +44,11 @@ export default function DashboardHome() {
     <>
       <PageHeader
         eyebrow={`${formatLongToday()}`}
-        title={`${greeting()}, ${user?.firstName ?? ""}`}
-        description={user ? `Signed in as ${ROLE_LABELS[user.role]}.` : undefined}
+        title={`${t(greeting())}, ${user?.firstName ?? ""}`}
+        description={user ? t("Signed in as {role}.", { role: t(ROLE_LABELS[user.role]) }) : undefined}
         actions={
-          <Button variant="secondary" size="sm" onClick={() => void refetch()} loading={isFetching && !isLoading} aria-label="Refresh dashboard">
-            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
+          <Button variant="secondary" size="sm" onClick={() => void refetch()} loading={isFetching && !isLoading} aria-label={t("Refresh dashboard")}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t("Refresh")}
           </Button>
         }
       />
@@ -54,8 +56,8 @@ export default function DashboardHome() {
       {isLoading && <HomeSkeleton />}
       {isError && (
         <div className="space-y-3">
-          <Alert type="error" title="We couldn't load your dashboard">{getErrorMessage(error)}</Alert>
-          <Button variant="secondary" onClick={() => void refetch()}>Try again</Button>
+          <Alert type="error" title={t("We couldn't load your dashboard")}>{getErrorMessage(error)}</Alert>
+          <Button variant="secondary" onClick={() => void refetch()}>{t("Try again")}</Button>
         </div>
       )}
       {data && (

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Link } from "react-router-dom";
@@ -24,12 +25,13 @@ export function pipelineItems(a: AdmissionsBlock) {
 export function Panel({
   title, description, children, className,
 }: { title: string; description?: string; children: ReactNode; className?: string }) {
+  const t = useT();
   return (
     <Card className={cn("min-w-0", className)}>
       <CardHeader>
         <div>
-          <CardTitle>{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
+          <CardTitle>{t(title)}</CardTitle>
+          {description && <CardDescription>{t(description)}</CardDescription>}
         </div>
       </CardHeader>
       <CardContent>{children}</CardContent>
@@ -79,15 +81,16 @@ export function TodaysLessons({ lessons, perspective }: { lessons: TodayLesson[]
 
 /** Lessons skipped while in school, the signal parents most want to hear about early. */
 export function MissedLessonsAlert({ lessons, who }: { lessons: ChildSnapshot["missedLessons"]; who: "your child" | "you" }) {
+  const t = useT();
   if (lessons.length === 0) return null;
   return (
     <div role="status" className="rounded-control border border-warning/30 bg-warning-soft p-3.5 text-sm text-warning">
       <p className="flex items-center gap-2 font-semibold">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {lessons.length === 1 ? "A lesson was missed this week" : `${lessons.length} lessons were missed this week`}
+        {lessons.length === 1 ? t("A lesson was missed this week") : t("{n} lessons were missed this week", { n: lessons.length })}
       </p>
       <p className="mt-1 opacity-90">
-        {who === "you" ? "You were" : "Your child was"} in school but marked absent from:
+        {t(who === "you" ? "You were in school but marked absent from:" : "Your child was in school but marked absent from:")}
       </p>
       <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
         {lessons.map((m) => (
