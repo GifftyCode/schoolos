@@ -100,6 +100,22 @@ export interface StudentDashboard {
   kind: "student";
   student: null | ({ name: string; className: string | null } & ChildSnapshot);
 }
+export interface LibraryDashboard {
+  kind: "library";
+  library: { titles: number; copies: number; onLoan: number; overdue: number; dueToday: number; unpaidFines: number; reservations: number; readyForPickup: number };
+}
+export interface ClinicDashboard {
+  kind: "clinic";
+  clinic: { visitsToday: number; visitsThisWeek: number; sentHomeToday: number; stockAlerts: number; alerts: { id: string; name: string; kind: "low" | "expiry"; quantity?: number; unit?: string; reorderLevel?: number; date?: string; daysLeft?: number }[] };
+}
+export interface StoresDashboard {
+  kind: "stores";
+  stores: { items: number; stockValue: number; lowStock: number; low: { id: string; name: string; quantity: number; unit: string; reorderLevel: number }[]; pendingRequests: number; warrantyExpiring: number; warranties: { id: string; tag: string; name: string; date: string; daysLeft: number }[] };
+}
+export interface TransportDashboard {
+  kind: "transport";
+  transport: { vehicles: number; routes: number; seats: number; expiring: number; needsAttention: number; today: { id: string; route: string; direction: string; status: string; boarded: number; total: number }[] };
+}
 export interface GenericDashboard {
   kind: "generic";
 }
@@ -112,5 +128,9 @@ export type DashboardData = (
   | TeacherDashboard
   | ParentDashboard
   | StudentDashboard
+  | LibraryDashboard
+  | ClinicDashboard
+  | StoresDashboard
+  | TransportDashboard
   | GenericDashboard
 ) & { generatedAt: string; upcomingEvents?: CalendarEvent[] };

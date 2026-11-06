@@ -216,7 +216,7 @@ export function StudentHome({ data }: { data: StudentDashboard }) {
 export function GenericHome() {
   return (
     <Card>
-      <EmptyState icon={GraduationCap} title="Your workspace is being set up" description="Your module is on the way. Use the menu to explore what's available today." />
+      <EmptyState icon={GraduationCap} title="Welcome" description="Use the menu on the left to get to what you need." />
     </Card>
   );
 }

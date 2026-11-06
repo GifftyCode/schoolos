@@ -1,7 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, Package, BedDouble, UserCog,
-  Megaphone, CalendarDays, BarChart3, Newspaper, Settings, BookOpen, MessageSquare, FolderOpen,
+  Megaphone, CalendarDays, BarChart3, Settings, BookOpen, MessageSquare, FolderOpen,
   Baby, Library, Bus, ShieldCheck, Gauge, Globe, KeyRound, FileUp, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
 import { ROLES, type Role } from "@/utils/roles";
@@ -314,15 +314,8 @@ export const APP_ROUTES: AppRoute[] = [
     path: "reports",
     title: "Reports",
     roles: [...LEADERS, ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER],
-    comingSoon: "Exportable reports across attendance, results, finance and admissions.",
+    page: lazy(() => import("@/pages/dashboard/ReportsPage")),
     nav: [{ roles: [...LEADERS, ACCOUNTANT, ADMISSIONS_OFFICER, HR_MANAGER], icon: BarChart3, group: "administration" }],
-  },
-  {
-    path: "cms",
-    title: "Website CMS",
-    roles: ADMINS,
-    comingSoon: "Manage the public website: news, events, gallery and pages.",
-    nav: [{ roles: ADMINS, icon: Newspaper, group: "administration" }],
   },
   {
     path: "import",
