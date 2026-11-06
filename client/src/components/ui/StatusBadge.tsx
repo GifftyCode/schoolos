@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Badge, type BadgeTone } from "./Badge";
 
 // One place that decides what each domain status looks like.
@@ -20,10 +21,11 @@ const TONES: Record<string, BadgeTone> = {
 };
 
 export function StatusBadge({ status }: { status?: string | null }) {
+  const t = useT();
   if (!status) return null;
   return (
     <Badge tone={TONES[status] ?? "neutral"} dot className="capitalize">
-      {status.replace(/_/g, " ")}
+      {t(status.replace(/_/g, " "))}
     </Badge>
   );
 }

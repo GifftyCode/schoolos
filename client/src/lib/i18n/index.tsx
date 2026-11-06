@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fr } from "./fr";
 import type { Language, Messages } from "./types";
 
@@ -23,7 +23,9 @@ function initial(): string {
 }
 
 interface Ctx { lang: string; setLang: (code: string) => void; t: (text: string, vars?: Record<string, string | number>) => string }
-const I18nContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (s) => s });
+
+// Without a provider (tests, isolated components) text simply stays English.
+const I18nContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (s, v) => translate("en", s, v) });
 
 /** Translate a text with {name}-style fill-ins, outside React. */
 export function translate(lang: string, text: string, vars?: Record<string, string | number>): string {
@@ -45,5 +47,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useI18n = (): Ctx => useContext(I18nContext);
+/** Like `t`, but the fill-ins can be elements (for example a bold receipt number) instead of plain text. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useRichT(): (text: string, parts: Record<string, ReactNode>) => ReactNode {
+  const t = useT();
+  return useCallback((text, parts) =>
+    t(text).split(/(\{\w+\})/).map((piece, i) => {
+      const key = /^\{(\w+)\}$/.exec(piece)?.[1];
+      return <Fragment key={i}>{key && key in parts ? parts[key] : piece}</Fragment>;
+    }), [t]);
+}
 // eslint-disable-next-line react-refresh/only-export-components
 export const useT = (): Ctx["t"] => useContext(I18nContext).t;

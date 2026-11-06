@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { hintId, errorId } from "./field-utils";
@@ -14,11 +15,13 @@ interface FieldShellProps {
 
 /** Shared label / hint / error layout for every form control. */
 export function FieldShell({ id, label, hint, error, required, className, children }: FieldShellProps) {
+  const t = useT();
+  const tx = (n: ReactNode) => (typeof n === "string" ? t(n) : n);
   return (
     <div className={cn("block", className)}>
       {label && (
         <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
-          {label}
+          {tx(label)}
           {required && (
             <span className="ml-0.5 text-danger" aria-hidden="true">
               *
@@ -29,12 +32,12 @@ export function FieldShell({ id, label, hint, error, required, className, childr
       {children}
       {hint && !error && (
         <p id={hintId(id)} className="mt-1.5 text-xs text-fg-subtle">
-          {hint}
+          {tx(hint)}
         </p>
       )}
       {error && (
         <p id={errorId(id)} className="mt-1.5 text-xs font-medium text-danger">
-          {error}
+          {tx(error)}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useRef, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -20,6 +21,7 @@ interface ModalProps {
  * On phones it becomes a bottom sheet.
  */
 export function Modal({ open, onClose, title, description, children, maxWidth = "max-w-lg", footer }: ModalProps) {
+  const t = useT();
   // Radix only restores focus to a <Dialog.Trigger>. We open dialogs from
   // arbitrary buttons, so remember the opener ourselves and return focus to it.
   const openerRef = useRef<HTMLElement | null>(null);
@@ -56,9 +58,9 @@ export function Modal({ open, onClose, title, description, children, maxWidth = 
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
             <div className="min-w-0">
-              <Dialog.Title className="font-display text-lg font-medium text-fg">{title}</Dialog.Title>
+              <Dialog.Title className="font-display text-lg font-medium text-fg">{t(title)}</Dialog.Title>
               {description && (
-                <Dialog.Description className="mt-0.5 text-sm text-fg-muted">{description}</Dialog.Description>
+                <Dialog.Description className="mt-0.5 text-sm text-fg-muted">{t(description)}</Dialog.Description>
               )}
             </div>
             <Dialog.Close

@@ -12,8 +12,10 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { formatCurrency, formatDay } from "@/lib/format";
 import { getRegion } from "@/lib/region";
+import { useT } from "@/lib/i18n";
 
 export default function ParentFeesView() {
+  const t = useT();
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [currency, setCurrency] = useState(() => getRegion().currency);
@@ -50,14 +52,14 @@ export default function ParentFeesView() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Fees</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Fees")}</h1>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-fg-muted">Invoices and payment history.</p>
-        {activeId && <Button size="sm" variant="secondary" loading={statementBusy} onClick={downloadStatement}>Download statement (PDF)</Button>}
+        <p className="text-sm text-fg-muted">{t("Invoices and payment history.")}</p>
+        {activeId && <Button size="sm" variant="secondary" loading={statementBusy} onClick={downloadStatement}>{t("Download statement (PDF)")}</Button>}
       </div>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">{t("No children linked to your account yet.")}</p>
       ) : (
         <>
           {children.length > 1 && (
@@ -86,9 +88,9 @@ export default function ParentFeesView() {
                 { key: "balance", header: "Balance", render: (r) => formatCurrency(r.balance, currency) },
                 { key: "due", header: "Due", render: (r) => (r.nextDue ? (<span>{formatDay(r.nextDue.dueDate)}<span className="block text-xs text-fg-subtle">{r.nextDue.label}</span></span>) : formatDay(r.dueDate)) },
                 { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-                ...(online.online ? [{ key: "pay", header: <span className="sr-only">Pay</span>, align: "right", render: (r) => (
+                ...(online.online ? [{ key: "pay", header: <span className="sr-only">{t("Pay")}</span>, align: "right", render: (r) => (
                   r.balance > 0 && r.status !== "cancelled"
-                    ? <Button size="sm" onClick={() => setPaying(r)} aria-label={`Pay invoice ${r.invoiceNumber} online`}>Pay online</Button>
+                    ? <Button size="sm" onClick={() => setPaying(r)} aria-label={t("Pay invoice {number} online", { number: r.invoiceNumber })}>{t("Pay online")}</Button>
                     : null
                 ) }] : []),
               ]}

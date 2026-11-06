@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { EmptyState } from "./EmptyState";
 import { Skeleton } from "./Skeleton";
@@ -32,6 +33,7 @@ export function DataTable<T extends Record<string, any>>({
   caption,
   onRowClick,
 }: DataTableProps<T>) {
+  const t = useT();
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft">
       {/* tabIndex lets keyboard users scroll wide tables */}
@@ -49,7 +51,7 @@ export function DataTable<T extends Record<string, any>>({
                     ALIGN[c.align ?? "left"]
                   )}
                 >
-                  {c.header}
+                  {typeof c.header === "string" ? t(c.header) : c.header}
                 </th>
               ))}
             </tr>

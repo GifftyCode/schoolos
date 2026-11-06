@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
@@ -19,6 +20,7 @@ interface Props {
 
 /** Pay all of an invoice or part of it, then hand over to Paystack's secure checkout. */
 export function PayOnlineModal({ open, onClose, invoice, currency = getRegion().currency, minimum = 100 }: Props) {
+  const t = useT();
   const [mode, setMode] = useState<"full" | "due" | "part">("full");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();
@@ -37,9 +39,9 @@ export function PayOnlineModal({ open, onClose, invoice, currency = getRegion().
     if (mode === "due") value = dueNow;
     if (mode === "part") {
       value = Number(amount);
-      if (!Number.isFinite(value) || value <= 0) return setError("Enter how much you want to pay");
-      if (value < floor) return setError(`The smallest online payment is ${formatCurrency(floor, currency)}`);
-      if (value > balance) return setError(`That's more than the balance of ${formatCurrency(balance, currency)}`);
+      if (!Number.isFinite(value) || value <= 0) return setError(t("Enter how much you want to pay"));
+      if (value < floor) return setError(t("The smallest online payment is {amount}", { amount: formatCurrency(floor, currency) }));
+      if (value > balance) return setError(t("That's more than the balance of {amount}", { amount: formatCurrency(balance, currency) }));
     }
     setBusy(true);
     try {
@@ -55,36 +57,36 @@ export function PayOnlineModal({ open, onClose, invoice, currency = getRegion().
     <Modal
       open={open}
       onClose={onClose}
-      title={`Pay ${invoice.invoiceNumber}`}
-      description={`Outstanding balance: ${formatCurrency(balance, currency)}`}
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={go} loading={busy}><Lock className="h-4 w-4" aria-hidden="true" /> Continue to secure payment</Button></>}
+      title={t("Pay {number}", { number: invoice.invoiceNumber })}
+      description={t("Outstanding balance: {amount}", { amount: formatCurrency(balance, currency) })}
+      footer={<><Button variant="secondary" onClick={onClose}>{t("Cancel")}</Button><Button onClick={go} loading={busy}><Lock className="h-4 w-4" aria-hidden="true" /> {t("Continue to secure payment")}</Button></>}
     >
       <div className="space-y-4">
         {error && <Alert type="error">{error}</Alert>}
         <fieldset className="space-y-2">
-          <legend className="sr-only">How much would you like to pay?</legend>
+          <legend className="sr-only">{t("How much would you like to pay?")}</legend>
           <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
             <input type="radio" name="mode" checked={mode === "full"} onChange={() => setMode("full")} className="h-4 w-4 accent-[var(--color-primary)]" />
-            <span className="text-sm"><span className="font-medium text-fg">Pay the full balance</span> <span className="text-fg-muted">· {formatCurrency(balance, currency)}</span></span>
+            <span className="text-sm"><span className="font-medium text-fg">{t("Pay the full balance")}</span> <span className="text-fg-muted">· {formatCurrency(balance, currency)}</span></span>
           </label>
           {dueNow !== undefined && (
             <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
               <input type="radio" name="mode" checked={mode === "due"} onChange={() => setMode("due")} className="h-4 w-4 accent-[var(--color-primary)]" />
-              <span className="text-sm"><span className="font-medium text-fg">Pay what&apos;s due now</span> <span className="text-fg-muted">· {formatCurrency(dueNow, currency)}</span></span>
+              <span className="text-sm"><span className="font-medium text-fg">{t("Pay what's due now")}</span> <span className="text-fg-muted">· {formatCurrency(dueNow, currency)}</span></span>
             </label>
           )}
           {balance > floor && (
             <label className="flex cursor-pointer items-center gap-3 rounded-control border border-line p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
               <input type="radio" name="mode" checked={mode === "part"} onChange={() => setMode("part")} className="h-4 w-4 accent-[var(--color-primary)]" />
-              <span className="text-sm font-medium text-fg">Pay part now</span>
+              <span className="text-sm font-medium text-fg">{t("Pay part now")}</span>
             </label>
           )}
         </fieldset>
         {mode === "part" && (
-          <TextField label="Amount" type="number" inputMode="decimal" min={floor} max={balance} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)}
-            hint={`Between ${formatCurrency(floor, currency)} and ${formatCurrency(balance, currency)}.`} />
+          <TextField label={t("Amount")} type="number" inputMode="decimal" min={floor} max={balance} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)}
+            hint={t("Between {min} and {max}.", { min: formatCurrency(floor, currency), max: formatCurrency(balance, currency) })} />
         )}
-        <p className="text-xs text-fg-subtle">You'll be taken to Paystack to pay by card, bank transfer or USSD. We never see or store your card details. Your receipt is issued as soon as the payment is confirmed.</p>
+        <p className="text-xs text-fg-subtle">{t("You'll be taken to Paystack to pay by card, bank transfer or USSD. We never see or store your card details. Your receipt is issued as soon as the payment is confirmed.")}</p>
       </div>
     </Modal>
   );
