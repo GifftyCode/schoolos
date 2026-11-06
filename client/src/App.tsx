@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
+import { LanguageSync } from "@/lib/i18n/LanguageSync";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoader } from "@/components/layout/PageLoader";
@@ -23,6 +24,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <LanguageSync />
         <ErrorBoundary>
           <Suspense fallback={<div className="p-8"><PageLoader /></div>}>
             <Routes>

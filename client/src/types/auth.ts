@@ -14,6 +14,8 @@ export interface User {
   createdAt: string;
   /** Whether they use two-factor sign-in, and whether their role must. */
   twoFactor?: { enabled: boolean; required: boolean };
+  /** Interface language they chose, if any. */
+  language?: string;
 }
 
 export interface Session {

@@ -20,6 +20,8 @@ export const authApi = {
   refresh: () => refreshAccess<ApiResponse<Session>>().then((r) => r.data),
   logout: () => api.post<ApiResponse<null>>("/auth/logout").then((r) => r.data),
   me: () => api.get<ApiResponse<{ user: Session["user"] }>>("/auth/me").then((r) => r.data),
+  setLanguage: (language: string) =>
+    api.put<ApiResponse<{ user: Session["user"] }>>("/auth/language", { language }).then((r) => r.data),
   changePassword: (payload: { currentPassword: string; newPassword: string }) =>
     api.post<ApiResponse<null>>("/auth/change-password", payload).then((r) => r.data),
   forgotPassword: (email: string) =>
