@@ -11,13 +11,16 @@ import { Alert } from "../ui/Alert";
 import { FileDown } from "lucide-react";
 import { downloadFile } from "@/lib/download";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useI18n } from "../../lib/i18n";
 
-const ordinal = (n) => {
+const ordinal = (n, lang) => {
+  if (lang === "fr") return n === 1 ? "1er" : `${n}e`;
   const v = n % 100;
   return `${n}${v >= 11 && v <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th")}`;
 };
 
 export function ReportCardModal({ studentId, onClose }) {
+  const { t, lang } = useI18n();
   const [downloading, setDownloading] = useState(false);
   const [academicYears, setAcademicYears] = useState([]);
   const [academicYearId, setAcademicYearId] = useState("");
@@ -122,7 +125,7 @@ export function ReportCardModal({ studentId, onClose }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Report card" maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={t("Report card")} maxWidth="max-w-2xl">
       <div className="flex gap-3">
         <SelectField label="Academic year" value={academicYearId} onChange={(e) => { setAcademicYearId(e.target.value); setTermId(""); }} className="flex-1">
           {academicYears.map((y) => <option key={y._id} value={y._id}>{y.label}</option>)}
@@ -140,7 +143,7 @@ export function ReportCardModal({ studentId, onClose }) {
         <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       ) : !data.published && !data.canEdit ? (
         <p className="mt-6 text-sm text-fg-muted">
-          This report card hasn't been published yet — check back once the school has finalized it.
+          {t("This report card hasn't been published yet — check back once the school has finalized it.")}
         </p>
       ) : (
         <div className="mt-6">
@@ -149,7 +152,7 @@ export function ReportCardModal({ studentId, onClose }) {
               <p className="font-display text-lg text-fg">{data.student.name}</p>
               <p className="text-sm text-fg-muted">{data.student.studentId} · {data.student.yearGroup} · {data.academicYearLabel}, {data.termLabel}</p>
               {data.position && (
-                <p className="mt-0.5 text-sm font-medium text-fg">Position {ordinal(data.position)} of {data.classSize}</p>
+                <p className="mt-0.5 text-sm font-medium text-fg">{t("Position {rank} of {size}", { rank: ordinal(data.position, lang), size: data.classSize })}</p>
               )}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
@@ -158,7 +161,7 @@ export function ReportCardModal({ studentId, onClose }) {
               </Button>
               {data.canEdit && (
                 <Button variant={data.published ? "outline" : "primary"} onClick={togglePublish} loading={saving}>
-                  {data.published ? "Unpublish" : "Publish"}
+                  {t(data.published ? "Unpublish" : "Publish")}
                 </Button>
               )}
             </div>
@@ -166,22 +169,21 @@ export function ReportCardModal({ studentId, onClose }) {
           {data.canEdit && data.pendingAssessments > 0 && (
             <div className="mt-3">
               <Alert type="warning">
-                {data.pendingAssessments} assessment{data.pendingAssessments > 1 ? "s" : ""} in this term {data.pendingAssessments > 1 ? "are" : "is"} still
-                awaiting moderation and not included yet. Publish this card once leadership has approved them.
+                {t(data.pendingAssessments > 1 ? "{n} assessments in this term are still awaiting moderation and not included yet. Publish this card once leadership has approved them." : "1 assessment in this term is still awaiting moderation and not included yet. Publish this card once leadership has approved them.", { n: data.pendingAssessments })}
               </Alert>
             </div>
           )}
           {!data.published && (
-            <p className="mt-1 text-xs text-warning">Not yet published — only staff can see this preview.</p>
+            <p className="mt-1 text-xs text-warning">{t("Not yet published — only staff can see this preview.")}</p>
           )}
 
           <div className="mt-4 overflow-hidden rounded-lg border border-line">
             <table className="min-w-full divide-y divide-line text-sm">
               <thead className="bg-sunken/60">
                 <tr>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Subject</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Average</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Grade</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("Subject")}</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("Average")}</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">{t("Grade")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -200,7 +202,7 @@ export function ReportCardModal({ studentId, onClose }) {
               </tbody>
               <tfoot className="bg-sunken/60 font-medium">
                 <tr>
-                  <td className="px-3 py-2">Overall</td>
+                  <td className="px-3 py-2">{t("Overall")}</td>
                   <td className="px-3 py-2">{data.overallAverage !== null ? `${data.overallAverage}%` : "—"}</td>
                   <td className="px-3 py-2">{data.overallGrade ? `${data.overallGrade.grade}${data.overallGrade.remark ? ` (${data.overallGrade.remark})` : ""}` : "—"}</td>
                 </tr>
@@ -217,7 +219,7 @@ export function ReportCardModal({ studentId, onClose }) {
               { label: "Excused", value: data.attendance.excused },
             ].map((c) => (
               <div key={c.label} className="rounded-card border border-line bg-surface shadow-soft p-3">
-                <p className="text-xs uppercase tracking-wide text-fg-muted">{c.label}</p>
+                <p className="text-xs uppercase tracking-wide text-fg-muted">{t(c.label)}</p>
                 <p className="mt-1 font-display text-lg text-fg">{c.value}</p>
               </div>
             ))}
@@ -226,16 +228,16 @@ export function ReportCardModal({ studentId, onClose }) {
           <div className="mt-6 space-y-3">
             {data.canEdit ? (
               <>
-                <TextField label="Conduct" value={comments.conduct} onChange={(e) => setComments((c) => ({ ...c, conduct: e.target.value }))} />
-                <TextField label="Class teacher's comment" value={comments.classTeacherComment} onChange={(e) => setComments((c) => ({ ...c, classTeacherComment: e.target.value }))} />
-                <TextField label="Principal's comment" value={comments.principalComment} onChange={(e) => setComments((c) => ({ ...c, principalComment: e.target.value }))} />
-                <Button variant="outline" onClick={saveComments} loading={saving}>Save comments</Button>
+                <TextField label={t("Conduct")} value={comments.conduct} onChange={(e) => setComments((c) => ({ ...c, conduct: e.target.value }))} />
+                <TextField label={t("Class teacher's comment")} value={comments.classTeacherComment} onChange={(e) => setComments((c) => ({ ...c, classTeacherComment: e.target.value }))} />
+                <TextField label={t("Principal's comment")} value={comments.principalComment} onChange={(e) => setComments((c) => ({ ...c, principalComment: e.target.value }))} />
+                <Button variant="outline" onClick={saveComments} loading={saving}>{t("Save comments")}</Button>
               </>
             ) : (
               <>
-                {data.conduct && <p className="text-sm"><span className="text-fg-muted">Conduct:</span> {data.conduct}</p>}
-                {data.classTeacherComment && <p className="text-sm"><span className="text-fg-muted">Class teacher:</span> {data.classTeacherComment}</p>}
-                {data.principalComment && <p className="text-sm"><span className="text-fg-muted">Principal:</span> {data.principalComment}</p>}
+                {data.conduct && <p className="text-sm"><span className="text-fg-muted">{t("Conduct")}:</span> {data.conduct}</p>}
+                {data.classTeacherComment && <p className="text-sm"><span className="text-fg-muted">{t("Class teacher")}:</span> {data.classTeacherComment}</p>}
+                {data.principalComment && <p className="text-sm"><span className="text-fg-muted">{t("Principal")}:</span> {data.principalComment}</p>}
               </>
             )}
           </div>

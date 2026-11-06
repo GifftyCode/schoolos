@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import { useEffect, useState } from "react";
 import { assessmentApi } from "../../api/assessmentApi";
 import { settingsApi } from "../../api/settingsApi";
@@ -11,6 +12,7 @@ export default function StudentResultsView() {
   const [academicYears, setAcademicYears] = useState([]);
   const [academicYearId, setAcademicYearId] = useState("");
   const [termId, setTermId] = useState("");
+  const t = useT();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reportCardOpen, setReportCardOpen] = useState(false);
@@ -37,8 +39,8 @@ export default function StudentResultsView() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
-          <p className="mt-1 text-sm text-fg-muted">Your assessment scores and grades.</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Results")}</h1>
+          <p className="mt-1 text-sm text-fg-muted">{t("Your assessment scores and grades.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {studentId && <TranscriptButton studentId={studentId} />}

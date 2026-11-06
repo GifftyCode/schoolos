@@ -1,3 +1,4 @@
+import { useTNode } from "@/lib/i18n";
 import type { ComponentProps } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import type { VariantProps } from "class-variance-authority";
@@ -24,6 +25,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
+  const tn = useTNode();
   return (
     <Comp
       className={cn(buttonVariants({ variant, size }), className)}
@@ -36,7 +38,7 @@ export function Button({
       ) : (
         <>
           {loading && <Spinner label="Working" />}
-          {children}
+          {tn(children)}
         </>
       )}
     </Comp>

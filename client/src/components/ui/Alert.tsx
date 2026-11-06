@@ -1,3 +1,4 @@
+import { useTNode } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -20,6 +21,7 @@ interface AlertProps {
 
 /** Renders nothing when there is no message, so callers can pass state directly. */
 export function Alert({ type = "error", title, children, className }: AlertProps) {
+  const tn = useTNode();
   if (!children && !title) return null;
   const { cls, Icon } = config[type];
   return (
@@ -29,8 +31,8 @@ export function Alert({ type = "error", title, children, className }: AlertProps
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0">
-        {title && <p className="font-semibold">{title}</p>}
-        {children && <div className={title ? "mt-0.5 opacity-90" : undefined}>{children}</div>}
+        {title && <p className="font-semibold">{tn(title)}</p>}
+        {children && <div className={title ? "mt-0.5 opacity-90" : undefined}>{tn(children)}</div>}
       </div>
     </div>
   );

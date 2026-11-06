@@ -1,4 +1,4 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Children, cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fr } from "./fr";
 import type { Language, Messages } from "./types";
 
@@ -47,6 +47,21 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useI18n = (): Ctx => useContext(I18nContext);
+/**
+ * Translates the plain text inside a piece of JSX (a button's label, an alert's message, the options of a select),
+ * keeping icons and other elements as they are. Text that isn't in the catalogue stays as written.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useTNode(): (node: ReactNode) => ReactNode {
+  const t = useT();
+  return useCallback((node: ReactNode) =>
+    Children.map(node, (child) => {
+      if (typeof child !== "string") return child;
+      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(child);
+      return m && m[2] ? m[1] + t(m[2]) + m[3] : child;
+    }), [t]);
+}
+
 /** Like `t`, but the fill-ins can be elements (for example a bold receipt number) instead of plain text. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useRichT(): (text: string, parts: Record<string, ReactNode>) => ReactNode {

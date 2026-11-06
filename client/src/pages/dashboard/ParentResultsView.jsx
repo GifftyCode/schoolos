@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import { useEffect, useState } from "react";
 import { studentApi } from "../../api/studentApi";
 import { assessmentApi } from "../../api/assessmentApi";
@@ -10,6 +11,7 @@ import { ReportCardModal } from "../../components/dashboard/ReportCardModal";
 import { TranscriptButton } from "@/features/exams/TranscriptButton";
 
 export default function ParentResultsView() {
+  const t = useT();
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [academicYears, setAcademicYears] = useState([]);
@@ -46,8 +48,8 @@ export default function ParentResultsView() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Results</h1>
-          <p className="mt-1 text-sm text-fg-muted">Assessment scores and grades.</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Results")}</h1>
+          <p className="mt-1 text-sm text-fg-muted">{t("Assessment scores and grades.")}</p>
         </div>
         {activeId && (
           <div className="flex flex-wrap gap-2">
@@ -58,7 +60,7 @@ export default function ParentResultsView() {
       </div>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">{t("No children linked to your account yet.")}</p>
       ) : (
         <>
           {children.length > 1 && (

@@ -101,6 +101,18 @@ export const fr: Messages = {
   "Still confirming": "Confirmation en cours", "Your bank hasn't confirmed this payment yet. If you were charged, it will appear on your invoice automatically, usually within a few minutes, and you'll get a notification.":
     "Votre banque n'a pas encore confirmé ce paiement. Si vous avez été débité, il apparaîtra automatiquement sur votre facture, généralement en quelques minutes, et vous recevrez une notification.",
   "Back to Fees": "Retour aux frais de scolarité",
+  // Results and report cards
+  "Assessment scores and grades.": "Notes et appréciations des évaluations.", "Your assessment scores and grades.": "Vos notes et appréciations.",
+  "View report card": "Voir le bulletin", Transcript: "Relevé de notes", "Report card": "Bulletin", "Academic year": "Année scolaire", "All terms": "Tous les trimestres",
+  "No results recorded yet.": "Aucun résultat enregistré pour le moment.", Assessment: "Évaluation", Subject: "Matière", Score: "Note", Grade: "Appréciation", Average: "Moyenne", Overall: "Général",
+  "Select...": "Sélectionner…", "Position {rank} of {size}": "Rang : {rank} sur {size}",
+  "This report card hasn't been published yet — check back once the school has finalized it.": "Ce bulletin n'a pas encore été publié — revenez une fois que l'école l'aura finalisé.",
+  "Not yet published — only staff can see this preview.": "Pas encore publié — seul le personnel voit cet aperçu.",
+  Unpublish: "Dépublier", Publish: "Publier", "Save comments": "Enregistrer les commentaires", Conduct: "Conduite", "Class teacher": "Professeur principal",
+  "Class teacher's comment": "Commentaire du professeur principal", "Principal's comment": "Commentaire du directeur",
+  "Attendance rate": "Taux de présence", Saved: "Enregistré",
+  "{n} assessments in this term are still awaiting moderation and not included yet. Publish this card once leadership has approved them.": "{n} évaluations de ce trimestre attendent encore la modération et ne sont pas encore incluses. Publiez ce bulletin une fois qu'elles auront été approuvées par la direction.",
+  "1 assessment in this term is still awaiting moderation and not included yet. Publish this card once leadership has approved them.": "1 évaluation de ce trimestre attend encore la modération et n'est pas encore incluse. Publiez ce bulletin une fois qu'elle aura été approuvée par la direction.",
   // Shell
   Main: "Principal", Language: "Langue", "Sign out": "Se déconnecter", "Sign in": "Se connecter",
   "Skip to main content": "Aller au contenu principal",
