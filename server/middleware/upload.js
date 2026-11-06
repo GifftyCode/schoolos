@@ -49,15 +49,27 @@ export const uploadWork = multer({
   limits: { fileSize: MAX_FILE_SIZE, files: MAX_WORK_FILES },
 }).array("files", MAX_WORK_FILES);
 
-// Spreadsheets saved as CSV for bulk import. Browsers label them text/csv, Excel on Windows application/vnd.ms-excel.
-const CSV_TYPES = new Set(["text/csv", "application/csv", "application/vnd.ms-excel", "text/plain", "text/x-csv", "application/octet-stream"]);
+// Website photos: the browser prepares a large and a small version and sends both. Only the claimed type is checked
+// here; the controller then checks the real bytes (utils/imageInfo.js), which is what actually decides.
+export const uploadPhotos = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, cb) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) return cb(ApiError.badRequest("Photos must be JPEG, PNG or WebP pictures."));
+    cb(null, true);
+  },
+  limits: { fileSize: 2 * 1024 * 1024, files: 2, fields: 8 },
+}).fields([{ name: "full", maxCount: 1 }, { name: "thumb", maxCount: 1 }]);
+
+// Spreadsheets for bulk import: CSV, or an Excel workbook (.xlsx). Browsers label CSVs text/csv, Excel on Windows
+// application/vnd.ms-excel, and some send a generic type, so the file name's ending is checked as well.
+const SHEET_TYPES = new Set(["text/csv", "application/csv", "application/vnd.ms-excel", "text/plain", "text/x-csv", "application/octet-stream", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
 export const uploadCsv = multer({
   storage: multer.memoryStorage(),
   fileFilter(req, file, cb) {
-    if (!CSV_TYPES.has(file.mimetype) || !/\.(csv|txt)$/i.test(file.originalname)) {
-      return cb(ApiError.badRequest("Upload a .csv file. In Excel: File, Save As, CSV (Comma delimited)."));
+    if (!SHEET_TYPES.has(file.mimetype) || !/\.(csv|txt|xlsx)$/i.test(file.originalname)) {
+      return cb(ApiError.badRequest("Upload an Excel (.xlsx) or CSV (.csv) file."));
     }
     cb(null, true);
   },
-  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 4 * 1024 * 1024, files: 1 },
 }).single("file");

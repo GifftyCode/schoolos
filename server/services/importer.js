@@ -3,6 +3,7 @@ import Student from "../models/Student.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { parseCsv } from "../utils/csv.js";
+import { isXlsx, parseXlsx } from "../utils/xlsx.js";
 import { normalizePhone } from "../utils/phone.js";
 import { ROLES, STAFF_ROLES } from "../utils/roles.js";
 import { createStaffMember, enrolStudent, inviteNewGuardians } from "./enrolment.js";
@@ -67,7 +68,8 @@ export const roleHelp = () => STAFF_IMPORT_ROLES.join(", ");
 
 // ── Reading a file ────────────────────────────────────────────────────────────
 function readTable(buffer, columns) {
-  const rows = parseCsv(buffer.toString("utf8"));
+  // Excel workbooks are read directly; anything else is treated as a CSV (text) file.
+  const rows = isXlsx(buffer) ? parseXlsx(buffer) : parseCsv(buffer.toString("utf8"));
   if (rows.length < 2) throw ApiError.badRequest("The file has no data rows. Use the template: a header row, then one row per person.");
   if (rows.length - 1 > MAX_ROWS) throw ApiError.badRequest(`That file has ${rows.length - 1} rows. Import at most ${MAX_ROWS} at a time; split it into several files.`);
   const index = {};
