@@ -19,12 +19,16 @@ import { classFamilyUserIds, familyUserIds, guardianUserIds } from "./recipients
 import { notifySafe } from "./notifications.js";
 import { REGION } from "../config/region.js";
 import { env } from "../config/env.js";
+import { tt, localeFor, render } from "../utils/messages.js";
 
 // Who gets told what, and when. Controllers announce events; this file turns them into
 // notifications. Everything here is idempotent (dedupeKey), so a retry, a second click or
 // a re-saved register can never message a family twice.
 
 const dateLong = (d) => new Intl.DateTimeFormat(REGION.locale, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
+// Dates and money for the person reading, in their language.
+const dayOf = (d) => (lang) => new Intl.DateTimeFormat(localeFor(lang), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
+const cash = (n, currency = env.DEFAULT_CURRENCY) => (lang) => new Intl.NumberFormat(localeFor(lang), { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n);
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
 const money = (n, currency = env.DEFAULT_CURRENCY) => new Intl.NumberFormat(REGION.locale, { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n);
 const names = (s) => ({ first: s.user.firstName, full: `${s.user.firstName} ${s.user.lastName}` });
@@ -42,9 +46,9 @@ on("attendance.marked", async ({ day, entries, previous }) => {
     await notifySafe({
       users: s.guardians.map((g) => g.parent),
       category: "attendance",
-      title: `${first} was marked absent today`,
-      body: `${full} was marked absent on ${dateLong(day)}. If you weren't expecting this, please contact the school.`,
-      sms: `${first} was marked absent today. Please contact the school if this is unexpected.`,
+      title: tt("{first} was marked absent today", { first }),
+      body: tt("{full} was marked absent on {day}. If you weren't expecting this, please contact the school.", { full, day: dayOf(day) }),
+      sms: tt("{first} was marked absent today. Please contact the school if this is unexpected.", { first }),
       link: "/dashboard/attendance",
       dedupeKey: `absent:${s._id}:${iso(day)}`,
     });
@@ -67,9 +71,9 @@ on("lesson.attendance.marked", async ({ subjectId, slotId, day, entries, previou
     await notifySafe({
       users: s.guardians.map((g) => g.parent),
       category: "attendance",
-      title: `${first} missed ${subject?.name ?? "a lesson"}`,
-      body: `${full} was in school on ${dateLong(day)} but was marked absent from ${subject?.name ?? "a lesson"}${slot ? ` (${slot.name}, ${slot.startTime})` : ""}.`,
-      sms: `${first} was in school but missed ${subject?.name ?? "a lesson"} today. Please check in with them.`,
+      title: tt("{first} missed {subject}", { first, subject: subject?.name ?? tt("a lesson") }),
+      body: tt("{full} was in school on {day} but was marked absent from {subject}{slot}.", { full, day: dayOf(day), subject: subject?.name ?? tt("a lesson"), slot: slot ? ` (${slot.name}, ${slot.startTime})` : "" }),
+      sms: tt("{first} was in school but missed {subject} today. Please check in with them.", { first, subject: subject?.name ?? tt("a lesson") }),
       link: "/dashboard/attendance",
       dedupeKey: `missed:${s._id}:${iso(day)}:${slotId}`,
     });
@@ -84,8 +88,8 @@ on("results.published", async ({ assessmentId }) => {
   await notifySafe({
     users: await classFamilyUserIds(a.class._id),
     category: "results",
-    title: `New results: ${a.subject.name}`,
-    body: `Results for "${a.name}" (${a.subject.name}, ${a.class.name}) are now available.`,
+    title: tt("New results: {subject}", { subject: a.subject.name }),
+    body: tt('Results for "{name}" ({subject}, {class}) are now available.', { name: a.name, subject: a.subject.name, class: a.class.name }),
     link: "/dashboard/results",
     dedupeKey: `results:${a._id}`,
   });
@@ -98,8 +102,8 @@ on("reportcard.published", async ({ studentId, termLabel, yearLabel }) => {
   await notifySafe({
     users: await familyUserIds([studentId]),
     category: "results",
-    title: `${first}'s report card is ready`,
-    body: `The ${termLabel} report card (${yearLabel}) for ${full} has been published. You can read it and download a PDF.`,
+    title: tt("{first}'s report card is ready", { first }),
+    body: tt("The {term} report card ({year}) for {full} has been published. You can read it and download a PDF.", { term: termLabel, year: yearLabel, full }),
     link: "/dashboard/results",
     dedupeKey: `report:${studentId}:${yearLabel}:${termLabel}`,
   });
@@ -115,8 +119,8 @@ on("invoice.issued", async ({ invoiceId }) => {
   await notifySafe({
     users: await guardianUserIds([inv.student]),
     category: "fees",
-    title: `New invoice ${inv.invoiceNumber}`,
-    body: `An invoice of ${money(inv.totalAmount, settings.currency)} for ${names(s).first}'s ${inv.termLabel} fees is due on ${dateLong(inv.dueDate)}.`,
+    title: tt("New invoice {number}", { number: inv.invoiceNumber }),
+    body: tt("An invoice of {amount} for {first}'s {term} fees is due on {day}.", { amount: cash(inv.totalAmount, settings.currency), first: names(s).first, term: inv.termLabel, day: dayOf(inv.dueDate) }),
     link: "/dashboard/fees",
     dedupeKey: `invoice:${inv._id}`,
   });
@@ -131,8 +135,11 @@ on("payment.recorded", async ({ paymentId }) => {
   await notifySafe({
     users: await guardianUserIds([pay.student]),
     category: "fees",
-    title: `Payment received: ${money(pay.amount, settings.currency)}`,
-    body: `Thank you. We received ${money(pay.amount, settings.currency)} towards ${inv.invoiceNumber} (receipt ${pay.receiptNumber}). ${balance > 0 ? `Remaining balance: ${money(balance, settings.currency)}.` : "This invoice is now fully paid."}`,
+    title: tt("Payment received: {amount}", { amount: cash(pay.amount, settings.currency) }),
+    body: tt("Thank you. We received {amount} towards {number} (receipt {receipt}). {status}", {
+      amount: cash(pay.amount, settings.currency), number: inv.invoiceNumber, receipt: pay.receiptNumber,
+      status: balance > 0 ? tt("Remaining balance: {amount}.", { amount: cash(balance, settings.currency) }) : tt("This invoice is now fully paid."),
+    }),
     link: "/dashboard/fees",
     dedupeKey: `payment:${pay._id}`,
   });
@@ -146,8 +153,11 @@ on("invoice.discounted", async ({ invoiceId, amount, reason }) => {
   await notifySafe({
     users: await guardianUserIds([inv.student]),
     category: "fees",
-    title: `Discount applied to ${inv.invoiceNumber}`,
-    body: `${money(amount, settings.currency)} was taken off ${inv.invoiceNumber} (${reason}). ${balance > 0 ? `The new balance is ${money(balance, settings.currency)}.` : "The invoice is now fully paid."}`,
+    title: tt("Discount applied to {number}", { number: inv.invoiceNumber }),
+    body: tt("{amount} was taken off {number} ({reason}). {status}", {
+      amount: cash(amount, settings.currency), number: inv.invoiceNumber, reason,
+      status: balance > 0 ? tt("The new balance is {amount}.", { amount: cash(balance, settings.currency) }) : tt("The invoice is now fully paid."),
+    }),
     link: "/dashboard/fees",
     dedupeKey: `discount:${inv._id}:${Math.round(inv.discountAmount * 100)}`,
   });
@@ -161,8 +171,11 @@ on("invoice.planned", async ({ invoiceId, setAt }) => {
   await notifySafe({
     users: await guardianUserIds([inv.student]),
     category: "fees",
-    title: `Payment plan for ${inv.invoiceNumber}`,
-    body: `${inv.invoiceNumber} can now be paid in ${parts.length} instalments: ${parts.map((p) => `${money(p.amount, settings.currency)} by ${dateLong(p.dueDate)}`).join(", ")}.`,
+    title: tt("Payment plan for {number}", { number: inv.invoiceNumber }),
+    body: tt("{number} can now be paid in {count} instalments: {parts}.", {
+      number: inv.invoiceNumber, count: parts.length,
+      parts: (lang) => parts.map((p) => tt("{amount} by {day}", { amount: cash(p.amount, settings.currency), day: dayOf(p.dueDate) })).map((m) => render(m, lang)).join(", "),
+    }),
     link: "/dashboard/fees",
     dedupeKey: `plan:${inv._id}:${new Date(setAt).getTime()}`,
   });
@@ -175,8 +188,8 @@ on("refund.recorded", async ({ refundId }) => {
   await notifySafe({
     users: await guardianUserIds([refund.student]),
     category: "fees",
-    title: `Refund of ${money(refund.amount, settings.currency)}`,
-    body: `The school has refunded ${money(refund.amount, settings.currency)} (${refund.reason}).${refund.method === "paystack" ? " It can take a few working days to reach your bank." : ""}`,
+    title: tt("Refund of {amount}", { amount: cash(refund.amount, settings.currency) }),
+    body: tt("The school has refunded {amount} ({reason}).{note}", { amount: cash(refund.amount, settings.currency), reason: refund.reason, note: refund.method === "paystack" ? tt(" It can take a few working days to reach your bank.") : "" }),
     link: "/dashboard/fees",
     dedupeKey: `refund:${refund._id}`,
   });
@@ -249,15 +262,15 @@ on("payroll.approved", async ({ runId }) => {
 // ── Admissions ────────────────────────────────────────────────────────────────
 
 const APPLICATION_MESSAGES = {
-  submitted: (c) => ["Application received", `We've received ${c}'s application and will be in touch soon.`],
-  under_review: (c) => ["Your application is under review", `${c}'s application is now being reviewed by our admissions team.`],
-  documents_required: (c) => ["We need more documents", `Some documents for ${c}'s application are still missing. Please upload them in the portal.`],
-  interview_scheduled: (c) => ["Interview scheduled", `An interview has been scheduled for ${c}. Open the application to see the date and time.`],
-  assessment_scheduled: (c) => ["Entrance assessment scheduled", `An entrance assessment has been scheduled for ${c}. Open the application for details.`],
-  accepted: (c) => ["An offer of a place", `Good news: ${c} has been offered a place. Please open the application to accept the offer.`],
-  waitlisted: (c) => ["Application update", `${c}'s application has been placed on our waiting list. We'll contact you if a place opens.`],
-  rejected: (c) => ["Application update", `Thank you for applying. We're sorry we can't offer ${c} a place this time. Open the application for details.`],
-  enrolled: (c) => ["Welcome!", `${c} is now enrolled. We're delighted to welcome your family.`],
+  submitted: ["Application received", "We've received {child}'s application and will be in touch soon."],
+  under_review: ["Your application is under review", "{child}'s application is now being reviewed by our admissions team."],
+  documents_required: ["We need more documents", "Some documents for {child}'s application are still missing. Please upload them in the portal."],
+  interview_scheduled: ["Interview scheduled", "An interview has been scheduled for {child}. Open the application to see the date and time."],
+  assessment_scheduled: ["Entrance assessment scheduled", "An entrance assessment has been scheduled for {child}. Open the application for details."],
+  accepted: ["An offer of a place", "Good news: {child} has been offered a place. Please open the application to accept the offer."],
+  waitlisted: ["Application update", "{child}'s application has been placed on our waiting list. We'll contact you if a place opens."],
+  rejected: ["Application update", "Thank you for applying. We're sorry we can't offer {child} a place this time. Open the application for details."],
+  enrolled: ["Welcome!", "{child} is now enrolled. We're delighted to welcome your family."],
 };
 
 on("application.status", async ({ applicationId, status }) => {
@@ -265,8 +278,8 @@ on("application.status", async ({ applicationId, status }) => {
   if (!make) return; // draft / withdrawn are the applicant's own actions
   const app = await Application.findById(applicationId).select("applicant studentFirstName studentLastName");
   if (!app) return;
-  const [title, body] = make(`${app.studentFirstName} ${app.studentLastName}`);
-  await notifySafe({ users: [app.applicant], category: "admissions", title, body, link: "/dashboard/admissions", dedupeKey: `app:${app._id}:${status}` });
+  const child = `${app.studentFirstName} ${app.studentLastName}`;
+  await notifySafe({ users: [app.applicant], category: "admissions", title: tt(make[0]), body: tt(make[1], { child }), link: "/dashboard/admissions", dedupeKey: `app:${app._id}:${status}` });
 });
 
 // ── Homework and behaviour ────────────────────────────────────────────────────
@@ -277,8 +290,8 @@ on("assignment.created", async ({ assignmentId }) => {
   await notifySafe({
     users: await classFamilyUserIds(a.class._id),
     category: "assignments",
-    title: `New homework: ${a.title}`,
-    body: `${a.subject.name} · ${a.class.name}. Due ${dateLong(a.dueDate)}.`,
+    title: tt("New homework: {title}", { title: a.title }),
+    body: tt("{subject} · {class}. Due {day}.", { subject: a.subject.name, class: a.class.name, day: dayOf(a.dueDate) }),
     link: "/dashboard/assignments",
     dedupeKey: `assignment:${a._id}`,
   });
@@ -293,7 +306,7 @@ on("behaviour.recorded", async ({ recordId }) => {
   await notifySafe({
     users: await guardianUserIds([r.student]),
     category: "behaviour",
-    title: r.kind === "merit" ? `${first} earned a merit` : `A ${r.kind} was recorded for ${first}`,
+    title: r.kind === "merit" ? tt("{first} earned a merit", { first }) : tt("A {kind} was recorded for {first}", { kind: r.kind, first }),
     body: r.description,
     link: `/dashboard/students/${r.student}`,
     dedupeKey: `behaviour:${r._id}`,
