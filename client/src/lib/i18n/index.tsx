@@ -1,0 +1,49 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { fr } from "./fr";
+import type { Language, Messages } from "./types";
+
+/**
+ * Interface language. The English text on screen is the key, so a screen can be translated one string at a time
+ * and anything not yet translated simply stays in English. To add a language: a new file like fr.ts, then a line here.
+ */
+export const LANGUAGES: Language[] = [
+  { code: "en", name: "English", native: "English" },
+  { code: "fr", name: "French", native: "Français" },
+];
+const CATALOGS: Record<string, Messages> = { fr };
+const KEY = "ih-lang";
+
+function initial(): string {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved && LANGUAGES.some((l) => l.code === saved)) return saved;
+  } catch { /* storage unavailable */ }
+  const nav = typeof navigator !== "undefined" ? navigator.language?.slice(0, 2) : "en";
+  return LANGUAGES.some((l) => l.code === nav) && nav !== "en" ? nav : "en";
+}
+
+interface Ctx { lang: string; setLang: (code: string) => void; t: (text: string, vars?: Record<string, string | number>) => string }
+const I18nContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (s) => s });
+
+/** Translate a text with {name}-style fill-ins, outside React. */
+export function translate(lang: string, text: string, vars?: Record<string, string | number>): string {
+  const out = CATALOGS[lang]?.[text] ?? text;
+  return vars ? out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : out;
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState(initial);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const setLang = useCallback((code: string) => {
+    setLangState(code);
+    try { localStorage.setItem(KEY, code); } catch { /* the choice just won't be remembered */ }
+  }, []);
+  const t = useCallback((text: string, vars?: Record<string, string | number>) => translate(lang, text, vars), [lang]);
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useI18n = (): Ctx => useContext(I18nContext);
+// eslint-disable-next-line react-refresh/only-export-components
+export const useT = (): Ctx["t"] => useContext(I18nContext).t;

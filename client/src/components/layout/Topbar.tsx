@@ -7,6 +7,7 @@ import { DARK_MODE_ENABLED } from "@/theme/config";
 import { ROLE_LABELS } from "@/utils/roles";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { LanguageSwitcher } from "@/lib/i18n/LanguageSwitcher";
 import { SyncStatus } from "@/features/offline/SyncStatus";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -81,6 +82,7 @@ export function Topbar({ onMenuClick, onSearchClick }: TopbarProps) {
       )}
 
       <SyncStatus />
+      <LanguageSwitcher />
       <NotificationBell />
 
       <DropdownMenu>

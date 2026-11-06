@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/theme/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { Toaster } from "@/components/ui/Toaster";
 import { RegionProvider } from "./RegionProvider";
+import { I18nProvider } from "@/lib/i18n";
 
 function makeQueryClient() {
   return new QueryClient({
@@ -29,7 +30,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={200}>
-          <RegionProvider>{children}</RegionProvider>
+          <I18nProvider><RegionProvider>{children}</RegionProvider></I18nProvider>
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

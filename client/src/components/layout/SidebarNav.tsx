@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/cn";
 import { getNavForRole } from "@/app/routes";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { useT } from "@/lib/i18n";
 import type { Role } from "@/utils/roles";
 
 interface SidebarNavProps {
@@ -12,21 +13,23 @@ interface SidebarNavProps {
 
 /** The grouped navigation list, shared by the desktop rail and the mobile drawer. */
 export function SidebarNav({ role, collapsed = false, onNavigate }: SidebarNavProps) {
+  const t = useT();
   const sections = getNavForRole(role);
 
   return (
-    <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
+    <nav aria-label={t("Main")} className="flex-1 overflow-y-auto px-3 pb-4">
       {sections.map((section, i) => (
         <div key={section.id} className={cn(i > 0 && "mt-5")}>
           {collapsed ? (
             i > 0 && <div className="mx-3 mb-3 h-px bg-white/10" role="presentation" />
           ) : (
             <p className="mb-1.5 px-3 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-navy-300/80">
-              {section.label}
+              {t(section.label)}
             </p>
           )}
           <ul className="space-y-0.5">
-            {section.items.map(({ label, to, Icon }) => {
+            {section.items.map(({ label: english, to, Icon }) => {
+              const label = t(english);
               const link = (
                 <NavLink
                   to={to}

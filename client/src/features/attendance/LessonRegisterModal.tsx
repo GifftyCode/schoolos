@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { useAuth } from "@/context/AuthContext";
+import { useT } from "@/lib/i18n";
 import { cachedLessonSheet } from "@/features/offline/store";
 import { enqueue, isNetworkError } from "@/features/offline/sync";
 import { lessonAttendanceApi, type AttendanceStatus, type MyLesson, type SheetRow } from "./api";
@@ -31,6 +32,7 @@ interface Props {
 export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }: Props) {
   const qc = useQueryClient();
   const { user } = useAuth();
+  const t = useT();
   const userId = user?._id;
   const [usingSaved, setUsingSaved] = useState(false); // the class list came from this device, not the server
   const baseline = useRef<Map<string, AttendanceStatus | null>>(new Map()); // what the screen showed when opened
@@ -74,7 +76,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
     try {
       if (!navigator.onLine) throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
       await lessonAttendanceApi.mark(ref, rows.map((r) => ({ studentId: r.studentId, status: r.status!, remarks: r.remarks })));
-      toast.success("Register saved");
+      toast.success(t("Register saved"));
       void qc.invalidateQueries({ queryKey: ["attendance"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
@@ -86,7 +88,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
           label: `${lesson.subject.name} · ${lesson.class.name}`, sub: `${lesson.slot.name}, ${lesson.slot.startTime}–${lesson.slot.endTime}`,
           entries: rows.map((r) => ({ studentId: r.studentId, name: r.name, status: r.status!, remarks: r.remarks, baseline: baseline.current.get(r.studentId) ?? null })),
         });
-        toast.success("Saved on this device. It will be sent when you're back online.");
+        toast.success(t("Saved on this device. It will be sent when you're back online."));
         onClose();
       } else setError(getErrorMessage(err));
     } finally {
@@ -103,8 +105,8 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
       description={lesson ? `${lesson.slot.name}, ${lesson.slot.startTime}–${lesson.slot.endTime}` : undefined}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</Button>
-          {!readOnly && <Button onClick={save} loading={saving} disabled={sheet.isLoading || rows.length === 0}>Save register</Button>}
+          <Button variant="secondary" onClick={onClose}>{t(readOnly ? "Close" : "Cancel")}</Button>
+          {!readOnly && <Button onClick={save} loading={saving} disabled={sheet.isLoading || rows.length === 0}>{t("Save register")}</Button>}
         </>
       }
     >
@@ -124,7 +126,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
               </p>
               {!readOnly && (
                 <Button variant="secondary" size="sm" onClick={() => setRows((r) => r.map((x) => ({ ...x, status: "present" })))}>
-                  <CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all present
+                  <CheckCheck className="h-4 w-4" aria-hidden="true" /> {t("Mark all present")}
                 </Button>
               )}
             </div>
@@ -159,7 +161,7 @@ export function LessonRegisterModal({ lesson, date, readOnly = false, onClose }:
                               disabled={readOnly}
                               className="sr-only"
                             />
-                            {o.label}
+                            {t(o.label)}
                           </label>
                         );
                       })}

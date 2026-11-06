@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "@/lib/i18n";
 import { AlertTriangle, CloudUpload, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -16,6 +17,7 @@ const STATUS_LABEL = { present: "present", late: "late", absent: "absent", excus
 const tally = (r: QueuedRegister) => (["present", "late", "absent", "excused"] as const).map((s) => [s, r.entries.filter((e) => e.status === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => `${n} ${STATUS_LABEL[s]}`).join(", ");
 
 function Item({ reg }: { reg: QueuedRegister }) {
+  const t = useT();
   return (
     <li className="space-y-3 rounded-card border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -24,7 +26,7 @@ function Item({ reg }: { reg: QueuedRegister }) {
           <p className="text-sm text-fg-muted">{reg.sub} · {reg.ref.date}</p>
           <p className="text-xs text-fg-subtle">Taken {formatDateTime(new Date(reg.savedAt))} · {tally(reg)}</p>
         </div>
-        <Badge tone={reg.state === "waiting" ? "info" : reg.state === "conflict" ? "warning" : "danger"}>{reg.state === "waiting" ? "Waiting to send" : reg.state === "conflict" ? "Needs your decision" : "Couldn't be saved"}</Badge>
+        <Badge tone={reg.state === "waiting" ? "info" : reg.state === "conflict" ? "warning" : "danger"}>{t(reg.state === "waiting" ? "Waiting to send" : reg.state === "conflict" ? "Needs your decision" : "Couldn't be saved")}</Badge>
       </div>
       {reg.state === "conflict" && reg.conflicts && (
         <>
@@ -38,8 +40,8 @@ function Item({ reg }: { reg: QueuedRegister }) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => void chooseMine(reg.id)}>Use my marks</Button>
-            <Button size="sm" variant="secondary" onClick={() => void keepTheirs(reg.id)}>Keep theirs</Button>
+            <Button size="sm" onClick={() => void chooseMine(reg.id)}>{t("Use my marks")}</Button>
+            <Button size="sm" variant="secondary" onClick={() => void keepTheirs(reg.id)}>{t("Keep theirs")}</Button>
           </div>
         </>
       )}
@@ -55,12 +57,13 @@ function Item({ reg }: { reg: QueuedRegister }) {
 
 /** A small chip beside the bell whenever registers are waiting to be sent, with a dialog to see and resolve them. */
 export function SyncStatus() {
+  const t = useT();
   const s = useSyncSnapshot();
   const online = useOnline();
   const [open, setOpen] = useState(false);
   if (s.items.length === 0) return null;
   const attention = s.conflicts + s.failed;
-  const label = attention ? `${attention} register${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} attention` : s.syncing ? "Sending registers…" : `${s.waiting} register${s.waiting === 1 ? "" : "s"} waiting to send`;
+  const label = attention ? `${attention} register${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} attention` : s.syncing ? t("Sending registers…") : `${s.waiting} register${s.waiting === 1 ? "" : "s"} waiting to send`;
 
   return (
     <>
@@ -70,9 +73,9 @@ export function SyncStatus() {
         <span className="hidden sm:inline">{label}</span>
         <span className="sm:hidden" aria-hidden="true">{attention || s.waiting}</span>
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Registers on this device" maxWidth="max-w-2xl"
+      <Modal open={open} onClose={() => setOpen(false)} title={t("Registers on this device")} maxWidth="max-w-2xl"
         description="Registers taken without a connection are kept safely here and sent automatically. Nothing is lost if you close the app."
-        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Close</Button><Button disabled={!online || s.waiting === 0} loading={s.syncing} onClick={() => void syncQueue().then((n) => n > 0 && toast.success(`${n} register${n === 1 ? "" : "s"} sent`))}>Send now</Button></>}>
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>{t("Close")}</Button><Button disabled={!online || s.waiting === 0} loading={s.syncing} onClick={() => void syncQueue().then((n) => n > 0 && toast.success(`${n} register${n === 1 ? "" : "s"} sent`))}>{t("Send now")}</Button></>}>
         <div className="space-y-4">
           {!online && <Alert type="info">You're offline. These will be sent when you're back online.</Alert>}
           <ul aria-label="Registers waiting" className="space-y-3">{s.items.map((r) => <Item key={r.id} reg={r} />)}</ul>
