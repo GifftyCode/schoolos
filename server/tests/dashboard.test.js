@@ -106,10 +106,68 @@ describe("GET /api/dashboard", () => {
     expect(res.body.data.student.attendance.total).toBe(0);
   });
 
-  it("falls back gracefully for roles with no dashboard data yet", async () => {
-    const res = await get(await createUser(ROLES.LIBRARIAN));
-    expect(res.status).toBe(200);
-    expect(res.body.data.kind).toBe("generic");
+  it("gives every role a real home screen, with nothing left on the placeholder", async () => {
+    const kinds = {};
+    for (const role of Object.values(ROLES)) {
+      const res = await get(await createUser(role));
+      expect(res.status, role).toBe(200);
+      kinds[role] = res.body.data.kind;
+    }
+    expect(Object.values(kinds)).not.toContain("generic");
+    expect([kinds.librarian, kinds.nurse, kinds.storekeeper, kinds.transport_manager]).toEqual(["library", "clinic", "stores", "transport"]);
+  });
+});
+
+describe("GET /api/dashboard: department homes", () => {
+  const home = async (role) => (await get(await createUser(role))).body.data;
+
+  it("library: loans out, what's overdue, fines and reservations ready", async () => {
+    const d = await home(ROLES.LIBRARIAN);
+    expect(d.library).toEqual({ titles: 0, copies: 0, onLoan: 0, overdue: 0, dueToday: 0, unpaidFines: 0, reservations: 0, readyForPickup: 0 });
+    const Book = (await import("../models/Book.js")).default;
+    const BookCopy = (await import("../models/BookCopy.js")).default;
+    const Loan = (await import("../models/Loan.js")).default;
+    const book = await Book.create({ title: "Things Fall Apart", authors: ["Chinua Achebe"] });
+    const copy = await BookCopy.create({ book: book._id, barcode: "B-1", status: "on_loan" });
+    const borrower = await createUser(ROLES.STUDENT);
+    await Loan.create({ copy: copy._id, book: book._id, borrower: borrower._id, issuedBy: borrower._id, dueDate: new Date(Date.now() - 3 * 86_400_000) });
+    const after = (await home(ROLES.LIBRARIAN)).library;
+    expect([after.titles, after.copies, after.onLoan, after.overdue]).toEqual([1, 1, 1, 1]);
+  });
+
+  it("sick bay: visits today and this week, and medicine needing attention", async () => {
+    const d = await home(ROLES.NURSE);
+    expect(d.clinic).toMatchObject({ visitsToday: 0, visitsThisWeek: 0, sentHomeToday: 0, stockAlerts: 0, alerts: [] });
+    const ClinicStockItem = (await import("../models/ClinicStockItem.js")).default;
+    await ClinicStockItem.create({ name: "Paracetamol", unit: "tablets", quantity: 5, reorderLevel: 20 });
+    const after = (await home(ROLES.NURSE)).clinic;
+    expect(after.stockAlerts).toBe(1);
+    expect(after.alerts[0]).toMatchObject({ name: "Paracetamol", kind: "low" });
+  });
+
+  it("stores: items, low stock and waiting requests", async () => {
+    const d = (await home(ROLES.STOREKEEPER)).stores;
+    expect(d).toMatchObject({ items: 0, lowStock: 0, pendingRequests: 0, warrantyExpiring: 0, low: [], warranties: [] });
+    const InventoryItem = (await import("../models/InventoryItem.js")).default;
+    await InventoryItem.create({ name: "Chalk", sku: "CHK-1", unit: "boxes", quantity: 2, reorderLevel: 10, unitCost: 500 });
+    const after = (await home(ROLES.STOREKEEPER)).stores;
+    expect([after.items, after.lowStock, after.stockValue]).toEqual([1, 1, 1000]);
+    expect(after.low[0]).toMatchObject({ name: "Chalk", quantity: 2 });
+  });
+
+  it("school bus: vehicles, routes, seats used, and today's trips", async () => {
+    const d = (await home(ROLES.TRANSPORT_MANAGER)).transport;
+    expect(d).toMatchObject({ vehicles: 0, routes: 0, seats: 0, expiring: 0, needsAttention: 0, today: [] });
+    const TransportRoute = (await import("../models/TransportRoute.js")).default;
+    await TransportRoute.create({ name: "Lekki Route", active: true });
+    const after = (await home(ROLES.TRANSPORT_MANAGER)).transport;
+    expect([after.routes, after.needsAttention]).toEqual([1, 1]); // no vehicle or driver yet
+  });
+
+  it("each department's home is for that department only", async () => {
+    expect((await home(ROLES.LIBRARIAN)).clinic).toBeUndefined();
+    expect((await home(ROLES.NURSE)).library).toBeUndefined();
+    expect((await home(ROLES.TEACHER)).stores).toBeUndefined();
   });
 });
 
