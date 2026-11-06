@@ -6,9 +6,10 @@ import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { Modal } from "../../components/ui/Modal";
 import { getErrorMessage } from "../../utils/getErrorMessage";
-import { formatDay } from "@/lib/format";
 import { SelectField } from "../../components/ui/SelectField";
 import { GRADING_PRESETS, checkBands } from "@/features/exams/gradingPresets";
+import { getRegion } from "@/lib/region";
+import { formatDay } from "@/lib/format";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -140,8 +141,11 @@ export default function SettingsPage() {
         <TextField label="School name" value={form.schoolName} onChange={(e) => setForm({ ...form, schoolName: e.target.value })} required />
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Short name" placeholder="e.g. IHIS" value={form.shortName} onChange={(e) => setForm({ ...form, shortName: e.target.value })} />
-          <TextField label="Currency (ISO code)" placeholder="NGN" maxLength={3} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} />
+          <TextField label="Currency (ISO code)" placeholder={getRegion().currency} maxLength={3} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} />
         </div>
+        <p className="-mt-1 rounded-control bg-sunken/60 px-3 py-2 text-xs text-fg-muted" data-testid="region-note">
+          Region: {getRegion().countryName}, {getRegion().timezone}. Dates read like {formatDay(new Date())}, and phone numbers are checked as {getRegion().dial ? `+${getRegion().dial}` : "international"} numbers. This is set when the system is installed; ask whoever manages your hosting to change it.
+        </p>
         <TextField label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />

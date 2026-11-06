@@ -11,13 +11,14 @@ import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import { parseFieldErrors } from "../../utils/parseFieldErrors";
 import { formatCurrency } from "@/lib/format";
+import { getRegion } from "@/lib/region";
 
 const emptyItem = { name: "", category: "tuition", amount: "" };
 const emptyForm = { name: "", academicYearId: "", termId: "", yearGroup: "", boardingStatus: "both", items: [{ ...emptyItem }] };
 
 export default function FeeStructuresPanel({ canManage }) {
   const [academicYears, setAcademicYears] = useState([]);
-  const [currency, setCurrency] = useState("NGN");
+  const [currency, setCurrency] = useState(() => getRegion().currency);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);

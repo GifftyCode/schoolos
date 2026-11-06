@@ -1,3 +1,4 @@
+import { getRegion } from "@/lib/region";
 /** Helpers for building a payment plan: an even split, monthly dates, and the sum check. */
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -33,6 +34,6 @@ export function rowsProblem(rows: PlanRow[], total: number): string | null {
   if (rows.some((r) => !r.dueDate)) return "Every instalment needs a due date.";
   for (let i = 1; i < rows.length; i++) if (rows[i]!.dueDate <= rows[i - 1]!.dueDate) return "Each instalment must fall due after the one before it.";
   const sum = rowsTotal(rows);
-  if (Math.abs(sum - total) > 0.004) return `The instalments add up to ${sum.toLocaleString("en-NG")} but the invoice is ${total.toLocaleString("en-NG")}.`;
+  if (Math.abs(sum - total) > 0.004) return `The instalments add up to ${sum.toLocaleString(getRegion().locale)} but the invoice is ${total.toLocaleString("en-NG")}.`;
   return null;
 }

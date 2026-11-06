@@ -7,6 +7,7 @@ import { TextField } from "@/components/ui/TextField";
 import { financeApi } from "@/api/financeApi";
 import { formatCurrency } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
+import { getRegion } from "@/lib/region";
 
 interface Props {
   open: boolean;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 /** Pay all of an invoice or part of it, then hand over to Paystack's secure checkout. */
-export function PayOnlineModal({ open, onClose, invoice, currency = "NGN", minimum = 100 }: Props) {
+export function PayOnlineModal({ open, onClose, invoice, currency = getRegion().currency, minimum = 100 }: Props) {
   const [mode, setMode] = useState<"full" | "due" | "part">("full");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string>();

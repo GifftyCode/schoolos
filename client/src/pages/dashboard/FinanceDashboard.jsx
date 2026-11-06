@@ -9,6 +9,7 @@ import InvoicesPanel from "./InvoicesPanel";
 import FeeStructuresPanel from "./FeeStructuresPanel";
 import { useAuth } from "../../context/AuthContext";
 import { ROLES } from "../../utils/roles";
+import { getRegion } from "@/lib/region";
 
 export default function FinanceDashboard() {
   const { user } = useAuth();
@@ -45,7 +46,7 @@ export default function FinanceDashboard() {
 
       <div className="mt-2">
         {tab === "invoices" ? (
-          <InvoicesPanel currency={summary?.currency || "NGN"} />
+          <InvoicesPanel currency={summary?.currency || getRegion().currency} />
         ) : (
           <FeeStructuresPanel canManage={canManage} />
         )}

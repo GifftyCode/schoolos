@@ -11,11 +11,12 @@ import { downloadFile } from "@/lib/download";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { formatCurrency, formatDay } from "@/lib/format";
+import { getRegion } from "@/lib/region";
 
 export default function ParentFeesView() {
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
-  const [currency, setCurrency] = useState("NGN");
+  const [currency, setCurrency] = useState(() => getRegion().currency);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewingId, setViewingId] = useState(null);

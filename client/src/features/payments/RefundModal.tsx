@@ -6,6 +6,7 @@ import { TextField } from "@/components/ui/TextField";
 import { financeApi } from "@/api/financeApi";
 import { formatCurrency } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
+import { getRegion } from "@/lib/region";
 
 interface Props {
   open: boolean;
@@ -16,7 +17,7 @@ interface Props {
   currency?: string;
 }
 
-export function RefundModal({ open, onClose, onDone, target, currency = "NGN" }: Props) {
+export function RefundModal({ open, onClose, onDone, target, currency = getRegion().currency }: Props) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [method, setMethod] = useState<"paystack" | "manual">("paystack");

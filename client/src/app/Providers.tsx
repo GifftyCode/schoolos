@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { Toaster } from "@/components/ui/Toaster";
+import { RegionProvider } from "./RegionProvider";
 
 function makeQueryClient() {
   return new QueryClient({
@@ -28,7 +29,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={200}>
-          {children}
+          <RegionProvider>{children}</RegionProvider>
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

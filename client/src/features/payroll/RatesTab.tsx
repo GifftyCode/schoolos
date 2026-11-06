@@ -10,6 +10,7 @@ import { payrollApi } from "@/api/payrollApi";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import type { PayrollSettings } from "@/types/payroll";
 import { usePayrollMutation, useSettings } from "./hooks";
+import { currencySymbol, getRegion } from "@/lib/region";
 
 interface Draft { bands: { upTo: string; rate: string }[]; pensionEmployeeRate: string; pensionEmployerRate: string; nhfRate: string; rentReliefRate: string; rentReliefCap: string }
 const toDraft = (s: PayrollSettings): Draft => ({
@@ -43,14 +44,19 @@ export function RatesTab({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="max-w-3xl space-y-4">
-      {!data.confirmed && <Alert type="warning" title="These rates haven't been confirmed yet">They are starting figures based on Nigerian law as it stood when this was built. Have your accountant check them against current rules, then {canEdit ? "save them here to confirm" : "ask an administrator to confirm them"}. Payroll will use them either way.</Alert>}
+      {!data.confirmed && getRegion().country !== "NG" && (
+        <Alert type="warning" title={`These are Nigerian starting figures, not ${getRegion().countryName}'s`}>
+          The tax bands, pension and housing-fund rates below follow Nigerian rules. Replace every band and rate with your country&apos;s before running payroll, and set any deduction that doesn&apos;t apply to 0. Payroll will use whatever is saved here, so have your accountant confirm the figures, then {canEdit ? "save them to confirm" : "ask an administrator to save them"}.
+        </Alert>
+      )}
+      {!data.confirmed && getRegion().country === "NG" && <Alert type="warning" title="These rates haven't been confirmed yet">They are starting figures based on Nigerian law as it stood when this was built. Have your accountant check them against current rules, then {canEdit ? "save them here to confirm" : "ask an administrator to confirm them"}. Payroll will use them either way.</Alert>}
       {err && <Alert type="error">{err}</Alert>}
       <Card><CardContent className="space-y-4 pt-6">
         <h2 className="font-display text-base font-medium text-fg">Income tax (PAYE) bands, per year</h2>
         <ul className="space-y-2" aria-label="Tax bands">
           {d.bands.map((b, i) => (
             <li key={i} className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
-              <TextField label={`Band ${i + 1} up to (₦ per year)`} type="number" min="0" disabled={!canEdit} value={b.upTo} placeholder={i === d.bands.length - 1 ? "No upper limit" : ""} onChange={(e) => setD({ ...d, bands: d.bands.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })} />
+              <TextField label={`Band ${i + 1} up to (${currencySymbol()} per year)`} type="number" min="0" disabled={!canEdit} value={b.upTo} placeholder={i === d.bands.length - 1 ? "No upper limit" : ""} onChange={(e) => setD({ ...d, bands: d.bands.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })} />
               <TextField label={`Band ${i + 1} rate (%)`} type="number" min="0" max="100" step="0.1" disabled={!canEdit} value={b.rate} onChange={(e) => setD({ ...d, bands: d.bands.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)) })} />
               {canEdit && d.bands.length > 1 && <Button variant="ghost" size="icon" aria-label={`Remove band ${i + 1}`} onClick={() => setD({ ...d, bands: d.bands.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>}
             </li>
@@ -66,7 +72,7 @@ export function RatesTab({ canEdit }: { canEdit: boolean }) {
           {f("pensionEmployerRate", "Employer pension (%)")}
           {f("nhfRate", "National Housing Fund (%)", "Of basic, for staff who contribute.")}
           {f("rentReliefRate", "Rent relief (%)", "Of rent paid, deducted before tax.")}
-          {f("rentReliefCap", "Rent relief limit (₦ per year)")}
+          {f("rentReliefCap", `Rent relief limit (${currencySymbol()} per year)`)}
         </div>
       </CardContent></Card>
       {canEdit && <Button onClick={submit} loading={save.isPending}>{data.confirmed ? "Save rates" : "Save and confirm rates"}</Button>}

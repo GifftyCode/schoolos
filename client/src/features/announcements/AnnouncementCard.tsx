@@ -5,8 +5,9 @@ import { Card } from "@/components/ui/Card";
 import { ROLE_LABELS, type Role } from "@/utils/roles";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Announcement } from "@/types/announcements";
+import { getRegion } from "@/lib/region";
 
-const n = (x: number) => x.toLocaleString("en-NG");
+const n = (x: number) => x.toLocaleString(getRegion().locale);
 
 interface Props {
   item: Announcement;
