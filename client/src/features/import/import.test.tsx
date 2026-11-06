@@ -47,7 +47,7 @@ describe("Import", () => {
     const commit = vi.spyOn(importApi, "commit").mockResolvedValue(batch());
     const save = vi.spyOn(csvLib, "downloadText").mockImplementation(() => undefined);
     renderPage();
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    await user.upload(screen.getByLabelText("Choose a spreadsheet file"), file());
     expect(await screen.findByRole("heading", { name: "3. Check, then import" })).toBeInTheDocument();
     expect(screen.getByText(/Gender "Robot" should be Male or Female/)).toBeInTheDocument();
     expect(screen.getByText(/no class called "Ghost"/)).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("Import", () => {
       .mockImplementationOnce(async () => batch({ total: 30, nextOffset: 15, created: [{ line: 2, name: "Ada Eze", id: "STU-0001" }], skipped: [], credentials: [] }))
       .mockImplementationOnce(() => new Promise<ImportBatch>((res) => { release = () => res(batch({ total: 30, nextOffset: null, created: [{ line: 17, name: "Bola Eze", id: "STU-0016" }], skipped: [], credentials: [] })); }));
     renderPage();
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    await user.upload(screen.getByLabelText("Choose a spreadsheet file"), file());
     await user.click(await screen.findByRole("button", { name: "Import 30 students" }));
     const bar = await screen.findByRole("progressbar", { name: "Importing" });
     expect(bar).toHaveAttribute("aria-valuenow", "15");
@@ -91,7 +91,7 @@ describe("Import", () => {
       .mockResolvedValueOnce(batch({ total: 30, nextOffset: 15, created: [{ line: 2, name: "Ada Eze", id: "STU-0001" }], skipped: [], credentials: [] }))
       .mockRejectedValueOnce(new Error("Network Error"));
     renderPage();
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    await user.upload(screen.getByLabelText("Choose a spreadsheet file"), file());
     await user.click(await screen.findByRole("button", { name: "Import 30 students" }));
     expect(await screen.findByText("1 student added")).toBeInTheDocument(); // what was saved is shown
   });
@@ -100,12 +100,24 @@ describe("Import", () => {
     const user = userEvent.setup();
     vi.spyOn(importApi, "preview").mockRejectedValueOnce({ isAxiosError: true, response: { data: { message: "The file is missing these columns: Date of birth." } } });
     renderPage();
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    await user.upload(screen.getByLabelText("Choose a spreadsheet file"), file());
     expect(await screen.findByText(/missing these columns: Date of birth/)).toBeInTheDocument();
 
     vi.spyOn(importApi, "preview").mockResolvedValueOnce(preview({ ready: 0, withWarnings: 0, rows: [{ line: 2, name: "X Y", status: "error", errors: ["Date of birth is missing"], warnings: [] }], total: 1 }));
-    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    await user.upload(screen.getByLabelText("Choose a spreadsheet file"), file());
     expect(await screen.findByRole("button", { name: "Import 0 students" })).toBeDisabled();
+  });
+
+  it("accepts an Excel workbook as well as a CSV", async () => {
+    const user = userEvent.setup();
+    const check = vi.spyOn(importApi, "preview").mockResolvedValue(preview());
+    renderPage();
+    const input = screen.getByLabelText("Choose a spreadsheet file");
+    expect(input).toHaveAttribute("accept", expect.stringContaining(".xlsx"));
+    const book = new File(["PK"], "students.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    await user.upload(input, book);
+    expect(await screen.findByRole("heading", { name: "3. Check, then import" })).toBeInTheDocument();
+    expect(check).toHaveBeenCalledWith("students", book);
   });
 
   it("downloads the template", async () => {

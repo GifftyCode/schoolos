@@ -146,22 +146,22 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
       <Card><CardContent className="space-y-3">
         <h2 className="font-display text-lg font-medium text-fg">1. Get the template</h2>
         <p className="text-sm text-fg-muted">{c.tip} Already have a spreadsheet? Use its columns if the names are close; we&apos;ll tell you if anything is missing.</p>
-        <Button variant="secondary" onClick={() => void importApi.template(kind).catch((e) => toast.error(getErrorMessage(e)))}><FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Download template</Button>
+        <Button variant="secondary" onClick={() => void importApi.template(kind).catch((e) => toast.error(getErrorMessage(e)))}><FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Download template (opens in Excel)</Button>
       </CardContent></Card>
 
       <Card><CardContent className="space-y-3">
         <h2 className="font-display text-lg font-medium text-fg">2. Upload your file</h2>
-        <p className="text-sm text-fg-muted">Save your spreadsheet as CSV (in Excel: File, Save As, CSV). Up to 500 rows at a time.</p>
+        <p className="text-sm text-fg-muted">Upload your Excel file (.xlsx) or a CSV file. The first sheet is used. Up to 500 rows at a time.</p>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]); }}
           className={cn("flex flex-col items-center gap-3 rounded-card border-2 border-dashed p-8 text-center transition-colors", dragging ? "border-accent bg-accent-soft" : "border-line-strong")}
         >
           <UploadCloud className="h-8 w-8 text-fg-subtle" aria-hidden="true" />
-          <p className="text-sm text-fg-muted">{file ? file.name : "Drag your CSV file here, or"}</p>
+          <p className="text-sm text-fg-muted">{file ? file.name : "Drag your spreadsheet here, or"}</p>
           <label className="inline-flex cursor-pointer items-center rounded-control border border-line bg-surface px-4 py-2 text-sm font-medium text-fg shadow-soft focus-within:ring-2 focus-within:ring-focus hover:bg-sunken">
             Choose a file
-            <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Choose a CSV file" onChange={(e) => pick(e.target.files?.[0])} />
+            <input ref={input} type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" aria-label="Choose a spreadsheet file" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
         </div>
         {check.isPending && <p role="status" className="text-sm text-fg-muted">Checking your file…</p>}
