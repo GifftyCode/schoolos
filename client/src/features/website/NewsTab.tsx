@@ -15,15 +15,16 @@ import { PUBLIC_SITE_URL, websiteApi } from "@/api/websiteApi";
 import { formatDay } from "@/lib/format";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import type { Post, PostKind } from "@/types/website";
-import { useNews, useWebsiteMutation } from "./hooks";
+import { useImages, useNews, useWebsiteMutation } from "./hooks";
 
 const KINDS: Record<PostKind, string> = { news: "News", event: "Event", achievement: "Achievement" };
 const dateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
 function PostModal({ post, onClose }: { post: Post | null; onClose: () => void }) {
-  const [f, setF] = useState({ title: post?.title ?? "", kind: post?.kind ?? ("news" as PostKind), summary: post?.summary ?? "", body: post?.body ?? "", eventDate: dateInput(post?.eventDate ?? null) });
+  const [f, setF] = useState({ title: post?.title ?? "", kind: post?.kind ?? ("news" as PostKind), summary: post?.summary ?? "", body: post?.body ?? "", eventDate: dateInput(post?.eventDate ?? null), cover: post?.cover ?? "" });
+  const photos = useImages().data?.images ?? [];
   const [error, setError] = useState<string>();
-  const save = useWebsiteMutation((a: { publish?: boolean }) => websiteApi.savePost(post?.id ?? null, { ...f, eventDate: f.kind === "event" && f.eventDate ? new Date(`${f.eventDate}T09:00:00+01:00`).toISOString() : null, ...(a.publish === undefined ? {} : { publish: a.publish }) }));
+  const save = useWebsiteMutation((a: { publish?: boolean }) => websiteApi.savePost(post?.id ?? null, { ...f, cover: undefined, coverId: f.cover || null, eventDate: f.kind === "event" && f.eventDate ? new Date(`${f.eventDate}T09:00:00+01:00`).toISOString() : null, ...(a.publish === undefined ? {} : { publish: a.publish }) }));
   const published = post?.status === "published";
   const run = (publish?: boolean, msg = "Saved") => { setError(undefined); save.mutate({ publish }, { onSuccess: () => { toast.success(msg); onClose(); }, onError: (e) => setError(getErrorMessage(e)) }); };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -41,6 +42,12 @@ function PostModal({ post, onClose }: { post: Post | null; onClose: () => void }
           <SelectField label="Type" value={f.kind} onChange={set("kind")}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</SelectField>
           {f.kind === "event" && <TextField label="Event date" type="date" value={f.eventDate} onChange={set("eventDate")} />}
         </div>
+        {photos.length > 0 && (
+          <SelectField label="Picture (optional)" hint="Shown on the post, its card and in link previews. Add photos in the Photos tab." value={f.cover} onChange={set("cover")}>
+            <option value="">No picture</option>
+            {photos.map((p) => <option key={p.id} value={p.id}>{p.alt}</option>)}
+          </SelectField>
+        )}
         <Textarea label="Summary" hint="One or two sentences. Shown in lists and in Google." rows={2} value={f.summary} onChange={set("summary")} maxLength={240} required />
         <Textarea label="Full story" hint="Blank line between paragraphs. **bold**, *italic*, and lines starting with - make a list." rows={9} value={f.body} onChange={set("body")} maxLength={12000} required />
       </div>

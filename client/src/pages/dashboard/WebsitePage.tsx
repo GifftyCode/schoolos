@@ -8,6 +8,7 @@ import { ContentTab } from "@/features/website/ContentTab";
 import { EnquiriesTab } from "@/features/website/EnquiriesTab";
 import { useEnquiries } from "@/features/website/hooks";
 import { NewsTab } from "@/features/website/NewsTab";
+import { PhotosTab } from "@/features/website/PhotosTab";
 import { ROLES } from "@/utils/roles";
 
 export default function WebsitePage() {
@@ -15,7 +16,7 @@ export default function WebsitePage() {
   const [params, setParams] = useSearchParams();
   const officer = user?.role === ROLES.ADMISSIONS_OFFICER; // handles enquiries, doesn't edit the site
   const fresh = useEnquiries("new", 1).data?.newCount ?? 0;
-  const tabs = [...(officer ? [] : [{ value: "content", label: "Pages" }, { value: "news", label: "News & events" }]), { value: "enquiries", label: fresh ? `Enquiries (${fresh})` : "Enquiries" }];
+  const tabs = [...(officer ? [] : [{ value: "content", label: "Pages" }, { value: "news", label: "News & events" }, { value: "photos", label: "Photos" }]), { value: "enquiries", label: fresh ? `Enquiries (${fresh})` : "Enquiries" }];
   const wanted = params.get("tab") ?? tabs[0]!.value;
   const active = tabs.some((t) => t.value === wanted) ? wanted : tabs[0]!.value;
   return (
@@ -25,6 +26,7 @@ export default function WebsitePage() {
       <Tabs tabs={tabs} active={active} onChange={(v) => setParams({ tab: v })} className="mb-6" />
       {active === "content" && <ContentTab />}
       {active === "news" && <NewsTab />}
+      {active === "photos" && <PhotosTab />}
       {active === "enquiries" && <EnquiriesTab />}
     </>
   );
