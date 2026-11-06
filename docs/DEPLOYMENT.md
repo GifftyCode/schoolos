@@ -120,6 +120,15 @@ The portal can be installed to a phone or computer's home screen (Chrome and Edg
 - To change the installed icon, edit `client/public/favicon.svg` and regenerate the PNGs in `client/public/icons/`.
 - If an update ever misbehaves, bump the cache names (`ih-shell-v1`, `ih-assets-v1`) in `client/public/sw.js`; old caches are deleted automatically when the new worker activates.
 
+### Taking registers offline
+
+Teachers and form tutors can open the installed app with no signal, take today's registers, and have them sent automatically when the connection returns. Nothing to configure.
+
+- **What is kept on the device:** today's class lists and any unsent registers (browser storage), refreshed every 20 minutes while online and valid for 36 hours, plus the teacher's name and role so the app can open offline for up to 12 hours. Wiped at sign-out.
+- **What is never cached:** API responses. The service worker still caches only the app shell.
+- **Conflicts:** if the office changed a mark while the teacher was offline, it is not overwritten. The teacher sees both and chooses "Use my marks" or "Keep theirs".
+- **Tell teachers:** open the app once online each morning so the day's lists are saved, and sign out on shared devices.
+
 ## 10. Setting up for another country
 
 The platform was built for Nigeria and is the default, but one setting changes how everything is written for a school elsewhere. Set these on the **server** before first start:
