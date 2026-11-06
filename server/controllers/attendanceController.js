@@ -8,6 +8,7 @@ import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { isClassTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
+import { splitConflicts } from "../utils/attendanceConflicts.js";
 
 const LEADERSHIP_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
 
@@ -54,7 +55,11 @@ export const markAttendance = asyncHandler(async (req, res) => {
   const before = await Attendance.find({ student: { $in: studentIds }, date: day }).select("student status");
   const previous = Object.fromEntries(before.map((r) => [String(r.student), r.status]));
 
-  const ops = entries.map((e) => ({
+  // A register saved later (e.g. taken with no signal) mustn't silently undo what someone else recorded in the meantime.
+  const { apply, conflicts } = splitConflicts(entries, previous);
+  if (apply.length === 0) return res.json({ success: true, message: "Nothing saved: these marks were changed by someone else", data: { date: day, entries: [], saved: 0, conflicts } });
+
+  const ops = apply.map((e) => ({
     updateOne: {
       filter: { student: e.studentId, date: day },
       update: {
@@ -64,10 +69,10 @@ export const markAttendance = asyncHandler(async (req, res) => {
     },
   }));
   await Attendance.bulkWrite(ops);
-  await emit("attendance.marked", { classId, day, entries: entries.map((e) => ({ studentId: e.studentId, status: e.status })), previous });
+  await emit("attendance.marked", { classId, day, entries: apply.map((e) => ({ studentId: e.studentId, status: e.status })), previous });
 
   const saved = await Attendance.find({ class: classId, date: day });
-  res.json({ success: true, message: "Attendance saved", data: { date: day, entries: saved } });
+  res.json({ success: true, message: conflicts.length ? `Saved, except ${conflicts.length} changed by someone else` : "Attendance saved", data: { date: day, entries: saved, saved: apply.length, conflicts } });
 });
 
 // GET /api/attendance?classId=&date= — roster merged with any existing marks,

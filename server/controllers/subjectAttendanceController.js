@@ -10,6 +10,7 @@ import { normalizeDate } from "../utils/normalizeDate.js";
 import { buildAttendanceSummary } from "../utils/attendanceSummary.js";
 import { isSubjectTeacherOf, assertCanViewStudent } from "../utils/studentAccess.js";
 import { ROLES } from "../utils/roles.js";
+import { splitConflicts } from "../utils/attendanceConflicts.js";
 import Staff from "../models/Staff.js";
 import SchoolSettings from "../models/SchoolSettings.js";
 import TimetableEntry from "../models/TimetableEntry.js";
@@ -104,7 +105,9 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
   const slot = slotId ?? null;
   const before = slot ? await SubjectAttendance.find({ student: { $in: studentIds }, subject: subjectId, date: day, slot }).select("student status") : [];
   const previous = Object.fromEntries(before.map((r) => [String(r.student), r.status]));
-  const ops = entries.map((e) => ({
+  const { apply, conflicts } = slot ? splitConflicts(entries, previous) : { apply: entries, conflicts: [] };
+  if (apply.length === 0) return res.json({ success: true, message: "Nothing saved: these marks were changed by someone else", data: { date: day, entries: [], saved: 0, conflicts } });
+  const ops = apply.map((e) => ({
     updateOne: {
       filter: { student: e.studentId, subject: subjectId, date: day, slot },
       update: {
@@ -118,12 +121,12 @@ export const markSubjectAttendance = asyncHandler(async (req, res) => {
   // A period mark supersedes an older whole-day subject mark for the same students,
   // otherwise the same lesson would be counted twice.
   if (slot) {
-    await SubjectAttendance.deleteMany({ student: { $in: studentIds }, subject: subjectId, date: day, slot: null });
-    await emit("lesson.attendance.marked", { classId, subjectId, slotId, day, previous, entries: entries.map((e) => ({ studentId: e.studentId, status: e.status })) });
+    await SubjectAttendance.deleteMany({ student: { $in: apply.map((e) => e.studentId) }, subject: subjectId, date: day, slot: null });
+    await emit("lesson.attendance.marked", { classId, subjectId, slotId, day, previous, entries: apply.map((e) => ({ studentId: e.studentId, status: e.status })) });
   }
 
   const saved = await SubjectAttendance.find({ class: classId, subject: subjectId, date: day, slot });
-  res.json({ success: true, message: "Subject attendance saved", data: { date: day, entries: saved } });
+  res.json({ success: true, message: conflicts.length ? `Saved, except ${conflicts.length} changed by someone else` : "Subject attendance saved", data: { date: day, entries: saved, saved: apply.length, conflicts } });
 });
 
 // GET /api/attendance/subject?classId=&subjectId=&date= — roster merged with existing marks

@@ -272,3 +272,84 @@ describe("upgrading an existing database", () => {
     expect(await SubjectAttendance.countDocuments()).toBe(2);
   });
 });
+
+describe("saving a register later without overwriting someone else's marks", () => {
+  const entries = (statuses, baseline) => ctx.students.map((s, i) => ({ studentId: String(s._id), status: statuses[i], ...(baseline !== undefined ? { baseline: Array.isArray(baseline) ? baseline[i] : baseline } : {}) }));
+  const lesson = (e) => ({ ...markBody(ctx.p1), entries: e });
+  const stored = async (i) => (await SubjectAttendance.findOne({ student: ctx.students[i]._id, slot: ctx.p1._id }))?.status ?? null;
+
+  it("saves everything when nothing has changed since the register was opened", async () => {
+    const res = await mark(ctx.ade.h, lesson(entries(["present", "absent", "late"], null)));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ saved: 3, conflicts: [] });
+    expect([await stored(0), await stored(1), await stored(2)]).toEqual(["present", "absent", "late"]);
+  });
+
+  it("leaves a mark alone if someone else changed it meanwhile, and says which", async () => {
+    await mark(ctx.admin.h, lesson(entries(["absent", "present", "present"]).slice(0, 1))); // the office marks student 1 absent
+    const res = await mark(ctx.ade.h, lesson(entries(["present", "present", "present"], null)));
+    expect(res.status).toBe(200);
+    expect(res.body.data.saved).toBe(2);
+    expect(res.body.data.conflicts).toEqual([{ studentId: String(ctx.students[0]._id), current: "absent", yours: "present" }]);
+    expect(res.body.message).toMatch(/except 1 changed by someone else/);
+    expect([await stored(0), await stored(1), await stored(2)]).toEqual(["absent", "present", "present"]); // theirs kept, the rest saved
+  });
+
+  it("is not a conflict when they already agree", async () => {
+    await mark(ctx.admin.h, lesson(entries(["late", "present", "present"]).slice(0, 1)));
+    const res = await mark(ctx.ade.h, lesson(entries(["late", "present", "present"], null)));
+    expect(res.body.data).toMatchObject({ saved: 3, conflicts: [] });
+  });
+
+  it("lets the teacher choose their own mark by resending against what's there now", async () => {
+    await mark(ctx.admin.h, lesson(entries(["absent", "present", "present"]).slice(0, 1)));
+    const again = await mark(ctx.ade.h, lesson(entries(["present", "present", "present"], ["absent", null, null]).slice(0, 1)));
+    expect(again.body.data).toMatchObject({ saved: 1, conflicts: [] });
+    expect(await stored(0)).toBe("present");
+  });
+
+  it("saves nothing, and says so plainly, when every mark was changed", async () => {
+    await mark(ctx.admin.h, lesson(entries(["absent", "absent", "absent"])));
+    const res = await mark(ctx.ade.h, lesson(entries(["present", "present", "present"], null)));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ saved: 0, entries: [] });
+    expect(res.body.data.conflicts).toHaveLength(3);
+    expect(res.body.message).toMatch(/Nothing saved/);
+  });
+
+  it("works as it always did when no baseline is sent (the normal online save replaces marks)", async () => {
+    await mark(ctx.admin.h, lesson(entries(["absent", "absent", "absent"])));
+    const res = await mark(ctx.ade.h, lesson(entries(["present", "present", "present"])));
+    expect(res.body.data).toMatchObject({ saved: 3, conflicts: [] });
+    expect(await stored(0)).toBe("present");
+  });
+
+  it("still enforces who may mark the lesson, and rejects a bad baseline", async () => {
+    expect((await mark(ctx.bisi.h, lesson(entries(["present", "present", "present"], null)))).status).toBe(403);
+    expect((await mark(ctx.ade.h, lesson(entries(["present", "present", "present"], "maybe")))).status).toBe(400);
+  });
+});
+
+describe("the daily register saved later", () => {
+  const daily = (statuses, baseline) => ({ classId: String(ctx.klass._id), date: iso(ctx.day), entries: ctx.students.map((s, i) => ({ studentId: String(s._id), status: statuses[i], ...(baseline !== undefined ? { baseline } : {}) })) });
+  const post = (h, body) => api().post("/api/attendance").set(h).send(body);
+  beforeEach(async () => { await Class.updateOne({ _id: ctx.klass._id }, { classTeacher: ctx.ade.staff._id }); });
+
+  it("keeps a clashing mark and reports it, saving the rest", async () => {
+    await post(ctx.admin.h, { ...daily(["present", "present", "present"]), entries: daily(["present"]).entries.slice(0, 1) }); // student 1 marked present by the office
+    const res = await post(ctx.ade.h, daily(["absent", "absent", "present"], null));
+    expect(res.status).toBe(200);
+    expect(res.body.data.saved).toBe(2);
+    expect(res.body.data.conflicts).toEqual([{ studentId: String(ctx.students[0]._id), current: "present", yours: "absent" }]);
+    const rows = await Attendance.find({ date: new Date(`${iso(ctx.day)}T00:00:00Z`) });
+    const by = Object.fromEntries(rows.map((r) => [String(r.student), r.status]));
+    expect(by[String(ctx.students[0]._id)]).toBe("present");
+    expect(by[String(ctx.students[1]._id)]).toBe("absent");
+  });
+
+  it("works unchanged without a baseline", async () => {
+    const res = await post(ctx.ade.h, daily(["present", "late", "absent"]));
+    expect(res.body.data).toMatchObject({ saved: 3, conflicts: [] });
+    expect(await Attendance.countDocuments()).toBe(3);
+  });
+});
