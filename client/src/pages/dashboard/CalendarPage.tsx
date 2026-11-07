@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Rss } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -25,6 +26,7 @@ type View = "month" | "agenda";
 
 export default function CalendarPage() {
   const { user } = useAuth();
+  const t = useT();
   const canManage = user ? MANAGERS.includes(user.role) : false;
   const today = todayISO();
 
@@ -54,14 +56,14 @@ export default function CalendarPage() {
         description="Term dates, holidays, exams and school events."
         actions={
           <>
-            <Button variant="secondary" onClick={() => setSubscribeOpen(true)}><Rss className="h-4 w-4" aria-hidden="true" /> Subscribe</Button>
-            {canManage && <Button onClick={() => setEditing({ event: null })}><CalendarPlus className="h-4 w-4" aria-hidden="true" /> Add event</Button>}
+            <Button variant="secondary" onClick={() => setSubscribeOpen(true)}><Rss className="h-4 w-4" aria-hidden="true" /> {t("Subscribe")}</Button>
+            {canManage && <Button onClick={() => setEditing({ event: null })}><CalendarPlus className="h-4 w-4" aria-hidden="true" /> {t("Add event")}</Button>}
           </>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-control border border-line bg-surface p-0.5" role="group" aria-label="Calendar view">
+        <div className="inline-flex rounded-control border border-line bg-surface p-0.5" role="group" aria-label={t("Calendar view")}>
           {(["month", "agenda"] as const).map((v) => (
             <button
               key={v}
@@ -71,17 +73,17 @@ export default function CalendarPage() {
               className={cn("rounded-[0.5rem] px-3.5 py-1.5 text-sm font-medium capitalize transition-colors",
                 view === v ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg")}
             >
-              {v}
+              {t(v)}
             </button>
           ))}
         </div>
 
         {view === "month" && (
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="icon" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>
+            <Button variant="secondary" size="icon" aria-label={t("Previous month")} onClick={() => go(-1)}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>
             <h2 className="min-w-40 text-center font-display text-lg font-medium text-fg" aria-live="polite">{monthLabel(year, month)}</h2>
-            <Button variant="secondary" size="icon" aria-label="Next month" onClick={() => go(1)}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>
-            <Button variant="secondary" size="sm" onClick={goToday}>Today</Button>
+            <Button variant="secondary" size="icon" aria-label={t("Next month")} onClick={() => go(1)}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>
+            <Button variant="secondary" size="sm" onClick={goToday}>{t("Today")}</Button>
           </div>
         )}
       </div>
@@ -97,26 +99,26 @@ export default function CalendarPage() {
             <CardContent>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h3 className="font-display text-lg font-medium text-fg">{formatDate(selected, { weekday: "long", day: "numeric", month: "long" })}</h3>
-                {canManage && <Button size="sm" variant="secondary" onClick={() => setEditing({ event: null })}>Add to this day</Button>}
+                {canManage && <Button size="sm" variant="secondary" onClick={() => setEditing({ event: null })}>{t("Add to this day")}</Button>}
               </div>
               {dayEvents.length === 0 ? (
-                <p className="text-sm text-fg-muted">Nothing scheduled.</p>
+                <p className="text-sm text-fg-muted">{t("Nothing scheduled.")}</p>
               ) : (
                 <ul className="divide-y divide-line">{dayEvents.map((e) => <li key={e._id}><EventRow event={e} onClick={openEvent} /></li>)}</ul>
               )}
             </CardContent>
           </Card>
 
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted" aria-label="Legend">
-            {(["event", "holiday", "exam", "meeting", "trip", "sports", "deadline", "term"] as const).map((t) => (
-              <li key={t} className="flex items-center gap-1.5"><span className={cn("h-2 w-2 rounded-full", TYPE_META[t].dot)} aria-hidden="true" />{TYPE_META[t].label}</li>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted" aria-label={t("Legend")}>
+            {(["event", "holiday", "exam", "meeting", "trip", "sports", "deadline", "term"] as const).map((ty) => (
+              <li key={ty} className="flex items-center gap-1.5"><span className={cn("h-2 w-2 rounded-full", TYPE_META[ty].dot)} aria-hidden="true" />{t(TYPE_META[ty].label)}</li>
             ))}
           </ul>
         </div>
       )}
 
       {!isLoading && view === "agenda" && (
-        <Agenda events={agendaEvents} onSelect={openEvent} empty="No upcoming events in the next four months." />
+        <Agenda events={agendaEvents} onSelect={openEvent} empty={t("No upcoming events in the next four months.")} />
       )}
 
       <EventDetail event={detail} onClose={() => setDetail(null)} onEdit={canManage ? (e) => { setDetail(null); setEditing({ event: e }); } : undefined} />

@@ -54,3 +54,18 @@ describe("shared components translate their own text", () => {
     expect(screen.getByLabelText("Date")).toBeInTheDocument();
   });
 });
+
+describe("dates and money follow the language", () => {
+  it("writes French month and weekday names when French is chosen, and goes back", async () => {
+    const { formatDate, formatCurrency } = await import("@/lib/format");
+    const { setUiLanguage } = await import("@/lib/region");
+    setUiLanguage("en"); // an earlier test may have left French on
+    const opts = { weekday: "long", day: "numeric", month: "long" } as const;
+    expect(formatDate("2026-10-20", opts)).toMatch(/Tuesday/);
+    setUiLanguage("fr");
+    expect(formatDate("2026-10-20", opts)).toMatch(/mardi 20 octobre/);
+    expect(formatCurrency(1500, "NGN")).toMatch(/1\s?500/);
+    setUiLanguage("en");
+    expect(formatDate("2026-10-20", opts)).toMatch(/Tuesday/);
+  });
+});

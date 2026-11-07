@@ -1,5 +1,6 @@
+import { tNow } from "@/lib/i18n";
 import type { CalendarEvent } from "@/types/calendar";
-import { getRegion } from "@/lib/region";
+import { getRegion, displayLocale } from "@/lib/region";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const toISO = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -27,12 +28,12 @@ export function monthGrid(year: number, month: number): string[] {
 }
 
 export const monthLabel = (year: number, month: number) =>
-  new Intl.DateTimeFormat(getRegion().locale, { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month, 1)));
+  new Intl.DateTimeFormat(displayLocale(), { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month, 1)));
 
 export const eventOnDay = (e: CalendarEvent, iso: string) => e.startDate <= iso && e.endDate >= iso;
 
 export function timeLabel(e: CalendarEvent): string {
-  if (e.allDay || !e.startTime) return "All day";
+  if (e.allDay || !e.startTime) return tNow("All day");
   return e.endTime ? `${e.startTime}–${e.endTime}` : e.startTime;
 }
 

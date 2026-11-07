@@ -13,6 +13,12 @@ let current: Region = (() => {
 
 export const getRegion = (): Region => current;
 
+// Dates, money and numbers are written for the language someone reads the app in (French readers get French month
+// names), unless the school's own locale is already that language. See lib/i18n.
+let uiLanguage = "en";
+export const setUiLanguage = (code: string): void => { uiLanguage = code; };
+export const displayLocale = (): string => (uiLanguage === "fr" && !current.locale.startsWith("fr") ? "fr" : current.locale);
+
 export function setRegion(next: Region): void {
   current = next;
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* remembering it is only a convenience */ }

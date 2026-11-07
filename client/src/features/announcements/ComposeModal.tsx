@@ -17,7 +17,7 @@ import { ROLE_LABELS, type Role } from "@/utils/roles";
 import { useClasses } from "@/features/timetable/hooks";
 import type { Announcement, AnnouncementInput } from "@/types/announcements";
 import { useAnnouncementMutation, useAudiencePreview } from "./hooks";
-import { getRegion } from "@/lib/region";
+import { getRegion, displayLocale } from "@/lib/region";
 
 const schema = z.object({
   title: z.string().trim().min(1, "Title is required").max(140),
@@ -35,7 +35,7 @@ const AUDIENCE_ROLES: Role[] = ["parent", "student", "teacher", "form_tutor", "a
 const expiryISO = (day?: string) => (day ? new Date(`${day}T23:59:59`).toISOString() : null);
 const toDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA") : "");
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(getRegion().locale)} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(displayLocale())} ${n === 1 ? one : many}`;
 
 interface Props {
   open: boolean;

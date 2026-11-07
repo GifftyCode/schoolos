@@ -1,9 +1,12 @@
+import { displayLocale } from "@/lib/region";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import type { CalendarEvent } from "@/types/calendar";
 import { TYPE_META } from "./meta";
 import { eventOnDay, monthLabel, todayISO } from "./dates";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// Monday first, written in the reader's language (1 Jan 2024 was a Monday).
+const weekdays = () => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(displayLocale(), { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i))));
 const MAX_CHIPS = 3;
 
 interface MonthGridProps {
@@ -20,14 +23,15 @@ interface MonthGridProps {
 export function MonthGrid({ year, month, days, events, selected, onSelectDay, onSelectEvent }: MonthGridProps) {
   const today = todayISO();
   const caption = monthLabel(year, month);
+  const t = useT();
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft">
       <table className="w-full table-fixed border-collapse">
-        <caption className="sr-only">{caption}. Select a day to see its events.</caption>
+        <caption className="sr-only">{caption}. {t("Select a day to see its events.")}</caption>
         <thead>
           <tr className="border-b border-line bg-sunken/70">
-            {WEEKDAYS.map((d) => (
+            {weekdays().map((d) => (
               <th key={d} scope="col" className="px-1 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-fg-subtle">{d}</th>
             ))}
           </tr>
@@ -55,7 +59,7 @@ export function MonthGrid({ year, month, days, events, selected, onSelectDay, on
                         type="button"
                         onClick={() => onSelectDay(iso)}
                         aria-pressed={isSel}
-                        aria-label={`${Number(iso.slice(8))} ${caption.split(" ")[0]}${dayEvents.length ? `, ${dayEvents.length} event${dayEvents.length > 1 ? "s" : ""}` : ""}${isToday ? ", today" : ""}`}
+                        aria-label={`${Number(iso.slice(8))} ${caption.split(" ")[0]}${dayEvents.length ? `, ${t(dayEvents.length > 1 ? "{n} events" : "{n} event", { n: dayEvents.length })}` : ""}${isToday ? `, ${t("today")}` : ""}`}
                         className={cn(
                           "mx-auto flex h-7 w-7 items-center justify-center rounded-full text-sm tabular-nums transition-colors md:mx-0",
                           inMonth ? "text-fg" : "text-fg-subtle",
@@ -84,7 +88,7 @@ export function MonthGrid({ year, month, days, events, selected, onSelectDay, on
                                 type="button"
                                 onClick={() => onSelectEvent(e)}
                                 className={cn("flex w-full items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-[0.6875rem] font-medium transition-[filter] hover:brightness-95", chip)}
-                                aria-label={`${label}: ${e.title}`}
+                                aria-label={`${t(label)}: ${e.title}`}
                               >
                                 <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{e.title}</span>
@@ -95,7 +99,7 @@ export function MonthGrid({ year, month, days, events, selected, onSelectDay, on
                         {dayEvents.length > MAX_CHIPS && (
                           <li>
                             <button type="button" onClick={() => onSelectDay(iso)} className="px-1.5 text-[0.6875rem] font-medium text-fg-muted hover:text-fg">
-                              +{dayEvents.length - MAX_CHIPS} more
+                              {t("+{n} more", { n: dayEvents.length - MAX_CHIPS })}
                             </button>
                           </li>
                         )}

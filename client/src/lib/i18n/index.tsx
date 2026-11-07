@@ -1,5 +1,6 @@
 import { Children, cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fr } from "./fr";
+import { setUiLanguage } from "@/lib/region";
 import type { Language, Messages } from "./types";
 
 /**
@@ -27,6 +28,11 @@ interface Ctx { lang: string; setLang: (code: string) => void; t: (text: string,
 // Without a provider (tests, isolated components) text simply stays English.
 const I18nContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (s, v) => translate("en", s, v) });
 
+let currentLang = "en";
+/** Translate outside React (plain helper functions), in the language currently shown. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const tNow = (text: string, vars?: Record<string, string | number>): string => translate(currentLang, text, vars);
+
 /** Translate a text with {name}-style fill-ins, outside React. */
 export function translate(lang: string, text: string, vars?: Record<string, string | number>): string {
   const out = CATALOGS[lang]?.[text] ?? text;
@@ -34,9 +40,11 @@ export function translate(lang: string, text: string, vars?: Record<string, stri
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState(initial);
+  const [lang, setLangState] = useState(() => { const l = initial(); setUiLanguage(l); currentLang = l; return l; });
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((code: string) => {
+    setUiLanguage(code);
+    currentLang = code;
     setLangState(code);
     try { localStorage.setItem(KEY, code); } catch { /* the choice just won't be remembered */ }
   }, []);

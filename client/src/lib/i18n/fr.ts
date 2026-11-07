@@ -113,6 +113,16 @@ export const fr: Messages = {
   "Attendance rate": "Taux de présence", Saved: "Enregistré",
   "{n} assessments in this term are still awaiting moderation and not included yet. Publish this card once leadership has approved them.": "{n} évaluations de ce trimestre attendent encore la modération et ne sont pas encore incluses. Publiez ce bulletin une fois qu'elles auront été approuvées par la direction.",
   "1 assessment in this term is still awaiting moderation and not included yet. Publish this card once leadership has approved them.": "1 évaluation de ce trimestre attend encore la modération et n'est pas encore incluse. Publiez ce bulletin une fois qu'elle aura été approuvée par la direction.",
+  // Calendar
+  "Term dates, holidays, exams and school events.": "Dates des trimestres, vacances, examens et événements de l'école.",
+  Subscribe: "S'abonner", "Add event": "Ajouter un événement", "Calendar view": "Vue du calendrier", month: "mois", agenda: "agenda",
+  "Previous month": "Mois précédent", "Next month": "Mois suivant", "Add to this day": "Ajouter à ce jour", "Nothing scheduled.": "Rien de prévu.", Legend: "Légende",
+  "No upcoming events in the next four months.": "Aucun événement à venir dans les quatre prochains mois.",
+  "Select a day to see its events.": "Sélectionnez un jour pour voir ses événements.", "{n} events": "{n} événements", "{n} event": "{n} événement",
+  today: "aujourd'hui", "+{n} more": "+{n} de plus", "All day": "Toute la journée",
+  Event: "Événement", Holiday: "Vacances", Exam: "Examen", Meeting: "Réunion", Trip: "Sortie", Sports: "Sport", Deadline: "Échéance",
+  "A class": "Une classe", Everyone: "Tout le monde", Edit: "Modifier", "Visible to": "Visible par",
+  "From the academic calendar in Settings": "Issu du calendrier scolaire dans les Paramètres", "Managed from the exam timetable": "Géré depuis le calendrier des examens",
   // Shell
   Main: "Principal", Language: "Langue", "Sign out": "Se déconnecter", "Sign in": "Se connecter",
   "Skip to main content": "Aller au contenu principal",
