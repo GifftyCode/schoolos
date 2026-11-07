@@ -11,6 +11,7 @@ import { getNextSequence } from "../models/Counter.js";
 import { computeInvoiceStatus, withComputedStatus } from "../utils/financeHelpers.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { ROLES } from "../utils/roles.js";
+import { applyOnIssue } from "../services/scholarships.js";
 
 const FINANCE_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.ACCOUNTANT];
 const FINANCE_VIEW_ROLES = [...FINANCE_ROLES, ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL];
@@ -33,11 +34,13 @@ async function createOneInvoice({ studentId, feeStructureId, items, academicYear
   const seq = await getNextSequence("invoice");
   const invoiceNumber = `INV-${String(seq).padStart(4, "0")}`;
 
-  return Invoice.create({
+  const invoice = await Invoice.create({
     invoiceNumber, student: studentId, feeStructure: feeStructureId || null,
     academicYearId, academicYearLabel, termId, termLabel,
     items, discountAmount, discountReason, totalAmount, dueDate, createdBy: userId,
   });
+  // Any scholarship the student holds for this term comes off automatically (quietly: the parent's "new invoice" notice shows the final amount).
+  return (await applyOnIssue(invoice, { _id: userId })) > 0 ? Invoice.findById(invoice._id) : invoice;
 }
 
 export const createInvoice = asyncHandler(async (req, res) => {

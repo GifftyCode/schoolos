@@ -122,6 +122,11 @@ const CATALOGS = {
     // Quizzes
     "New {kind}: {title}": "Nouveau : {kind} « {title} »", "exam": "examen", "quiz": "quiz",
     "A new {kind} is available online. Open Quizzes to take it.": "Disponible en ligne : {kind}. Ouvrez Quiz pour le passer.",
+    // Scholarships
+    "A scholarship was awarded to {first}": "Une bourse a été attribuée à {first}",
+    "{name} ({value} off) has been awarded to {full} for {year}. It is taken off the fees automatically.": "{name} ({value} de réduction) a été attribuée à {full} pour {year}. Elle est déduite automatiquement des frais.",
+    "A scholarship for {first} was paused": "Une bourse de {first} a été suspendue", "A scholarship for {first} is active again": "Une bourse de {first} est de nouveau active", "A scholarship for {first} has ended": "Une bourse de {first} est terminée",
+    "The scholarship {name} for {full} is now {status}.{reason}": "La bourse {name} de {full} est maintenant {status}.{reason}", "suspended": "suspendue", "ended": "terminée", "active": "active",
     "{first} earned a merit": "{first} a obtenu un mérite",
     "A {kind} was recorded for {first}": "Un(e) {kind} a été enregistré(e) pour {first}",
   },

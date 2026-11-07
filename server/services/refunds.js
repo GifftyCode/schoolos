@@ -23,7 +23,7 @@ async function resyncStatus(invoiceId) {
 // ── Discounts ─────────────────────────────────────────────────────────────────
 
 /** Reduce what an invoice asks for. It can never go below what has already been paid (that would be a refund instead). */
-export async function applyDiscount(invoiceId, { amount, reason, kind = "discount" }, by) {
+export async function applyDiscount(invoiceId, { amount, reason, kind = "discount" }, by, { notify = true } = {}) {
   const value = round2(amount);
   const updated = await Invoice.findOneAndUpdate(
     {
@@ -42,7 +42,7 @@ export async function applyDiscount(invoiceId, { amount, reason, kind = "discoun
     throw ApiError.badRequest(`A discount can't be more than what's still unpaid (${round2(inv.totalAmount - inv.amountPaid).toFixed(2)}). To give money back, record a refund instead.`);
   }
   const inv = await resyncStatus(invoiceId);
-  await emit("invoice.discounted", { invoiceId, amount: value, reason });
+  if (notify) await emit("invoice.discounted", { invoiceId, amount: value, reason });
   return inv;
 }
 
