@@ -127,6 +127,7 @@ const CATALOGS = {
     "{name} ({value} off) has been awarded to {full} for {year}. It is taken off the fees automatically.": "{name} ({value} de réduction) a été attribuée à {full} pour {year}. Elle est déduite automatiquement des frais.",
     "A scholarship for {first} was paused": "Une bourse de {first} a été suspendue", "A scholarship for {first} is active again": "Une bourse de {first} est de nouveau active", "A scholarship for {first} has ended": "Une bourse de {first} est terminée",
     "The scholarship {name} for {full} is now {status}.{reason}": "La bourse {name} de {full} est maintenant {status}.{reason}", "suspended": "suspendue", "ended": "terminée", "active": "active",
+    "Signed {date}": "Signé le {date}", "Verification code {code}. Check this report card is genuine at {url}": "Code de vérification {code}. Vérifiez l'authenticité de ce bulletin sur {url}",
     "{first} earned a merit": "{first} a obtenu un mérite",
     "A {kind} was recorded for {first}": "Un(e) {kind} a été enregistré(e) pour {first}",
   },

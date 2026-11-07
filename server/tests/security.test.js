@@ -10,6 +10,7 @@ const PUBLIC = new Set([
   "GET /api/health", "GET /api/health/ready", // load balancers and uptime monitors
   "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
   "POST /api/auth/forgot-password", "POST /api/auth/reset-password", "POST /api/auth/verify-email",
+  "GET /api/verify/:code", // checks a printed report card against its code: shows only the school, term, initials and whether it is intact
   "GET /api/settings/region", // how the school writes dates, money and phone numbers: no personal data, needed before sign-in
   "POST /api/auth/2fa/verify", // second step of signing in: proves itself with a short-lived challenge token plus the code
   "POST /api/webhooks/paystack", // authenticated by its HMAC signature instead

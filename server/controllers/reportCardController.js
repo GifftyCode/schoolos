@@ -6,6 +6,10 @@ import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { assertCanViewStudent, isClassTeacherOf } from "../utils/studentAccess.js";
 import { computeReportCard } from "../services/reportCardService.js";
+import Signature from "../models/Signature.js";
+import Class from "../models/Class.js";
+import { cardFingerprint } from "../utils/reportFingerprint.js";
+import { signCard, signableAs, signatureStatus, signClass, withdrawSignature } from "../services/reportSigning.js";
 import { renderReportCard, renderTranscript } from "../services/pdfReports.js";
 import { ROLES } from "../utils/roles.js";
 import { REGION } from "../config/region.js";
@@ -79,6 +83,9 @@ export const getReportCard = asyncHandler(async (req, res) => {
       classTeacherComment: reportCardDoc?.classTeacherComment || "",
       principalComment: reportCardDoc?.principalComment || "",
       conduct: reportCardDoc?.conduct || "",
+      signatures: signatureStatus(reportCardDoc, cardFingerprint({ studentId: student._id, yearId: year._id, termId: term._id, card, doc: reportCardDoc })).map(({ user, ...s }) => ({ ...s, mine: String(user) === String(req.user._id) })),
+      signAs: canManage ? await signableAs(req.user, student) : [],
+      verifyCode: canManage ? reportCardDoc?.verifyCode || null : undefined,
     },
   });
 });
@@ -198,6 +205,10 @@ export const downloadReportCardPdf = asyncHandler(async (req, res) => {
   if (!published && !canManage) throw ApiError.forbidden("This report card hasn't been published yet");
 
   const card = await computeReportCard({ student, year, term, settings });
+  // Signatures only count while the card still reads as it did when they were made.
+  const status = signatureStatus(doc, cardFingerprint({ studentId: student._id, yearId: year._id, termId: term._id, card, doc })).filter((s) => s.valid);
+  const images = await Signature.find({ user: { $in: status.map((s) => s.user) } }).select("+image");
+  const imageOf = new Map(images.map((i) => [String(i.user), i.image]));
   const pdf = await renderReportCard({
     school: schoolInfo(settings),
     student: studentInfo(student),
@@ -205,6 +216,8 @@ export const downloadReportCardPdf = asyncHandler(async (req, res) => {
     card, published, bands: settings.gradingBands,
     comments: { classTeacher: doc?.classTeacherComment, principal: doc?.principalComment },
     conduct: doc?.conduct,
+    signed: status.map((s) => ({ as: s.as, name: s.name, title: s.title, at: s.at, image: imageOf.get(s.user) ?? null })),
+    verifyCode: status.length ? doc.verifyCode : undefined,
     lang: req.user.language,
   });
   sendPdf(res, pdf, `Report-card_${safe(student.studentId)}_${safe(term.name)}_${safe(year.label)}`);
@@ -236,4 +249,41 @@ export const downloadTranscriptPdf = asyncHandler(async (req, res) => {
     lang: req.user.language,
   });
   sendPdf(res, pdf, `Transcript_${safe(student.studentId)}`);
+});
+
+// ───────────────────────────── Signing ─────────────────────────────
+
+async function termOf(body) {
+  const settings = await SchoolSettings.getSettings();
+  const year = settings.academicYears.id(body.academicYearId);
+  const term = year?.terms.id(body.termId);
+  if (!year || !term) throw ApiError.badRequest("Term not found");
+  return { settings, year, term };
+}
+
+// POST /api/report-cards/:studentId/sign   { academicYearId, termId, as: "classTeacher" | "principal" }
+export const signReportCard = asyncHandler(async (req, res) => {
+  const student = await Student.findById(req.params.studentId);
+  if (!student) throw ApiError.notFound("Student not found");
+  const { settings, year, term } = await termOf(req.body);
+  await signCard({ user: req.user, student, year, term, settings, as: req.body.as });
+  res.json({ success: true, message: "Report card signed" });
+});
+
+// DELETE /api/report-cards/:studentId/sign   { academicYearId, termId, as }
+export const unsignReportCard = asyncHandler(async (req, res) => {
+  const student = await Student.findById(req.params.studentId);
+  if (!student) throw ApiError.notFound("Student not found");
+  const { year, term } = await termOf(req.body);
+  await withdrawSignature({ user: req.user, student, year, term, as: req.body.as });
+  res.json({ success: true, message: "Signature withdrawn" });
+});
+
+// POST /api/report-cards/sign-class   { classId, academicYearId, termId, as }
+export const signWholeClass = asyncHandler(async (req, res) => {
+  const klass = await Class.findById(req.body.classId);
+  if (!klass) throw ApiError.notFound("Class not found");
+  const { settings, year, term } = await termOf(req.body);
+  const result = await signClass({ user: req.user, classId: klass._id, year, term, settings, as: req.body.as });
+  res.json({ success: true, message: `Signed ${result.signed} report card${result.signed === 1 ? "" : "s"}`, data: result });
 });

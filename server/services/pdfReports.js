@@ -172,8 +172,24 @@ function signatures(doc, labels) {
   doc.y = y + 20;
 }
 
+/** Signature boxes: a signed one shows the signature, the signer's name and the date; an unsigned one is a plain line to sign by hand. */
+function signBoxes(doc, boxes) {
+  ensureSpace(doc, 110);
+  doc.y += 42; // room above the line for a signature
+  const y = doc.y;
+  const w = CONTENT_W / boxes.length;
+  boxes.forEach((b, i) => {
+    const x = M + i * w;
+    if (b.image) { try { doc.image(b.image, x, y - 40, { fit: [Math.min(w - 28, 140), 38] }); } catch { /* an unreadable image just leaves the line blank */ } }
+    doc.moveTo(x, y).lineTo(x + w - 24, y).lineWidth(0.6).strokeColor(C.muted).stroke();
+    doc.fillColor(C.muted).font("Body").fontSize(8).text(b.name ? `${L(b.label)} · ${b.name}` : L(b.label), x, y + 4, { width: w - 24, lineBreak: false, ellipsis: true });
+    if (b.at) doc.fillColor(C.muted).font("Body").fontSize(7).text(L("Signed {date}", { date: day(b.at) }), x, y + 15, { width: w - 24, lineBreak: false });
+  });
+  doc.y = y + 30;
+}
+
 /** @returns {Promise<Buffer>} */
-export function renderReportCard({ school, student, yearLabel, termLabel, card, comments, conduct, published, bands, generatedAt = new Date(), lang = "en" }) {
+export function renderReportCard({ school, student, yearLabel, termLabel, card, comments, conduct, published, bands, signed = [], verifyCode, generatedAt = new Date(), lang = "en" }) {
   LANG = lang;
   const doc = newDoc(`${L("Report card")} — ${student.name} — ${termLabel} ${yearLabel}`);
   letterhead(doc, school, "Student report card", L("{term}  ·  {year} academic year", { term: termLabel, year: yearLabel }));
@@ -228,7 +244,13 @@ export function renderReportCard({ school, student, yearLabel, termLabel, card, 
   }
 
   gradingKey(doc, bands);
-  signatures(doc, ["Class teacher", "Principal", "Parent / guardian"]);
+  const by = (as) => signed.find((s) => s.as === as);
+  signBoxes(doc, [
+    { label: "Class teacher", name: by("classTeacher")?.name, at: by("classTeacher")?.at, image: by("classTeacher")?.image },
+    { label: "Principal", name: by("principal")?.name, at: by("principal")?.at, image: by("principal")?.image },
+    { label: "Parent / guardian" },
+  ]);
+  if (verifyCode) doc.fillColor(C.muted).font("Body").fontSize(7.5).text(L("Verification code {code}. Check this report card is genuine at {url}", { code: verifyCode, url: `${env.CLIENT_URL.replace(/\/$/, "")}/verify/${verifyCode}` }), M, doc.y + 6, { width: CONTENT_W });
 
   if (!published) draftWatermark(doc);
   footers(doc, school, `${L("Generated {date}", { date: dateOf(generatedAt, { day: "numeric", month: "long", year: "numeric" }) })}${published ? "" : `  ·  ${L("Not yet published")}`}`);
