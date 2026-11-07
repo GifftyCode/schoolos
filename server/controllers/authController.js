@@ -67,12 +67,12 @@ export async function issueTokens(user, res) {
 
 // POST /api/auth/register  (public — parents only, see authValidators.js)
 export const register = asyncHandler(async (req, res) => {
-  const { firstName, lastName, email, password, phone, role } = req.body;
+  const { firstName, lastName, email, password, phone, role, language } = req.body;
 
   const existing = await User.findOne({ email });
   if (existing) throw ApiError.conflict("An account with this email already exists");
 
-  const user = await User.create({ firstName, lastName, email, password, phone, role });
+  const user = await User.create({ firstName, lastName, email, password, phone, role, language });
   const accessToken = await issueTokens(user, res);
   await sendVerificationEmail(user);
 

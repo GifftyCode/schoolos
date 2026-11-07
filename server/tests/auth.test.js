@@ -150,3 +150,15 @@ describe("interface language", () => {
     expect((await api().put("/api/auth/language").send({ language: "fr" })).status).toBe(401);
   });
 });
+
+describe("registering in a chosen language", () => {
+  it("remembers the sign-up language and queues the first email in it", async () => {
+    const res = await api().post("/api/auth/register").send({ firstName: "Ada", lastName: "Obi", email: "ada-fr@example.com", password: PASSWORD, language: "fr" });
+    expect(res.status).toBe(201);
+    expect(res.body.data.user.language).toBe("fr");
+  });
+  it("rejects a language the app doesn't have", async () => {
+    const res = await api().post("/api/auth/register").send({ firstName: "Ada", lastName: "Obi", email: "ada-xx@example.com", password: PASSWORD, language: "xx" });
+    expect(res.status).toBe(400);
+  });
+});

@@ -8,6 +8,7 @@ export interface RegisterPayload {
   email: string;
   password: string;
   phone?: string;
+  language?: string;
 }
 
 export const authApi = {

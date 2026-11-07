@@ -12,6 +12,8 @@ export const registerSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
   phone: z.string().trim().optional(),
   role: z.literal(ROLES.PARENT).optional().default(ROLES.PARENT),
+  /** The language the sign-up page was shown in, so the first email is already in it. */
+  language: z.enum(["en", "fr"]).optional(),
 });
 
 export const loginSchema = z.object({

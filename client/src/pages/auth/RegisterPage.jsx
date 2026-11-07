@@ -5,13 +5,13 @@ import { TextField } from "../../components/ui/TextField";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { getErrorMessage } from "../../utils/getErrorMessage";
-import { useT } from "../../lib/i18n";
+import { useI18n } from "../../lib/i18n";
 
 const initial = { firstName: "", lastName: "", email: "", phone: "", password: "" };
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const t = useT();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export default function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      await register(form);
+      await register({ ...form, language: lang });
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
