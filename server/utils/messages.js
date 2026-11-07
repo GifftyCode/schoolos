@@ -119,6 +119,9 @@ const CATALOGS = {
     "A meeting was cancelled": "Un rendez-vous a été annulé",
     "The meeting {day} at {time} about {student} was cancelled by {who}.{reason}": "Le rendez-vous du {day} à {time} au sujet de {student} a été annulé par {who}.{reason}",
     "The meeting session {day} was cancelled, so your {time} meeting about {student} will not go ahead. Please book another time.": "La séance de rendez-vous du {day} a été annulée ; votre rendez-vous de {time} au sujet de {student} n'aura donc pas lieu. Veuillez réserver un autre créneau.",
+    // Quizzes
+    "New {kind}: {title}": "Nouveau : {kind} « {title} »", "exam": "examen", "quiz": "quiz",
+    "A new {kind} is available online. Open Quizzes to take it.": "Disponible en ligne : {kind}. Ouvrez Quiz pour le passer.",
     "{first} earned a merit": "{first} a obtenu un mérite",
     "A {kind} was recorded for {first}": "Un(e) {kind} a été enregistré(e) pour {first}",
   },
