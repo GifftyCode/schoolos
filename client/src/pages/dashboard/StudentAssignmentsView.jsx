@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { assignmentApi } from "../../api/assignmentApi";
 import { DataTable } from "../../components/ui/DataTable";
@@ -12,6 +13,7 @@ import { FileList } from "@/features/assignments/FileList";
 import { FilePicker } from "@/features/assignments/FilePicker";
 
 export default function StudentAssignmentsView() {
+  const t = useT();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
@@ -25,8 +27,8 @@ export default function StudentAssignmentsView() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Assignments</h1>
-      <p className="mt-1 text-sm text-fg-muted">Homework and coursework for your class.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Assignments")}</h1>
+      <p className="mt-1 text-sm text-fg-muted">{t("Homework and coursework for your class.")}</p>
 
       <div className="mt-6">
         <DataTable
@@ -61,6 +63,7 @@ export default function StudentAssignmentsView() {
 }
 
 function AssignmentSubmitModal({ assignmentId, onClose }) {
+  const t = useT();
   const [assignment, setAssignment] = useState(null);
   const [submission, setSubmission] = useState(null);
   const [form, setForm] = useState({ content: "", resourceUrl: "" });
@@ -112,7 +115,7 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
 
   if (!assignment) {
     return (
-      <Modal open onClose={onClose} title="Loading…">
+      <Modal open onClose={onClose} title={t("Loading…")}>
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-navy-900" />
       </Modal>
     );
@@ -122,7 +125,7 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
     <Modal open onClose={onClose} title={assignment.title} maxWidth="max-w-lg">
       <div className="space-y-1 text-sm text-fg-muted">
         <p>{assignment.subject.name} · {assignment.class.name}</p>
-        <p>Due {formatDay(assignment.dueDate)} · Max score {assignment.maxScore}</p>
+        <p>{t("Due {date} · Max score {max}", { date: formatDay(assignment.dueDate), max: assignment.maxScore })}</p>
       </div>
 
       <p className="mt-4 whitespace-pre-wrap text-sm text-fg">{assignment.instructions}</p>
@@ -133,8 +136,8 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
       )}
       {assignment.attachments?.length > 0 && (
         <div className="mt-4">
-          <p className="mb-1.5 text-sm font-medium text-fg">Materials from your teacher</p>
-          <FileList label="Materials from your teacher" files={assignment.attachments} pathFor={(id) => `/assignments/${assignmentId}/attachments/${id}`} />
+          <p className="mb-1.5 text-sm font-medium text-fg">{t("Materials from your teacher")}</p>
+          <FileList label={t("Materials from your teacher")} files={assignment.attachments} pathFor={(id) => `/assignments/${assignmentId}/attachments/${id}`} />
         </div>
       )}
 
@@ -142,30 +145,30 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
         <div className="mt-6 rounded-md border border-line bg-sunken/50 p-4">
           <p className="font-display text-lg text-fg">{submission.score}/{assignment.maxScore}</p>
           {submission.feedback && <p className="mt-2 text-sm text-fg-muted">{submission.feedback}</p>}
-          <p className="mt-2 text-xs text-fg-subtle">This submission has been graded and can no longer be changed.</p>
+          <p className="mt-2 text-xs text-fg-subtle">{t("This submission has been graded and can no longer be changed.")}</p>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
           <Alert type="error">{error}</Alert>
           {isPastDue && !assignment.allowLateSubmission && (
-            <Alert type="error">The deadline has passed — this assignment no longer accepts submissions.</Alert>
+            <Alert type="error">{t("The deadline has passed — this assignment no longer accepts submissions.")}</Alert>
           )}
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-fg">Your response</span>
+            <span className="mb-1.5 block text-sm font-medium text-fg">{t("Your response")}</span>
             <textarea
               rows={5} value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
               className="w-full rounded-md border border-line px-3.5 py-2.5 text-sm focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent/40"
             />
           </label>
           <TextField
-            label="Or a resource link (optional)" type="url" placeholder="https://..."
+            label={t("Or a resource link (optional)")} type="url" placeholder="https://..."
             value={form.resourceUrl} onChange={(e) => setForm((f) => ({ ...f, resourceUrl: e.target.value }))}
           />
           {submission?.files?.length > 0 && (
             <div>
-              <p className="mb-1.5 text-sm font-medium text-fg">Files you've already submitted</p>
+              <p className="mb-1.5 text-sm font-medium text-fg">{t("Files you've already submitted")}</p>
               <FileList
-                label="Your submitted files"
+                label={t("Your submitted files")}
                 files={(submission.files || []).filter((f) => keptIds === null || keptIds.includes(f._id))}
                 pathFor={(id) => `/assignments/${assignmentId}/submissions/${submission.student}/files/${id}`}
                 onRemove={(file) => setKeptIds((ids) => (ids ?? submission.files.map((f) => f._id)).filter((id) => id !== file._id))}
@@ -173,17 +176,17 @@ function AssignmentSubmitModal({ assignmentId, onClose }) {
             </div>
           )}
           <FilePicker
-            label="Attach your work (optional)" files={newFiles} onChange={setNewFiles}
+            label={t("Attach your work (optional)")} files={newFiles} onChange={setNewFiles}
             alreadyAttached={(submission?.files || []).filter((f) => keptIds === null || keptIds.includes(f._id)).length}
-            hint="Photos of handwritten work, documents or slides. Up to 5 files, 10 MB each."
+            hint={t("Photos of handwritten work, documents or slides. Up to 5 files, 10 MB each.")}
           />
           <Button type="submit" loading={saving} className="w-full" disabled={isPastDue && !assignment.allowLateSubmission}>
-            {submission ? "Resubmit" : "Submit"}
+            {t(submission ? "Resubmit" : "Submit")}
           </Button>
           {submission && (
             <p className="text-center text-xs text-fg-subtle">
-              Submitted {formatDateTime(submission.submittedAt)}
-              {submission.isLate && " (late)"}
+              {t("Submitted {date}", { date: formatDateTime(submission.submittedAt) })}
+              {submission.isLate && ` (${t("late")})`}
             </p>
           )}
         </form>

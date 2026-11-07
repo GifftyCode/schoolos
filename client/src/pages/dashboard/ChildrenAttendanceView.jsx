@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { studentApi } from "../../api/studentApi";
 import { attendanceApi } from "../../api/attendanceApi";
@@ -6,6 +7,7 @@ import { SummaryCards, RecordsTable } from "./MyAttendanceView";
 import { SubjectBreakdown } from "../../components/dashboard/SubjectBreakdown";
 
 export default function ChildrenAttendanceView() {
+  const t = useT();
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [data, setData] = useState(null);
@@ -40,11 +42,11 @@ export default function ChildrenAttendanceView() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Attendance</h1>
-      <p className="mt-1 text-sm text-fg-muted">Last 30 days.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Attendance")}</h1>
+      <p className="mt-1 text-sm text-fg-muted">{t("Last 30 days.")}</p>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">{t("No children linked to your account yet.")}</p>
       ) : (
         <>
           {children.length > 1 && (

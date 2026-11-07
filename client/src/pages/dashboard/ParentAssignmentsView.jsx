@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { studentApi } from "../../api/studentApi";
 import { assignmentApi } from "../../api/assignmentApi";
@@ -7,6 +8,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { formatDay } from "@/lib/format";
 
 export default function ParentAssignmentsView() {
+  const t = useT();
   const [children, setChildren] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [rows, setRows] = useState([]);
@@ -28,11 +30,11 @@ export default function ParentAssignmentsView() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Assignments</h1>
-      <p className="mt-1 text-sm text-fg-muted">Homework and coursework status.</p>
+      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{t("Assignments")}</h1>
+      <p className="mt-1 text-sm text-fg-muted">{t("Homework and coursework status.")}</p>
 
       {children.length === 0 ? (
-        <p className="mt-6 text-sm text-fg-muted">No children linked to your account yet.</p>
+        <p className="mt-6 text-sm text-fg-muted">{t("No children linked to your account yet.")}</p>
       ) : (
         <>
           {children.length > 1 && (

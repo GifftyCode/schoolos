@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
@@ -15,6 +16,7 @@ import { Baby } from "lucide-react";
 
 /** A parent's children, each linking to their full profile. */
 export default function ChildrenPage() {
+  const t = useT();
   const { data, isLoading, isError, error } = useQuery({ queryKey: ["student", "mine", "children"], queryFn: studentProfileApi.myChildren });
   return (
     <>
@@ -23,7 +25,7 @@ export default function ChildrenPage() {
       {isLoading && <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-28 rounded-card" /><Skeleton className="h-28 rounded-card" /></div>}
       {data && data.length === 0 && (
         <Card><EmptyState icon={Baby} title="No children linked yet" description="Once a child is enrolled, they appear here."
-          action={<Button asChild><Link to="/dashboard/admissions">Start an application</Link></Button>} /></Card>
+          action={<Button asChild><Link to="/dashboard/admissions">{t("Start an application")}</Link></Button>} /></Card>
       )}
       <ul className="grid gap-4 sm:grid-cols-2">
         {data?.map((c) => {
