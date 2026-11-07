@@ -113,6 +113,12 @@ const CATALOGS = {
     "Fee statement": "Relevé des frais", "{year} academic year": "Année scolaire {year}", "All terms": "Tous les trimestres", "Total billed": "Total facturé", "Total paid": "Total payé", Outstanding: "Reste dû",
     Invoices: "Factures", "No invoices.": "Aucune facture.", Due: "Échéance", Total: "Total", Paid: "Payé", Balance: "Solde", Cancelled: "Annulée", "Payments received": "Paiements reçus",
     "No payments yet.": "Aucun paiement pour le moment.", Date: "Date", Method: "Mode", "Statement as at {date}": "Relevé au {date}",
+    // Meetings
+    "{parent} booked a meeting": "{parent} a réservé un rendez-vous",
+    "{parent} booked {day} at {time} to talk about {student}.": "{parent} a réservé le {day} à {time} pour parler de {student}.",
+    "A meeting was cancelled": "Un rendez-vous a été annulé",
+    "The meeting {day} at {time} about {student} was cancelled by {who}.{reason}": "Le rendez-vous du {day} à {time} au sujet de {student} a été annulé par {who}.{reason}",
+    "The meeting session {day} was cancelled, so your {time} meeting about {student} will not go ahead. Please book another time.": "La séance de rendez-vous du {day} a été annulée ; votre rendez-vous de {time} au sujet de {student} n'aura donc pas lieu. Veuillez réserver un autre créneau.",
     "{first} earned a merit": "{first} a obtenu un mérite",
     "A {kind} was recorded for {first}": "Un(e) {kind} a été enregistré(e) pour {first}",
   },
