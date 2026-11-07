@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { Archive, CalendarClock, Pencil, Send, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,11 +18,12 @@ interface Props {
 }
 
 export function AnnouncementCard({ item, manage, classNames }: Props) {
+  const t = useT();
   const audience = [
-    ...item.audienceRoles.map((r) => `${ROLE_LABELS[r as Role] ?? r}s`),
-    ...item.classes.map((c) => classNames[c] ?? "a class"),
+    ...item.audienceRoles.map((r) => t("{role}s", { role: t(ROLE_LABELS[r as Role] ?? r) })),
+    ...item.classes.map((c) => classNames[c] ?? t("a class")),
   ];
-  const when = item.status === "draft" ? `Written ${formatDateTime(item.createdAt)}` : formatDateTime(item.publishedAt ?? item.createdAt);
+  const when = item.status === "draft" ? t("Written {date}", { date: formatDateTime(item.createdAt) }) : formatDateTime(item.publishedAt ?? item.createdAt);
   const d = item.delivery;
 
   return (
@@ -38,14 +40,14 @@ export function AnnouncementCard({ item, manage, classNames }: Props) {
 
         {item.expiresAt && (
           <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-fg-subtle">
-            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" /> Shown until {formatDate(item.expiresAt, { day: "numeric", month: "short", year: "numeric" })}
+            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" /> {t("Shown until {date}", { date: formatDate(item.expiresAt, { day: "numeric", month: "short", year: "numeric" }) })}
           </p>
         )}
 
         {manage && (
           <div className="mt-4 border-t border-line pt-4">
             <p className="text-xs text-fg-subtle">
-              <span className="font-medium text-fg-muted">For:</span> {audience.length ? audience.join(", ") : "Everyone"}
+              <span className="font-medium text-fg-muted">{t("For")}:</span> {audience.length ? audience.join(", ") : t("Everyone")}
               {d && item.status !== "draft" && (
                 <>
                   {" · "}Reached {n(d.audience)} · {n(item.readCount ?? 0)} read · {n(d.emails)} emailed{d.sms > 0 ? ` · ${n(d.sms)} texted` : ""}

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -12,6 +13,7 @@ import { NotificationRow } from "@/features/notifications/NotificationRow";
 import { PreferencesPanel } from "@/features/notifications/PreferencesPanel";
 
 function Inbox() {
+  const t = useT();
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [limit, setLimit] = useState(20);
   const { data, isLoading, isError } = useNotifications({ unread: onlyUnread, limit });
@@ -20,7 +22,7 @@ function Inbox() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-control border border-line p-0.5" role="group" aria-label="Filter notifications">
+        <div className="inline-flex rounded-control border border-line p-0.5" role="group" aria-label={t("Filter notifications")}>
           {[{ v: false, l: "All" }, { v: true, l: "Unread" }].map((o) => (
             <button
               key={o.l}
@@ -29,12 +31,12 @@ function Inbox() {
               onClick={() => { setOnlyUnread(o.v); setLimit(20); }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${onlyUnread === o.v ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg"}`}
             >
-              {o.l}
+              {t(o.l)}
             </button>
           ))}
         </div>
         <Button variant="secondary" size="sm" onClick={() => markAll.mutate()} disabled={!data || data.unread === 0} loading={markAll.isPending}>
-          <CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all read
+          <CheckCheck className="h-4 w-4" aria-hidden="true" /> {t("Mark all read")}
         </Button>
       </div>
 
@@ -42,7 +44,7 @@ function Inbox() {
         {isLoading ? (
           <div className="space-y-2 p-3"><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
         ) : isError ? (
-          <Alert type="error" className="m-3">Couldn&apos;t load your notifications. Please refresh.</Alert>
+          <Alert type="error" className="m-3">{t("Couldn't load your notifications. Please refresh.")}</Alert>
         ) : data && data.items.length > 0 ? (
           <>
             <ul className="divide-y divide-line">
@@ -50,7 +52,7 @@ function Inbox() {
             </ul>
             {data.hasMore && (
               <div className="p-3 text-center">
-                <Button variant="ghost" onClick={() => setLimit((l) => l + 20)}>Show older</Button>
+                <Button variant="ghost" onClick={() => setLimit((l) => l + 20)}>{t("Show older")}</Button>
               </div>
             )}
           </>

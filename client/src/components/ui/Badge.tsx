@@ -1,3 +1,4 @@
+import { useTNode } from "@/lib/i18n";
 import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
@@ -27,10 +28,11 @@ interface BadgeProps extends ComponentProps<"span">, VariantProps<typeof badgeVa
 }
 
 export function Badge({ tone, dot, className, children, ...props }: BadgeProps) {
+  const tn = useTNode();
   return (
     <span className={cn(badgeVariants({ tone }), className)} {...props}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
-      {children}
+      {tn(children)}
     </span>
   );
 }

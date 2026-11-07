@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, CheckCheck } from "lucide-react";
@@ -8,6 +9,7 @@ import { useMarkAllRead, useNotifications, useUnreadCount } from "./hooks";
 import { NotificationRow } from "./NotificationRow";
 
 export function NotificationBell() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const { data: unread = 0 } = useUnreadCount();
   const { data, isLoading, isError } = useNotifications({ limit: 6, enabled: open });
@@ -38,7 +40,7 @@ export function NotificationBell() {
               disabled={markAll.isPending}
               className="inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline disabled:opacity-60"
             >
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> Mark all read
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t("Mark all read")}
             </button>
           )}
         </div>
@@ -46,14 +48,14 @@ export function NotificationBell() {
           {isLoading ? (
             <div className="space-y-2 p-2"><Skeleton className="h-14" /><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
           ) : isError ? (
-            <p className="px-4 py-8 text-center text-sm text-fg-muted">Couldn&apos;t load notifications. Try again shortly.</p>
+            <p className="px-4 py-8 text-center text-sm text-fg-muted">{t("Couldn't load notifications. Try again shortly.")}</p>
           ) : data && data.items.length > 0 ? (
             data.items.map((n) => <NotificationRow key={n._id} item={n} compact onOpen={() => setOpen(false)} />)
           ) : (
             <div className="px-4 py-8 text-center">
               <Bell className="mx-auto mb-2 h-6 w-6 text-fg-subtle" aria-hidden="true" />
-              <p className="text-sm font-medium text-fg">You&apos;re all caught up</p>
-              <p className="mt-1 text-xs text-fg-muted">Alerts about attendance, results and fees will appear here.</p>
+              <p className="text-sm font-medium text-fg">{t("You're all caught up")}</p>
+              <p className="mt-1 text-xs text-fg-muted">{t("Alerts about attendance, results and fees will appear here.")}</p>
             </div>
           )}
         </div>
@@ -63,7 +65,7 @@ export function NotificationBell() {
             onClick={() => setOpen(false)}
             className="block rounded-control px-3 py-2 text-center text-sm font-medium text-accent-strong hover:bg-sunken"
           >
-            See all and manage preferences
+            {t("See all and manage preferences")}
           </Link>
         </div>
       </DropdownMenuContent>

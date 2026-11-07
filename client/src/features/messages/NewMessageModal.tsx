@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function NewMessageModal({ open, onClose, onStarted }: Props) {
+  const t = useT();
   const { data: groups, isLoading, isError } = useContacts(open);
   const start = useStart();
   const [studentId, setStudentId] = useState("");
@@ -53,8 +55,8 @@ export function NewMessageModal({ open, onClose, onStarted }: Props) {
     >
       <div className="space-y-4">
         {start.isError && <Alert type="error">{getErrorMessage(start.error)}</Alert>}
-        {isLoading ? <Skeleton className="h-32" /> : isError ? <Alert type="error">Couldn&apos;t load who you can message.</Alert> : !groups?.length ? (
-          <Alert type="info">There&apos;s nobody to message yet. Messages open up once a student is assigned to a class with a teacher.</Alert>
+        {isLoading ? <Skeleton className="h-32" /> : isError ? <Alert type="error">{t("Couldn't load who you can message.")}</Alert> : !groups?.length ? (
+          <Alert type="info">{t("There's nobody to message yet. Messages open up once a student is assigned to a class with a teacher.")}</Alert>
         ) : (
           <>
             <SelectField label="About" required value={studentId} onChange={(e) => setStudentId(e.target.value)} error={touched && !studentId ? "Choose a student" : undefined}>

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/cn";
 
@@ -10,9 +11,10 @@ interface TabsProps {
 
 /** Arrow-key navigable tab list (roving focus). Callers render the active panel. */
 export function Tabs({ tabs, active, onChange, className }: TabsProps) {
+  const tr = useT();
   return (
     <TabsPrimitive.Root value={active} onValueChange={onChange} className={className}>
-      <TabsPrimitive.List className="-mb-px flex gap-6 overflow-x-auto border-b border-line" aria-label="Sections">
+      <TabsPrimitive.List className="-mb-px flex gap-6 overflow-x-auto border-b border-line" aria-label={tr("Sections")}>
         {tabs.map((t) => (
           <TabsPrimitive.Trigger
             key={t.value}
@@ -25,7 +27,7 @@ export function Tabs({ tabs, active, onChange, className }: TabsProps) {
               "data-[state=active]:border-accent data-[state=active]:text-fg"
             )}
           >
-            {t.label}
+            {tr(t.label)}
           </TabsPrimitive.Trigger>
         ))}
       </TabsPrimitive.List>
