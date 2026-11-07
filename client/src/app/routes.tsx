@@ -2,7 +2,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, Package, BedDouble, UserCog,
   Megaphone, CalendarDays, BarChart3, Settings, BookOpen, MessageSquare, FolderOpen,
-  Baby, Library, Bus, Handshake, ShieldCheck, Gauge, Globe, KeyRound, FileUp, ScrollText, UserRound, type LucideIcon,
+  Baby, Library, Bus, Handshake, ListChecks, ShieldCheck, Gauge, Globe, KeyRound, FileUp, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
 import { ROLES, type Role } from "@/utils/roles";
 
@@ -185,6 +185,19 @@ export const APP_ROUTES: AppRoute[] = [
     roles: [...LEADERS, ...TEACHING, ...FAMILY],
     page: lazy(() => import("@/pages/dashboard/AssignmentsPage")),
     nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: FileText, group: "academics" }],
+  },
+  {
+    path: "quizzes",
+    title: "Quizzes & exams",
+    roles: [...LEADERS, ...TEACHING, ...FAMILY],
+    page: lazy(() => import("@/pages/dashboard/QuizzesPage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, ...FAMILY], icon: ListChecks, group: "academics" }],
+  },
+  {
+    path: "quizzes/take/:attemptId",
+    title: "Quiz",
+    roles: [STUDENT],
+    page: lazy(() => import("@/features/quizzes/TakeQuiz")),
   },
   {
     path: "results",
