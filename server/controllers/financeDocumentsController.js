@@ -55,6 +55,7 @@ export const receiptPdf = asyncHandler(async (req, res) => {
     payment: { ...payment.toObject(), recordedByName: payment.recordedBy ? `${payment.recordedBy.firstName} ${payment.recordedBy.lastName}` : undefined },
     balanceAfter: Math.max(round2(invoice.totalAmount - paidThen), 0),
     currency: settings.currency,
+    lang: req.user.language,
   });
   sendPdf(res, pdf, `Receipt_${safe(payment.receiptNumber)}`);
 });
@@ -68,11 +69,11 @@ export const statementPdf = asyncHandler(async (req, res) => {
   const payments = (await Payment.find({ invoice: { $in: invoices.map((i) => i._id) } }).sort({ paidAt: 1 }))
     .map((p) => ({ ...p.toObject(), invoiceNumber: byId.get(String(p.invoice))?.invoiceNumber ?? "" }));
   const settings = await SchoolSettings.getSettings();
-  const scope = invoices[0] && filter.academicYearId ? `${invoices[0].academicYearLabel} academic year` : undefined;
+  const scope = invoices[0] && filter.academicYearId ? invoices[0].academicYearLabel : undefined;
   const pdf = await renderStatement({
     school: schoolInfo(settings),
     student: { name: nameOf(student), studentId: student.studentId, className: student.class?.name, yearGroup: student.yearGroup },
-    invoices: invoices.map((i) => i.toObject()), payments, currency: settings.currency, scope,
+    invoices: invoices.map((i) => i.toObject()), payments, currency: settings.currency, scope, lang: req.user.language,
   });
   sendPdf(res, pdf, `Statement_${safe(student.studentId)}`);
 });

@@ -205,6 +205,7 @@ export const downloadReportCardPdf = asyncHandler(async (req, res) => {
     card, published, bands: settings.gradingBands,
     comments: { classTeacher: doc?.classTeacherComment, principal: doc?.principalComment },
     conduct: doc?.conduct,
+    lang: req.user.language,
   });
   sendPdf(res, pdf, `Report-card_${safe(student.studentId)}_${safe(term.name)}_${safe(year.label)}`);
 });
@@ -232,6 +233,7 @@ export const downloadTranscriptPdf = asyncHandler(async (req, res) => {
     },
     terms: terms.map((t) => ({ yearLabel: t.year.label, termLabel: t.term.name, card: t.card })),
     bands: settings.gradingBands,
+    lang: req.user.language,
   });
   sendPdf(res, pdf, `Transcript_${safe(student.studentId)}`);
 });

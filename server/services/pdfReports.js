@@ -1,7 +1,8 @@
 import PDFDocument from "pdfkit";
 import path from "path";
 import { fileURLToPath } from "url";
-import { ordinal } from "../utils/reportCardMath.js";
+import { ordinal as ordinalEn } from "../utils/reportCardMath.js";
+import { tt, render, localeFor } from "../utils/messages.js";
 import { REGION } from "../config/region.js";
 import { env } from "../config/env.js";
 
@@ -21,6 +22,12 @@ function newDoc(title) {
   return doc;
 }
 
+// The language of the document being drawn. Drawing is synchronous, so setting this at the start of each render is safe.
+let LANG = "en";
+const L = (text, vars) => render(tt(text, vars), LANG);
+const ordinal = (n) => (LANG === "fr" ? (n === 1 ? "1er" : `${n}e`) : ordinalEn(n));
+const dateOf = (d, opts) => new Date(d).toLocaleDateString(localeFor(LANG), opts);
+
 const toBuffer = (doc) =>
   new Promise((resolve, reject) => {
     const chunks = [];
@@ -39,7 +46,7 @@ function letterhead(doc, school, title, subtitle) {
   doc.fillColor("#fdfcfa").font("Display").fontSize(20).text(school.name, M, 26, { width: CONTENT_W, lineBreak: false, ellipsis: true });
   const contact = [school.address, school.phone, school.email].filter(Boolean).join("  ·  ");
   if (contact) doc.fillColor("#b9c3d6").font("Body").fontSize(8.5).text(contact, M, 54, { width: CONTENT_W, lineBreak: false, ellipsis: true });
-  doc.fillColor(C.gold).font("Strong").fontSize(9).text(title.toUpperCase(), M, 70, { characterSpacing: 1.6, lineBreak: false });
+  doc.fillColor(C.gold).font("Strong").fontSize(9).text(L(title).toUpperCase(), M, 70, { characterSpacing: 1.6, lineBreak: false });
   doc.y = 116;
   if (subtitle) {
     doc.fillColor(C.muted).font("Body").fontSize(10).text(subtitle, M, 108, { width: CONTENT_W });
@@ -50,7 +57,7 @@ function letterhead(doc, school, title, subtitle) {
 function section(doc, label) {
   ensureSpace(doc, 40);
   doc.moveDown(0.6);
-  doc.fillColor(C.gold).font("Strong").fontSize(8.5).text(label.toUpperCase(), M, doc.y, { characterSpacing: 1.4 });
+  doc.fillColor(C.gold).font("Strong").fontSize(8.5).text(L(label).toUpperCase(), M, doc.y, { characterSpacing: 1.4 });
   doc.moveTo(M, doc.y + 3).lineTo(M + CONTENT_W, doc.y + 3).lineWidth(0.6).strokeColor(C.line).stroke();
   doc.y += 10;
 }
@@ -68,7 +75,7 @@ function facts(doc, pairs, perRow = 3) {
     const col = i % perRow;
     if (col === 0 && i > 0) rowTop += 34;
     const x = M + col * colW;
-    doc.fillColor(C.muted).font("Body").fontSize(8).text(label, x, rowTop, { width: colW - 10, lineBreak: false });
+    doc.fillColor(C.muted).font("Body").fontSize(8).text(L(label), x, rowTop, { width: colW - 10, lineBreak: false });
     doc.fillColor(C.text).font("Strong").fontSize(11).text(String(value ?? "—"), x, rowTop + 11, { width: colW - 10, lineBreak: false, ellipsis: true });
   });
   doc.y = rowTop + 36;
@@ -86,7 +93,7 @@ function table(doc, columns, rows, { rowPad = 7 } = {}) {
     const y = doc.y;
     doc.rect(M, y, CONTENT_W, 22).fill(C.navy);
     doc.fillColor("#fdfcfa").font("Strong").fontSize(8.5);
-    columns.forEach((c, i) => doc.text(c.label, x0(i) + 8, y + 7, { width: widths[i] - 16, align: c.align ?? "left", lineBreak: false }));
+    columns.forEach((c, i) => doc.text(L(c.label), x0(i) + 8, y + 7, { width: widths[i] - 16, align: c.align ?? "left", lineBreak: false }));
     doc.y = y + 22;
   };
 
@@ -118,7 +125,7 @@ function draftWatermark(doc) {
     doc.switchToPage(i);
     doc.save();
     doc.rotate(-35, { origin: [PAGE_W / 2, 421] });
-    doc.fillColor(C.danger).opacity(0.07).font("Strong").fontSize(120).text("DRAFT", 0, 340, { width: PAGE_W, align: "center", lineBreak: false });
+    doc.fillColor(C.danger).opacity(0.07).font("Strong").fontSize(LANG === "fr" ? 100 : 120).text(L("DRAFT"), 0, 340, { width: PAGE_W, align: "center", lineBreak: false });
     doc.restore();
     doc.opacity(1);
   }
@@ -131,7 +138,7 @@ function footers(doc, school, note) {
     doc.moveTo(M, 842 - 48).lineTo(M + CONTENT_W, 842 - 48).lineWidth(0.5).strokeColor(C.line).stroke();
     doc.fillColor(C.muted).font("Body").fontSize(7.5);
     doc.text(`${school.name}  ·  ${note}`, M, 842 - 40, { width: CONTENT_W - 80, lineBreak: false, ellipsis: true });
-    doc.text(`Page ${i + 1} of ${range.count}`, M + CONTENT_W - 80, 842 - 40, { width: 80, align: "right", lineBreak: false });
+    doc.text(L("Page {n} of {total}", { n: i + 1, total: range.count }), M + CONTENT_W - 80, 842 - 40, { width: 80, align: "right", lineBreak: false });
   }
 }
 
@@ -160,15 +167,16 @@ function signatures(doc, labels) {
   labels.forEach((l, i) => {
     const x = M + i * w;
     doc.moveTo(x, y).lineTo(x + w - 24, y).lineWidth(0.6).strokeColor(C.muted).stroke();
-    doc.fillColor(C.muted).font("Body").fontSize(8).text(l, x, y + 4, { width: w - 24, lineBreak: false });
+    doc.fillColor(C.muted).font("Body").fontSize(8).text(L(l), x, y + 4, { width: w - 24, lineBreak: false });
   });
   doc.y = y + 20;
 }
 
 /** @returns {Promise<Buffer>} */
-export function renderReportCard({ school, student, yearLabel, termLabel, card, comments, conduct, published, bands, generatedAt = new Date() }) {
-  const doc = newDoc(`Report card — ${student.name} — ${termLabel} ${yearLabel}`);
-  letterhead(doc, school, "Student report card", `${termLabel}  ·  ${yearLabel} academic year`);
+export function renderReportCard({ school, student, yearLabel, termLabel, card, comments, conduct, published, bands, generatedAt = new Date(), lang = "en" }) {
+  LANG = lang;
+  const doc = newDoc(`${L("Report card")} — ${student.name} — ${termLabel} ${yearLabel}`);
+  letterhead(doc, school, "Student report card", L("{term}  ·  {year} academic year", { term: termLabel, year: yearLabel }));
 
   facts(doc, [
     ["Student", student.name],
@@ -176,22 +184,22 @@ export function renderReportCard({ school, student, yearLabel, termLabel, card, 
     ["Class", student.className || student.yearGroup],
     ["Overall average", pct(card.overallAverage)],
     ["Overall grade", gradeLabel(card.overallGrade)],
-    ["Position in class", card.position ? `${ordinal(card.position)} of ${card.rankedStudents}` : "—"],
+    ["Position in class", card.position ? L("{rank} of {size}", { rank: ordinal(card.position), size: card.rankedStudents }) : "—"],
   ]);
 
   section(doc, "Academic performance");
   if (card.subjects.length === 0) {
-    doc.fillColor(C.muted).font("Body").fontSize(10).text("No approved results are available for this term yet.", M, doc.y, { width: CONTENT_W });
+    doc.fillColor(C.muted).font("Body").fontSize(10).text(L("No approved results are available for this term yet."), M, doc.y, { width: CONTENT_W });
   } else {
     table(doc, [
       { label: "Subject", width: 0.24, value: (s) => s.name },
       {
-        label: "Assessments", width: 0.41,
+        label: "Assessments", width: 0.36,
         // Non-breaking spaces keep "CA 1 10/20" in one piece when the line wraps.
         value: (s) => s.assessments.filter((a) => a.score !== null).map((a) => `${a.name} ${a.score}/${a.maxScore}`.replace(/ /g, "\u00A0")).join("   ") || "—",
       },
       { label: "Average", width: 0.11, align: "right", value: (s) => pct(s.average), strong: true },
-      { label: "Grade", width: 0.1, align: "center", value: (s) => gradeLabel(s.grade), strong: true },
+      { label: "Grade", width: 0.15, align: "center", value: (s) => gradeLabel(s.grade), strong: true },
       { label: "Remark", width: 0.14, value: (s) => s.grade?.remark ?? "" },
     ], card.subjects, { rowPad: card.subjects.length > 8 ? 5 : 7 });
   }
@@ -213,7 +221,7 @@ export function renderReportCard({ school, student, yearLabel, termLabel, card, 
     for (const [label, text] of [["Conduct", conduct], ["Class teacher", comments.classTeacher], ["Principal", comments.principal]]) {
       if (!text) continue;
       ensureSpace(doc, 40);
-      doc.fillColor(C.muted).font("Body").fontSize(8).text(label, M, doc.y);
+      doc.fillColor(C.muted).font("Body").fontSize(8).text(L(label), M, doc.y);
       doc.fillColor(C.text).font("Body").fontSize(10).text(text, M, doc.y + 1, { width: CONTENT_W });
       doc.moveDown(0.5);
     }
@@ -223,14 +231,15 @@ export function renderReportCard({ school, student, yearLabel, termLabel, card, 
   signatures(doc, ["Class teacher", "Principal", "Parent / guardian"]);
 
   if (!published) draftWatermark(doc);
-  footers(doc, school, `Generated ${generatedAt.toLocaleDateString(REGION.locale, { day: "numeric", month: "long", year: "numeric" })}${published ? "" : "  ·  Not yet published"}`);
+  footers(doc, school, `${L("Generated {date}", { date: dateOf(generatedAt, { day: "numeric", month: "long", year: "numeric" }) })}${published ? "" : `  ·  ${L("Not yet published")}`}`);
   return toBuffer(doc);
 }
 
 /** @returns {Promise<Buffer>} */
-export function renderTranscript({ school, student, terms, bands, generatedAt = new Date() }) {
-  const doc = newDoc(`Academic transcript — ${student.name}`);
-  letterhead(doc, school, "Academic transcript", "Official record of published term results");
+export function renderTranscript({ school, student, terms, bands, generatedAt = new Date(), lang = "en" }) {
+  LANG = lang;
+  const doc = newDoc(`${L("Academic transcript")} — ${student.name}`);
+  letterhead(doc, school, "Academic transcript", L("Official record of published term results"));
   facts(doc, [
     ["Student", student.name],
     ["Student ID", student.studentId],
@@ -238,42 +247,44 @@ export function renderTranscript({ school, student, terms, bands, generatedAt = 
   ]);
 
   if (terms.length === 0) {
-    doc.fillColor(C.muted).font("Body").fontSize(10).text("No published results are on record yet.", M, doc.y, { width: CONTENT_W });
+    doc.fillColor(C.muted).font("Body").fontSize(10).text(L("No published results are on record yet."), M, doc.y, { width: CONTENT_W });
   }
   for (const t of terms) {
     // Keep a term's table together on one page where it fits.
     ensureSpace(doc, 90 + Math.min(t.card.subjects.length, 25) * 21);
     section(doc, `${t.yearLabel}  ·  ${t.termLabel}`);
     doc.fillColor(C.text).font("Strong").fontSize(10).text(
-      `Overall ${pct(t.card.overallAverage)}  (${gradeLabel(t.card.overallGrade)})${t.card.position ? `   ·   Position ${ordinal(t.card.position)} of ${t.card.rankedStudents}` : ""}`,
+      `${L("Overall")} ${pct(t.card.overallAverage)}  (${gradeLabel(t.card.overallGrade)})${t.card.position ? `   ·   ${L("Position {rank} of {size}", { rank: ordinal(t.card.position), size: t.card.rankedStudents })}` : ""}`,
       M, doc.y, { width: CONTENT_W }
     );
     doc.y += 6;
     table(doc, [
-      { label: "Subject", width: 0.5, value: (s) => s.name },
+      { label: "Subject", width: 0.46, value: (s) => s.name },
       { label: "Average", width: 0.17, align: "right", value: (s) => pct(s.average), strong: true },
-      { label: "Grade", width: 0.13, align: "center", value: (s) => gradeLabel(s.grade), strong: true },
+      { label: "Grade", width: 0.17, align: "center", value: (s) => gradeLabel(s.grade), strong: true },
       { label: "Remark", width: 0.2, value: (s) => s.grade?.remark ?? "" },
     ], t.card.subjects, { rowPad: 5 });
   }
 
   gradingKey(doc, bands);
   signatures(doc, ["Registrar", "Principal"]);
-  footers(doc, school, `Issued ${generatedAt.toLocaleDateString(REGION.locale, { day: "numeric", month: "long", year: "numeric" })}`);
+  footers(doc, school, L("Issued {date}", { date: dateOf(generatedAt, { day: "numeric", month: "long", year: "numeric" }) }));
   return toBuffer(doc);
 }
 
 // ── Finance documents ─────────────────────────────────────────────────────────
 
 const money = (n, currency = env.DEFAULT_CURRENCY) =>
-  new Intl.NumberFormat(REGION.locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n ?? 0);
-const day = (d) => new Date(d).toLocaleDateString(REGION.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  new Intl.NumberFormat(localeFor(LANG), { style: "currency", currency, currencyDisplay: LANG === "fr" ? "narrowSymbol" : "symbol", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n ?? 0).replace(/[\u202f\u00a0]/g, " "); // the fonts have no narrow no-break space (French thousands separator)
+const day = (d) => dateOf(d, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const METHODS = { cash: "Cash", bank_transfer: "Bank transfer", card: "Card", cheque: "Cheque", other: "Other", paystack: "Paid online (Paystack)" };
+const method = (m) => L(METHODS[m] ?? m);
 
 /** A payment receipt. @returns {Promise<Buffer>} */
-export function renderReceipt({ school, student, invoice, payment, balanceAfter, currency = env.DEFAULT_CURRENCY, generatedAt = new Date() }) {
-  const doc = newDoc(`Receipt ${payment.receiptNumber}`);
-  letterhead(doc, school, "Payment receipt", `Receipt ${payment.receiptNumber}`);
+export function renderReceipt({ school, student, invoice, payment, balanceAfter, currency = env.DEFAULT_CURRENCY, generatedAt = new Date(), lang = "en" }) {
+  LANG = lang;
+  const doc = newDoc(`${L("Receipt")} ${payment.receiptNumber}`);
+  letterhead(doc, school, "Payment receipt", `${L("Receipt")} ${payment.receiptNumber}`);
 
   facts(doc, [
     ["Date received", day(payment.paidAt)],
@@ -281,17 +292,17 @@ export function renderReceipt({ school, student, invoice, payment, balanceAfter,
     ["Student ID", student.studentId],
     ["Invoice", invoice.invoiceNumber],
     ["Term", `${invoice.termLabel}, ${invoice.academicYearLabel}`],
-    ["Payment method", METHODS[payment.method] ?? payment.method],
+    ["Payment method", method(payment.method)],
   ]);
   if (payment.reference) facts(doc, [["Reference", payment.reference]], 1);
 
   // The amount, large, in a tinted panel.
   const y = doc.y + 4;
   doc.rect(M, y, CONTENT_W, 74).fill(C.tint);
-  doc.fillColor(C.muted).font("Strong").fontSize(8.5).text("AMOUNT RECEIVED", M + 20, y + 14, { characterSpacing: 1.4, lineBreak: false });
+  doc.fillColor(C.muted).font("Strong").fontSize(8.5).text(L("AMOUNT RECEIVED"), M + 20, y + 14, { characterSpacing: 1.4, lineBreak: false });
   doc.fillColor(C.navy).font("Display").fontSize(28).text(money(payment.amount, currency), M + 20, y + 30, { lineBreak: false });
-  doc.fillColor(C.muted).font("Body").fontSize(9).text(balanceAfter > 0.004 ? "Balance remaining on this invoice" : "Invoice status", M + CONTENT_W - 220, y + 18, { width: 200, align: "right", lineBreak: false });
-  doc.fillColor(balanceAfter > 0.004 ? C.text : "#1a7f4b").font("Strong").fontSize(14).text(balanceAfter > 0.004 ? money(balanceAfter, currency) : "Paid in full", M + CONTENT_W - 220, y + 36, { width: 200, align: "right", lineBreak: false });
+  doc.fillColor(C.muted).font("Body").fontSize(9).text(L(balanceAfter > 0.004 ? "Balance remaining on this invoice" : "Invoice status"), M + CONTENT_W - 220, y + 18, { width: 200, align: "right", lineBreak: false });
+  doc.fillColor(balanceAfter > 0.004 ? C.text : "#1a7f4b").font("Strong").fontSize(14).text(balanceAfter > 0.004 ? money(balanceAfter, currency) : L("Paid in full"), M + CONTENT_W - 220, y + 36, { width: 200, align: "right", lineBreak: false });
   doc.y = y + 92;
 
   section(doc, "Invoice summary");
@@ -300,21 +311,22 @@ export function renderReceipt({ school, student, invoice, payment, balanceAfter,
     { label: "Amount", width: 0.3, align: "right", value: (i) => money(i.amount, currency) },
   ], [
     ...invoice.items,
-    ...(invoice.discountAmount > 0 ? [{ name: `Discount${invoice.discountReason ? ` (${invoice.discountReason})` : ""}`, amount: -invoice.discountAmount }] : []),
-    { name: "Invoice total", amount: invoice.totalAmount },
+    ...(invoice.discountAmount > 0 ? [{ name: `${L("Discount")}${invoice.discountReason ? ` (${invoice.discountReason})` : ""}`, amount: -invoice.discountAmount }] : []),
+    { name: L("Invoice total"), amount: invoice.totalAmount },
   ]);
 
   doc.moveDown(1.2);
-  if (payment.recordedByName) doc.fillColor(C.muted).font("Body").fontSize(8.5).text(`Received by ${payment.recordedByName}`, M, doc.y, { width: CONTENT_W });
-  doc.fillColor(C.muted).font("Body").fontSize(8.5).text("This receipt confirms the payment above. Please keep it for your records.", M, doc.y + 2, { width: CONTENT_W });
-  footers(doc, school, `Generated ${day(generatedAt)}`);
+  if (payment.recordedByName) doc.fillColor(C.muted).font("Body").fontSize(8.5).text(L("Received by {name}", { name: payment.recordedByName }), M, doc.y, { width: CONTENT_W });
+  doc.fillColor(C.muted).font("Body").fontSize(8.5).text(L("This receipt confirms the payment above. Please keep it for your records."), M, doc.y + 2, { width: CONTENT_W });
+  footers(doc, school, L("Generated {date}", { date: day(generatedAt) }));
   return toBuffer(doc);
 }
 
 /** A statement of everything billed and paid for one student. @returns {Promise<Buffer>} */
-export function renderStatement({ school, student, invoices, payments, currency = env.DEFAULT_CURRENCY, scope, generatedAt = new Date() }) {
-  const doc = newDoc(`Fee statement — ${student.name}`);
-  letterhead(doc, school, "Fee statement", scope ? `${scope}` : "All terms");
+export function renderStatement({ school, student, invoices, payments, currency = env.DEFAULT_CURRENCY, scope, generatedAt = new Date(), lang = "en" }) {
+  LANG = lang;
+  const doc = newDoc(`${L("Fee statement")} — ${student.name}`);
+  letterhead(doc, school, "Fee statement", scope ? L("{year} academic year", { year: scope }) : L("All terms"));
 
   const billed = invoices.filter((i) => i.status !== "cancelled").reduce((s, i) => s + i.totalAmount, 0);
   const paid = invoices.reduce((s, i) => s + i.amountPaid, 0);
@@ -329,27 +341,27 @@ export function renderStatement({ school, student, invoices, payments, currency 
   ]);
 
   section(doc, "Invoices");
-  if (invoices.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text("No invoices.", M, doc.y, { width: CONTENT_W });
+  if (invoices.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text(L("No invoices."), M, doc.y, { width: CONTENT_W });
   else table(doc, [
     { label: "Invoice", width: 0.15, value: (i) => i.invoiceNumber },
     { label: "Term", width: 0.23, value: (i) => `${i.termLabel}, ${i.academicYearLabel}` },
     { label: "Due", width: 0.14, value: (i) => day(i.dueDate) },
     { label: "Total", width: 0.16, align: "right", value: (i) => money(i.totalAmount, currency) },
     { label: "Paid", width: 0.16, align: "right", value: (i) => money(i.amountPaid, currency) },
-    { label: "Balance", width: 0.16, align: "right", strong: true, value: (i) => (i.status === "cancelled" ? "Cancelled" : money(Math.max(i.totalAmount - i.amountPaid, 0), currency)) },
+    { label: "Balance", width: 0.16, align: "right", strong: true, value: (i) => (i.status === "cancelled" ? L("Cancelled") : money(Math.max(i.totalAmount - i.amountPaid, 0), currency)) },
   ], invoices);
 
   section(doc, "Payments received");
-  if (payments.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text("No payments yet.", M, doc.y, { width: CONTENT_W });
+  if (payments.length === 0) doc.fillColor(C.muted).font("Body").fontSize(10).text(L("No payments yet."), M, doc.y, { width: CONTENT_W });
   else table(doc, [
     { label: "Receipt", width: 0.16, value: (p) => p.receiptNumber },
     { label: "Date", width: 0.17, value: (p) => day(p.paidAt) },
     { label: "Invoice", width: 0.17, value: (p) => p.invoiceNumber },
-    { label: "Method", width: 0.3, value: (p) => METHODS[p.method] ?? p.method },
+    { label: "Method", width: 0.3, value: (p) => method(p.method) },
     { label: "Amount", width: 0.2, align: "right", strong: true, value: (p) => money(p.amount, currency) },
   ], payments);
 
-  footers(doc, school, `Statement as at ${day(generatedAt)}`);
+  footers(doc, school, L("Statement as at {date}", { date: day(generatedAt) }));
   return toBuffer(doc);
 }
 

@@ -60,3 +60,42 @@ describe("emails in the reader's language", () => {
     expect((await Delivery.findOne({ user: u._id, channel: "email" })).language).toBe("fr");
   });
 });
+
+describe("PDF documents in the reader's language", () => {
+  it("every phrase the document code asks to translate has a French version", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../services/pdfReports.js", import.meta.url), "utf8");
+    const phrases = [...src.matchAll(/\bL\("((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+    expect(phrases.length).toBeGreaterThan(20);
+    const missing = phrases.filter((p) => render(tt(p), "fr") === p && !/^\{/.test(p));
+    expect(missing).toEqual([]);
+  });
+  it("the labels in the tables and fact grids are covered too", async () => {
+    for (const label of ["Student ID", "Position in class", "Overall average", "Subject", "Assessments", "Remark", "Payment method", "Total billed", "Balance", "Invoice summary", "Payments received", "Grading key", "Registrar"]) {
+      expect(render(tt(label), "fr"), label).not.toBe(label);
+    }
+  });
+  it("a parent whose language is French can still download receipts and statements", async () => {
+    const { default: SchoolSettings } = await import("../models/SchoolSettings.js");
+    const { default: Student } = await import("../models/Student.js");
+    const { default: Invoice } = await import("../models/Invoice.js");
+    const { default: Payment } = await import("../models/Payment.js");
+    const { api, loginAs, bearer } = await import("./helpers/factory.js");
+    const settings = await SchoolSettings.getSettings();
+    settings.academicYears.push({ label: "2026/2027", startDate: new Date(Date.now() - 864e5), endDate: new Date(Date.now() + 200 * 864e5), isCurrent: true, terms: [{ name: "Term 1", startDate: new Date(Date.now() - 864e5), endDate: new Date(Date.now() + 90 * 864e5) }] });
+    await settings.save();
+    const year = settings.academicYears[0];
+    const mum = await createUser("parent", { language: "fr" });
+    const kid = await createUser("student", { email: "fr-kid@students.school.local" });
+    const stu = await Student.create({ user: kid._id, studentId: "STU-FR", dateOfBirth: new Date("2013-01-01"), gender: "female", yearGroup: "Year 7", guardians: [{ parent: mum._id }] });
+    const inv = await Invoice.create({ invoiceNumber: "INV-FR", student: stu._id, academicYearId: year._id, academicYearLabel: "2026/2027", termId: year.terms[0]._id, termLabel: "Term 1", items: [{ name: "Tuition", amount: 1000 }], totalAmount: 1000, amountPaid: 400, status: "partially_paid", dueDate: new Date(Date.now() + 864e5) });
+    const pay = await Payment.create({ receiptNumber: "RCT-FR", invoice: inv._id, student: stu._id, amount: 400, method: "paystack", recordedBy: mum._id });
+    const h = bearer((await loginAs(mum)).token);
+    const grab = (path) => new Promise((resolve) => api().get(path).set(h).buffer(true).parse((r, done) => { const c = []; r.on("data", (x) => c.push(x)); r.on("end", () => done(null, Buffer.concat(c))); }).then(resolve));
+    for (const path of [`/api/finance/payments/${pay._id}/receipt.pdf`, `/api/finance/statement/${stu._id}.pdf`]) {
+      const res = await grab(path);
+      expect(res.status, path).toBe(200);
+      expect(res.body.slice(0, 5).toString()).toBe("%PDF-");
+    }
+  });
+});
