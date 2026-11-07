@@ -14,6 +14,7 @@ const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 const VerifyEmailPage = lazy(() => import("@/pages/auth/VerifyEmailPage"));
+const VerifyPage = lazy(() => import("@/pages/VerifyPage"));
 const DashboardHome = lazy(() => import("@/pages/dashboard/DashboardHome"));
 const ComingSoon = lazy(() => import("@/pages/ComingSoon"));
 
@@ -31,6 +32,7 @@ export default function App() {
               {/* The public website is served by the API host (see docs/DEPLOYMENT.md); on the portal itself, go to sign-in. */}
               <Route path="/" element={<Navigate to="/login" replace />} />
 
+              <Route path="/verify/:code" element={<VerifyPage />} />
               {ComponentGallery && <Route path="/design" element={<ComponentGallery />} />}
 
               <Route element={<AuthLayout />}>

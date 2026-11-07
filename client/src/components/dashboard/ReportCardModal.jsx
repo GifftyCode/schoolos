@@ -11,6 +11,7 @@ import { Alert } from "../ui/Alert";
 import { FileDown } from "lucide-react";
 import { downloadFile } from "@/lib/download";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+import { SignPanel } from "@/features/signature/SignPanel";
 import { useI18n } from "../../lib/i18n";
 
 const ordinal = (n, lang) => {
@@ -173,6 +174,7 @@ export function ReportCardModal({ studentId, onClose }) {
               </Alert>
             </div>
           )}
+          <SignPanel studentId={studentId} academicYearId={academicYearId} termId={termId} signatures={data.signatures ?? []} signAs={data.signAs ?? []} verifyCode={data.verifyCode} onChanged={load} />
           {!data.published && (
             <p className="mt-1 text-xs text-warning">{t("Not yet published — only staff can see this preview.")}</p>
           )}

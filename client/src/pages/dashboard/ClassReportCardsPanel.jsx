@@ -6,6 +6,12 @@ import { SelectField } from "../../components/ui/SelectField";
 import { DataTable } from "../../components/ui/DataTable";
 import { Button } from "../../components/ui/Button";
 import { ReportCardModal } from "../../components/dashboard/ReportCardModal";
+import { reportCardApi } from "../../api/reportCardApi";
+import { settingsApi } from "../../api/settingsApi";
+import { SignatureModal, useMySignature } from "@/features/signature/SignatureModal";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "../../utils/getErrorMessage";
+import { useT } from "@/lib/i18n";
 
 export default function ClassReportCardsPanel() {
   const { user } = useAuth();
@@ -16,6 +22,32 @@ export default function ClassReportCardsPanel() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [viewingId, setViewingId] = useState(null);
+  const t = useT();
+  const [years, setYears] = useState([]);
+  const [termId, setTermId] = useState("");
+  const [sigOpen, setSigOpen] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const signAs = [ROLES.PRINCIPAL, ROLES.VICE_PRINCIPAL].includes(user?.role) ? "principal" : [ROLES.TEACHER, ROLES.FORM_TUTOR].includes(user?.role) ? "classTeacher" : null;
+  const mySig = useMySignature(Boolean(signAs));
+  const year = years.find((y) => y.isCurrent) || years[0];
+
+  useEffect(() => {
+    settingsApi.get().then(({ data }) => {
+      setYears(data.settings.academicYears);
+      const cur = data.settings.academicYears.find((y) => y.isCurrent) || data.settings.academicYears[0];
+      if (cur?.terms?.length) setTermId(cur.terms[cur.terms.length - 1]._id);
+    });
+  }, []);
+
+  const signAll = async () => {
+    if (!classId || !termId || !year) return;
+    if (!window.confirm(t("Sign every report card in this class that has approved results?"))) return;
+    setSigning(true);
+    try {
+      const { data } = await reportCardApi.signClass({ classId, academicYearId: year._id, termId, as: signAs });
+      toast.success(t(data.skipped.length ? "Signed {n} report cards. {k} skipped (no approved results yet)." : "Signed {n} report cards.", { n: data.signed, k: data.skipped.length }));
+    } catch (err) { toast.error(getErrorMessage(err)); } finally { setSigning(false); }
+  };
 
   useEffect(() => {
     // Deliberately "classTeacher", not "true" — report cards are a
@@ -46,6 +78,19 @@ export default function ClassReportCardsPanel() {
           {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
         </SelectField>
       </div>
+
+      {signAs && classId && year && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-card border border-line p-4">
+          <SelectField label="Term" value={termId} onChange={(e) => setTermId(e.target.value)} className="w-48">
+            {year.terms.map((tm) => <option key={tm._id} value={tm._id}>{tm.name}</option>)}
+          </SelectField>
+          {mySig.data?.has
+            ? <Button onClick={signAll} loading={signing}>{t(signAs === "principal" ? "Sign all as principal" : "Sign all as class teacher")}</Button>
+            : <Button variant="secondary" onClick={() => setSigOpen(true)}>{t("Add my signature first")}</Button>}
+          {mySig.data?.has && <Button variant="ghost" onClick={() => setSigOpen(true)}>{t("My signature")}</Button>}
+        </div>
+      )}
+      <SignatureModal open={sigOpen} onClose={() => setSigOpen(false)} />
 
       {!classId ? (
         <p className="mt-8 text-sm text-fg-muted">
