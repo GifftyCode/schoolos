@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { formatCurrency, formatDay } from "@/lib/format";
 import { getRegion } from "@/lib/region";
+import { ChildScholarships } from "@/features/scholarships/ChildScholarships";
 import { useT } from "@/lib/i18n";
 
 export default function ParentFeesView() {
@@ -71,6 +72,8 @@ export default function ParentFeesView() {
               />
             </div>
           )}
+
+          {activeId && <ChildScholarships studentId={activeId} />}
 
           <div className="mt-4">
             <DataTable
