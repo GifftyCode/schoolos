@@ -38,3 +38,25 @@ describe("messages in the reader's language", () => {
     expect(texts.find((d) => String(d.user) === String(en._id)).body).toContain("was marked absent today");
   });
 });
+
+describe("emails in the reader's language", () => {
+  it("writes the whole email, shell included, in French or English", async () => {
+    const { resetPasswordTemplate, notificationTemplate } = await import("../services/emailTemplates.js");
+    const fr = resetPasswordTemplate({ firstName: "Ada", token: "t", lang: "fr" });
+    expect(fr.subject).toMatch(/^Réinitialisez votre mot de passe — /);
+    expect(fr.html).toContain('<html lang="fr">');
+    expect(fr.html).toContain("Choisir un nouveau mot de passe");
+    expect(fr.html).toContain("Ceci est un message automatique");
+    expect(fr.text).toContain("Bonjour Ada,");
+    const en = resetPasswordTemplate({ firstName: "Ada", token: "t" });
+    expect(en.subject).toMatch(/^Reset your password — /);
+    expect(en.html).toContain('<html lang="en">');
+    const note = notificationTemplate({ firstName: "Ada", title: "T", body: "B", link: "/x", lang: "fr" });
+    expect(note.html).toContain("Ouvrir dans le portail");
+  });
+  it("queues each email with the recipient's language", async () => {
+    const u = await createUser("parent", { language: "fr" });
+    await notify({ users: [u._id], category: "attendance", title: tt("{first} was marked absent today", { first: "Ada" }), body: "x", dedupeKey: "mail-lang" });
+    expect((await Delivery.findOne({ user: u._id, channel: "email" })).language).toBe("fr");
+  });
+});

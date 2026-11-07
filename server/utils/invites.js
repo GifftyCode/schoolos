@@ -21,6 +21,6 @@ export async function sendAccountInvite(user) {
     passwordResetToken: hash,
     passwordResetExpires: new Date(Date.now() + INVITE_TTL_MS),
   });
-  const mail = inviteTemplate({ firstName: user.firstName, role: user.role, token: raw });
+  const mail = inviteTemplate({ firstName: user.firstName, role: user.role, token: raw, lang: user.language });
   return sendEmail({ to: user.email, ...mail });
 }

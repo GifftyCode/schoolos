@@ -11,7 +11,7 @@ const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000]; // after the 1st, 2nd and 
 const STUCK_AFTER_MS = 5 * 60_000;
 
 const defaultChannels = {
-  email: (d) => sendEmailDetailed({ to: d.to, ...notificationTemplate({ firstName: d.firstName, title: d.subject, body: d.body, link: d.link }) }),
+  email: (d) => sendEmailDetailed({ to: d.to, ...notificationTemplate({ firstName: d.firstName, title: d.subject, body: d.body, link: d.link, lang: d.language }) }),
   sms: (d) => sendSms({ to: d.to, message: d.body }),
   whatsapp: async (d) => sendWhatsapp({ to: d.to, title: d.subject, body: d.body, schoolName: (await SchoolSettings.getSettings()).schoolName }),
 };

@@ -28,7 +28,7 @@ async function sendVerificationEmail(user) {
     emailVerificationToken: hash,
     emailVerificationExpires: new Date(Date.now() + VERIFY_TTL_MS),
   });
-  const { subject, html, text } = verifyEmailTemplate({ firstName: user.firstName, token: raw });
+  const { subject, html, text } = verifyEmailTemplate({ firstName: user.firstName, token: raw, lang: user.language });
   await sendEmail({ to: user.email, subject, html, text });
 }
 
@@ -219,7 +219,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   user.refreshTokens = []; // force re-login on all other devices
   await user.save();
 
-  const mail = passwordChangedTemplate({ firstName: user.firstName });
+  const mail = passwordChangedTemplate({ firstName: user.firstName, lang: user.language });
   await sendEmail({ to: user.email, ...mail });
 
   res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
@@ -237,7 +237,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
       passwordResetToken: hash,
       passwordResetExpires: new Date(Date.now() + RESET_TTL_MS),
     });
-    const mail = resetPasswordTemplate({ firstName: user.firstName, token: raw });
+    const mail = resetPasswordTemplate({ firstName: user.firstName, token: raw, lang: user.language });
     await sendEmail({ to: user.email, ...mail });
   }
   res.json({
@@ -265,7 +265,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.isEmailVerified = true; // they proved control of the inbox
   await user.save();
 
-  const mail = passwordChangedTemplate({ firstName: user.firstName });
+  const mail = passwordChangedTemplate({ firstName: user.firstName, lang: user.language });
   await sendEmail({ to: user.email, ...mail });
 
   res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });

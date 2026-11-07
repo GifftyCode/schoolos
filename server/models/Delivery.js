@@ -23,6 +23,8 @@ const deliverySchema = new mongoose.Schema(
     // Snapshot of what to send, so the worker needs no further lookups.
     to: { type: String, required: true }, // email address, or SMS / WhatsApp number (digits)
     firstName: { type: String },
+    /** The recipient's language when this was queued, so the email is written in it. */
+    language: { type: String },
     subject: { type: String },
     body: { type: String, required: true },
     link: { type: String },

@@ -76,7 +76,7 @@ export async function notify({ users, category, title, body = "", link = "", ded
   plan.forEach((p, i) => {
     const notification = created.get(i);
     if (!notification) return; // already notified for this event
-    if (p.email) deliveries.push({ notification, user: p.user._id, channel: "email", to: p.user.email, firstName: p.user.firstName, subject: p.words.title, body: p.words.body, link });
+    if (p.email) deliveries.push({ notification, user: p.user._id, channel: "email", to: p.user.email, firstName: p.user.firstName, language: p.user.language, subject: p.words.title, body: p.words.body, link });
     if (p.phone) deliveries.push({ notification, user: p.user._id, channel: "sms", to: p.phone, firstName: p.user.firstName, body: p.words.sms, link });
     if (p.whatsapp) deliveries.push({ notification, user: p.user._id, channel: "whatsapp", to: p.whatsapp, firstName: p.user.firstName, subject: p.words.title, body: p.words.body || p.words.title, link });
   });

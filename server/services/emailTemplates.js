@@ -1,12 +1,17 @@
 import { env } from "../config/env.js";
+import { tt, render, LANGUAGES } from "../utils/messages.js";
+
+// Words for one email, in the reader's language (English when they have none or it isn't translated).
+const words = (lang) => (key, vars) => render(tt(key, vars), lang);
 
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // One branded shell for every email (navy / ivory / champagne, matching the app).
-function layout({ preheader, heading, bodyHtml, cta, footnote }) {
+function layout({ lang = "en", preheader, heading, bodyHtml, cta, footnote }) {
+  const L = words(lang);
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<html lang="${LANGUAGES.includes(lang) ? lang : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#faf7f1;font-family:Inter,Segoe UI,Arial,sans-serif;color:#23262b;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;"><tr><td align="center">
@@ -20,13 +25,13 @@ function layout({ preheader, heading, bodyHtml, cta, footnote }) {
       ${
         cta
           ? `<p style="margin:28px 0;"><a href="${esc(cta.url)}" style="background:#0f1a2b;color:#fdfcfa;text-decoration:none;padding:12px 22px;border-radius:6px;font-size:14px;font-weight:600;display:inline-block;">${esc(cta.label)}</a></p>
-      <p style="font-size:12px;color:#3d5273;word-break:break-all;">Button not working? Paste this link into your browser:<br>${esc(cta.url)}</p>`
+      <p style="font-size:12px;color:#3d5273;word-break:break-all;">${esc(L("Button not working? Paste this link into your browser:"))}<br>${esc(cta.url)}</p>`
           : ""
       }
       ${footnote ? `<p style="margin-top:24px;font-size:12px;color:#3d5273;">${esc(footnote)}</p>` : ""}
     </td></tr>
     <tr><td style="background:#faf7f1;padding:16px 32px;font-size:11px;color:#3d5273;">
-      &copy; ${new Date().getFullYear()} ${esc(env.SCHOOL_NAME)}. This is an automated message — please do not reply.
+      &copy; ${new Date().getFullYear()} ${esc(env.SCHOOL_NAME)}. ${esc(L("This is an automated message — please do not reply."))}
     </td></tr>
   </table>
 </td></tr></table></body></html>`;
@@ -34,66 +39,75 @@ function layout({ preheader, heading, bodyHtml, cta, footnote }) {
 
 const link = (path, token) => `${env.CLIENT_URL}${path}?token=${encodeURIComponent(token)}`;
 
-export function verifyEmailTemplate({ firstName, token }) {
+export function verifyEmailTemplate({ firstName, token, lang }) {
+  const L = words(lang);
   const url = link("/verify-email", token);
   return {
-    subject: `Verify your email — ${env.SCHOOL_NAME}`,
-    text: `Hello ${firstName},\n\nConfirm your email address to finish setting up your account:\n${url}\n\nThis link expires in 24 hours. If you didn't create an account, ignore this email.`,
+    subject: L("Verify your email — {school}", { school: env.SCHOOL_NAME }),
+    text: `${L("Hello {name},", { name: firstName })}\n\n${L("Confirm your email address to finish setting up your account:")}\n${url}\n\n${L("This link expires in 24 hours. If you didn't create an account, ignore this email.")}`,
     html: layout({
-      preheader: "Confirm your email address to finish setting up your account.",
-      heading: `Welcome, ${firstName}`,
-      bodyHtml: "<p>Please confirm your email address to finish setting up your account.</p>",
-      cta: { label: "Verify email address", url },
-      footnote: "This link expires in 24 hours. If you didn't create an account, you can ignore this email.",
+      lang,
+      preheader: L("Confirm your email address to finish setting up your account."),
+      heading: L("Welcome, {name}", { name: firstName }),
+      bodyHtml: `<p>${esc(L("Please confirm your email address to finish setting up your account."))}</p>`,
+      cta: { label: L("Verify email address"), url },
+      footnote: L("This link expires in 24 hours. If you didn't create an account, you can ignore this email."),
     }),
   };
 }
 
-export function resetPasswordTemplate({ firstName, token }) {
+export function resetPasswordTemplate({ firstName, token, lang }) {
+  const L = words(lang);
   const url = link("/reset-password", token);
   return {
-    subject: `Reset your password — ${env.SCHOOL_NAME}`,
-    text: `Hello ${firstName},\n\nWe received a request to reset your password:\n${url}\n\nThis link expires in 30 minutes. If you didn't ask for this, ignore this email — your password won't change.`,
+    subject: L("Reset your password — {school}", { school: env.SCHOOL_NAME }),
+    text: `${L("Hello {name},", { name: firstName })}\n\n${L("We received a request to reset your password:")}\n${url}\n\n${L("This link expires in 30 minutes. If you didn't ask for this, ignore this email — your password won't change.")}`,
     html: layout({
-      preheader: "Use this link to choose a new password.",
-      heading: "Reset your password",
-      bodyHtml: `<p>Hello ${esc(firstName)}, we received a request to reset your password.</p>`,
-      cta: { label: "Choose a new password", url },
-      footnote: "This link expires in 30 minutes. If you didn't request it, ignore this email — your password won't change.",
+      lang,
+      preheader: L("Use this link to choose a new password."),
+      heading: L("Reset your password"),
+      bodyHtml: `<p>${esc(L("Hello {name}, we received a request to reset your password.", { name: firstName }))}</p>`,
+      cta: { label: L("Choose a new password"), url },
+      footnote: L("This link expires in 30 minutes. If you didn't request it, ignore this email — your password won't change."),
     }),
   };
 }
 
-export function passwordChangedTemplate({ firstName }) {
+export function passwordChangedTemplate({ firstName, lang }) {
+  const L = words(lang);
   return {
-    subject: `Your password was changed — ${env.SCHOOL_NAME}`,
-    text: `Hello ${firstName},\n\nYour password was just changed and you've been signed out of all devices. If this wasn't you, contact the school office immediately.`,
+    subject: L("Your password was changed — {school}", { school: env.SCHOOL_NAME }),
+    text: `${L("Hello {name},", { name: firstName })}\n\n${L("Your password was just changed and you've been signed out of all devices. If this wasn't you, contact the school office immediately.")}`,
     html: layout({
-      preheader: "Your password was changed.",
-      heading: "Password changed",
-      bodyHtml: `<p>Hello ${esc(firstName)}, your password was just changed and you've been signed out of all devices.</p><p>If this wasn't you, contact the school office immediately.</p>`,
+      lang,
+      preheader: L("Your password was changed."),
+      heading: L("Password changed"),
+      bodyHtml: `<p>${esc(L("Hello {name}, your password was just changed and you've been signed out of all devices.", { name: firstName }))}</p><p>${esc(L("If this wasn't you, contact the school office immediately."))}</p>`,
     }),
   };
 }
 
-export function inviteTemplate({ firstName, role, token }) {
+export function inviteTemplate({ firstName, role, token, lang }) {
+  const L = words(lang);
   const url = `${link("/reset-password", token)}&invite=1`;
-  const roleLabel = String(role || "").replace(/_/g, " ");
+  const roleLabel = L(String(role || "").replace(/_/g, " "));
   return {
-    subject: `You're invited to ${env.SCHOOL_NAME}`,
-    text: `Hello ${firstName},\n\nAn account has been created for you at ${env.SCHOOL_NAME} (${roleLabel}). Set your password to get started:\n${url}\n\nThis link expires in 7 days.`,
+    subject: L("You're invited to {school}", { school: env.SCHOOL_NAME }),
+    text: `${L("Hello {name},", { name: firstName })}\n\n${L("An account has been created for you at {school} ({role}). Set your password to get started:", { school: env.SCHOOL_NAME, role: roleLabel })}\n${url}\n\n${L("This link expires in 7 days.")}`,
     html: layout({
-      preheader: "Your account is ready — set your password to get started.",
-      heading: `Welcome, ${firstName}`,
-      bodyHtml: `<p>An account has been created for you at ${esc(env.SCHOOL_NAME)} as <strong>${esc(roleLabel)}</strong>.</p><p>Set your password to get started.</p>`,
-      cta: { label: "Set up my account", url },
-      footnote: "This link expires in 7 days. If you weren't expecting this, you can ignore this email.",
+      lang,
+      preheader: L("Your account is ready — set your password to get started."),
+      heading: L("Welcome, {name}", { name: firstName }),
+      bodyHtml: `<p>${esc(L("An account has been created for you at {school} as", { school: env.SCHOOL_NAME }))} <strong>${esc(roleLabel)}</strong>.</p><p>${esc(L("Set your password to get started."))}</p>`,
+      cta: { label: L("Set up my account"), url },
+      footnote: L("This link expires in 7 days. If you weren't expecting this, you can ignore this email."),
     }),
   };
 }
 
 /** Generic notification email: the title, the message, and a button into the portal. */
-export function notificationTemplate({ firstName, title, body, link }) {
+export function notificationTemplate({ firstName, title, body, link, lang }) {
+  const L = words(lang);
   const url = link ? `${env.CLIENT_URL}${link}` : null;
   const paragraphs = String(body || "")
     .split(/\n{2,}/)
@@ -101,13 +115,14 @@ export function notificationTemplate({ firstName, title, body, link }) {
     .join("");
   return {
     subject: title,
-    text: `Hello ${firstName},\n\n${title}\n\n${body || ""}${url ? `\n\nOpen in the portal: ${url}` : ""}\n\nChange which emails you receive: ${env.CLIENT_URL}/dashboard/notifications`,
+    text: `${L("Hello {name},", { name: firstName })}\n\n${title}\n\n${body || ""}${url ? `\n\n${L("Open in the portal")}: ${url}` : ""}\n\n${L("Change which emails you receive")}: ${env.CLIENT_URL}/dashboard/notifications`,
     html: layout({
+      lang,
       preheader: String(body || title).slice(0, 110),
       heading: title,
-      bodyHtml: `<p style="margin:0 0 12px;">Hello ${esc(firstName)},</p>${paragraphs}`,
-      cta: url ? { label: "Open in the portal", url } : undefined,
-      footnote: `You're getting this email because of your notification settings. You can change what you receive at ${env.CLIENT_URL}/dashboard/notifications`,
+      bodyHtml: `<p style="margin:0 0 12px;">${esc(L("Hello {name},", { name: firstName }))}</p>${paragraphs}`,
+      cta: url ? { label: L("Open in the portal"), url } : undefined,
+      footnote: L("You're getting this email because of your notification settings. You can change what you receive at {url}", { url: `${env.CLIENT_URL}/dashboard/notifications` }),
     }),
   };
 }
