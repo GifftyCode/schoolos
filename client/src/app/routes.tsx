@@ -2,7 +2,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, CalendarClock, ClipboardCheck, FileText, Wallet, CreditCard, CalendarOff, Landmark, Receipt, HeartPulse, Package, BedDouble, UserCog,
   Megaphone, CalendarDays, BarChart3, Settings, BookOpen, MessageSquare, FolderOpen,
-  Baby, Library, Bus, ShieldCheck, Gauge, Globe, KeyRound, FileUp, ScrollText, UserRound, type LucideIcon,
+  Baby, Library, Bus, Handshake, ShieldCheck, Gauge, Globe, KeyRound, FileUp, ScrollText, UserRound, type LucideIcon,
 } from "lucide-react";
 import { ROLES, type Role } from "@/utils/roles";
 
@@ -244,6 +244,13 @@ export const APP_ROUTES: AppRoute[] = [
     roles: [...LEADERS, ...TEACHING, PARENT],
     page: lazy(() => import("@/pages/dashboard/MessagesPage")),
     nav: [{ roles: [...LEADERS, ...TEACHING, PARENT], icon: MessageSquare, group: "community" }],
+  },
+  {
+    path: "meetings",
+    title: "Meetings",
+    roles: [...LEADERS, ...TEACHING, PARENT],
+    page: lazy(() => import("@/pages/dashboard/MeetingsPage")),
+    nav: [{ roles: [...LEADERS, ...TEACHING, PARENT], icon: Handshake, group: "community" }],
   },
   {
     path: "calendar",
