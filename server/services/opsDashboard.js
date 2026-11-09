@@ -8,6 +8,7 @@ import TransportAssignment from "../models/TransportAssignment.js";
 import TransportRoute from "../models/TransportRoute.js";
 import TransportTrip from "../models/TransportTrip.js";
 import Vehicle from "../models/Vehicle.js";
+import Visitor from "../models/Visitor.js";
 import { env } from "../config/env.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { stockAlerts } from "./clinic.js";
@@ -65,4 +66,19 @@ export async function transportHome() {
     needsAttention: routes.filter((r) => !r.vehicle || !r.driver).length,
     today: trips.map((t) => ({ id: sid(t), route: t.route?.name ?? "", direction: t.direction, status: t.status, boarded: t.entries.filter((e) => ["boarded", "dropped"].includes(e.status)).length, total: t.entries.length })),
   };
+}
+
+/** The gate's home: who is on site, who is expected, and anything the gate should look at. */
+export async function gateHome() {
+  const start = schoolToday();
+  const end = new Date(start.getTime() + 864e5);
+  const [onSite, expected, leftToday, unlisted, stale, recent] = await Promise.all([
+    Visitor.countDocuments({ status: "on_site" }),
+    Visitor.countDocuments({ status: "expected", expectedAt: { $gte: start, $lt: end } }),
+    Visitor.countDocuments({ status: "left", checkedOutAt: { $gte: start } }),
+    Visitor.countDocuments({ purpose: "collect_student", collectorVerified: false, checkedInAt: { $gte: start } }),
+    Visitor.countDocuments({ status: "on_site", checkedInAt: { $lt: start } }),
+    Visitor.find({ status: "expected", expectedAt: { $gte: start, $lt: end } }).sort({ expectedAt: 1 }).limit(6).select("name purpose expectedAt organisation"),
+  ]);
+  return { onSite, expected, leftToday, unlisted, stale, next: recent.map((v) => ({ id: sid(v), name: v.name, purpose: v.purpose, organisation: v.organisation || "", expectedAt: v.expectedAt })) };
 }

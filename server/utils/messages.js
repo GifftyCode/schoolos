@@ -93,7 +93,7 @@ const CATALOGS = {
     "Open in the portal": "Ouvrir dans le portail", "Change which emails you receive": "Modifier les e-mails que vous recevez",
     "You're getting this email because of your notification settings. You can change what you receive at {url}": "Vous recevez cet e-mail en raison de vos paramètres de notification. Vous pouvez modifier ce que vous recevez sur {url}",
     "parent": "parent", "teacher": "enseignant", "student": "élève", "admin": "administrateur", "accountant": "comptable", "principal": "directeur",
-    "vice principal": "directeur adjoint", "form tutor": "professeur principal", "librarian": "bibliothécaire", "nurse": "infirmier", "storekeeper": "magasinier",
+    "vice principal": "directeur adjoint", "form tutor": "professeur principal", "librarian": "bibliothécaire", "nurse": "infirmier", "storekeeper": "magasinier", "gate officer": "agent d'accueil", "gate_officer": "agent d'accueil",
     "hr manager": "responsable RH", "admissions officer": "responsable des admissions", "transport manager": "responsable du transport", "super admin": "super administrateur",
     // PDF documents
     "Page {n} of {total}": "Page {n} sur {total}", "DRAFT": "BROUILLON", "Grading key": "Barème de notation", "Class teacher": "Professeur principal", Principal: "Directeur", "Parent / guardian": "Parent / tuteur", Registrar: "Secrétaire général",
@@ -128,6 +128,11 @@ const CATALOGS = {
     "A scholarship for {first} was paused": "Une bourse de {first} a été suspendue", "A scholarship for {first} is active again": "Une bourse de {first} est de nouveau active", "A scholarship for {first} has ended": "Une bourse de {first} est terminée",
     "The scholarship {name} for {full} is now {status}.{reason}": "La bourse {name} de {full} est maintenant {status}.{reason}", "suspended": "suspendue", "ended": "terminée", "active": "active",
     "Signed {date}": "Signé le {date}", "Verification code {code}. Check this report card is genuine at {url}": "Code de vérification {code}. Vérifiez l'authenticité de ce bulletin sur {url}",
+    // Visitors
+    "Your visitor has arrived": "Votre visiteur est arrivé", "{name} is at the gate to see you ({badge}).": "{name} est à l'entrée pour vous voir ({badge}).",
+    "{first} is being collected": "{first} est récupéré(e)", "{student} was signed out at {time} with {who}.": "{student} est sorti(e) à {time} avec {who}.",
+    "Someone not on your list is collecting {first}": "Une personne hors de votre liste vient chercher {first}",
+    "{who} came to collect {student} at {time} and is not on the authorised list. The school may call you to confirm. If this is a mistake, contact the school now.": "{who} est venu(e) chercher {student} à {time} et ne figure pas sur la liste des personnes autorisées. L'école peut vous appeler pour confirmer. En cas d'erreur, contactez l'école immédiatement.",
     "{first} earned a merit": "{first} a obtenu un mérite",
     "A {kind} was recorded for {first}": "Un(e) {kind} a été enregistré(e) pour {first}",
   },

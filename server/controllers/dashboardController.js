@@ -16,7 +16,7 @@ import { lessonsToday } from "../services/timetableService.js";
 import { upcomingFor } from "../services/calendarService.js";
 import { schoolToday } from "../utils/schoolDate.js";
 import { ROLES } from "../utils/roles.js";
-import { clinicHome, libraryHome, storesHome, transportHome } from "../services/opsDashboard.js";
+import { clinicHome, gateHome, libraryHome, storesHome, transportHome } from "../services/opsDashboard.js";
 import { createCache } from "../utils/ttlCache.js";
 
 // One role-aware endpoint powering the dashboard home. Each role only ever
@@ -315,6 +315,9 @@ export const getDashboard = asyncHandler(async (req, res) => {
   } else if (role === ROLES.STOREKEEPER) {
     kind = "stores";
     data = { stores: await storesHome() };
+  } else if (role === ROLES.GATE_OFFICER) {
+    kind = "gate";
+    data = { gate: await gateHome() };
   } else if (role === ROLES.TRANSPORT_MANAGER) {
     kind = "transport";
     data = { transport: await transportHome() };

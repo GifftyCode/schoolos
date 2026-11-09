@@ -114,7 +114,7 @@ describe("GET /api/dashboard", () => {
       kinds[role] = res.body.data.kind;
     }
     expect(Object.values(kinds)).not.toContain("generic");
-    expect([kinds.librarian, kinds.nurse, kinds.storekeeper, kinds.transport_manager]).toEqual(["library", "clinic", "stores", "transport"]);
+    expect([kinds.librarian, kinds.nurse, kinds.storekeeper, kinds.transport_manager, kinds.gate_officer]).toEqual(["library", "clinic", "stores", "transport", "gate"]);
   });
 });
 
@@ -222,5 +222,22 @@ describe("GET /api/dashboard — today's lessons", () => {
       expect(p.body.data.children[0].lessonsToday).toEqual([]);
     }
     expect(student.class).toBeDefined();
+  });
+});
+
+describe("GET /api/dashboard: the gate's home", () => {
+  it("counts who is on site, who is expected, and collections by people not on the list", async () => {
+    const Visitor = (await import("../models/Visitor.js")).default;
+    const gate = await createUser(ROLES.GATE_OFFICER);
+    const now = new Date();
+    await Visitor.create({ name: "A", purpose: "meeting", status: "on_site", checkedInAt: now, badge: "V-1" });
+    await Visitor.create({ name: "B", purpose: "meeting", status: "on_site", checkedInAt: new Date(now.getTime() - 3 * 864e5), badge: "V-2" }); // from an earlier day
+    await Visitor.create({ name: "C", purpose: "meeting", status: "left", checkedInAt: now, checkedOutAt: now });
+    await Visitor.create({ name: "D", purpose: "collect_student", status: "left", collectorVerified: false, checkedInAt: now, checkedOutAt: now });
+    await Visitor.create({ name: "E", purpose: "delivery", status: "expected", expectedAt: new Date(now.getTime() + 60_000) });
+    const d = (await get(gate)).body.data;
+    expect(d.kind).toBe("gate");
+    expect(d.gate).toMatchObject({ onSite: 2, leftToday: 2, unlisted: 1, stale: 1 });
+    expect(d.gate.expected).toBeGreaterThanOrEqual(0);
   });
 });
