@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, Bus, CalendarClock, HeartPulse, Library, Package, Pill, Route, Users, Wrench } from "lucide-react";
+import { AlertTriangle, Bus, CalendarClock, DoorOpen, HeartPulse, Library, Package, Pill, Route, UserCheck, Users, Wrench } from "lucide-react";
 import { StatTile } from "@/components/charts/StatTile";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import type { ClinicDashboard, LibraryDashboard, StoresDashboard, TransportDashboard } from "@/types/dashboard";
+import { formatDateTime } from "@/lib/format";
+import type { ClinicDashboard, GateDashboard, LibraryDashboard, StoresDashboard, TransportDashboard } from "@/types/dashboard";
 import { Panel } from "./shared";
 
 const OK = <p className="flex items-center gap-2 py-2 text-sm text-fg-muted"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-success" /> Nothing needs attention.</p>;
@@ -107,6 +108,30 @@ export function TransportHome({ data }: { data: TransportDashboard }) {
             ))}
           </ul>
         )}
+      </Panel>
+    </div>
+  );
+}
+
+export function GateHome({ data }: { data: GateDashboard }) {
+  const g = data.gate;
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile label="On site now" value={formatNumber(g.onSite)} icon={DoorOpen} to="/dashboard/visitors" hint={`${formatNumber(g.leftToday)} left today`} />
+        <StatTile label="Expected today" value={formatNumber(g.expected)} icon={CalendarClock} to="/dashboard/visitors" hint="Told to the gate by staff" />
+        <StatTile label="Collections not on the list" value={formatNumber(g.unlisted)} icon={AlertTriangle} to="/dashboard/visitors" tone={g.unlisted ? "danger" : "default"} hint={g.unlisted ? "Today: check these were confirmed" : "None today"} />
+        <StatTile label="Still signed in from earlier" value={formatNumber(g.stale)} icon={UserCheck} to="/dashboard/visitors" tone={g.stale ? "warning" : "default"} hint={g.stale ? "Probably left without signing out" : "All accounted for"} />
+      </div>
+      <Panel title="Expected next" description="Visitors staff have told the gate to look out for.">
+        {g.next.length === 0 ? <p className="py-2 text-sm text-fg-muted">Nobody else is expected today.</p> : (
+          <ul className="divide-y divide-line">
+            {g.next.map((v) => (
+              <li key={v.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span><span className="font-medium text-fg">{v.name}</span>{v.organisation ? <span className="text-fg-subtle"> · {v.organisation}</span> : null}</span><span className="tabular-nums text-fg-muted">{formatDateTime(v.expectedAt)}</span></li>
+            ))}
+          </ul>
+        )}
+        <Button asChild className="mt-4"><Link to="/dashboard/visitors">Open the gate desk</Link></Button>
       </Panel>
     </div>
   );

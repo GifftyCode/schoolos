@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { ClinicHome, LibraryHome, StoresHome, TransportHome } from "./DepartmentHomes";
+import { ClinicHome, GateHome, LibraryHome, StoresHome, TransportHome } from "./DepartmentHomes";
 import { violations } from "@/test/axe";
-import type { ClinicDashboard, LibraryDashboard, StoresDashboard, TransportDashboard } from "@/types/dashboard";
+import type { ClinicDashboard, GateDashboard, LibraryDashboard, StoresDashboard, TransportDashboard } from "@/types/dashboard";
 
 const wrap = (ui: React.ReactNode) => render(<MemoryRouter><main>{ui}</main></MemoryRouter>);
 
@@ -65,5 +65,21 @@ describe("School bus home", () => {
     wrap(<TransportHome data={{ ...base, transport: { ...base.transport, today: [], needsAttention: 0 } }} />);
     expect(screen.getByText("No trips have been started today.")).toBeInTheDocument();
     expect(screen.getByText("All routes covered")).toBeInTheDocument();
+  });
+});
+
+describe("Gate home", () => {
+  const base: GateDashboard = { kind: "gate", gate: { onSite: 4, expected: 3, leftToday: 9, unlisted: 1, stale: 0, next: [{ id: "v1", name: "Mrs Bello", purpose: "delivery", organisation: "Books Ltd", expectedAt: new Date().toISOString() }] } };
+  it("shows who is here, who is expected, and flags collections by people not on the list", async () => {
+    wrap(<GateHome data={base} />);
+    expect(screen.getByText("Mrs Bello")).toBeInTheDocument();
+    expect(screen.getByText("Today: check these were confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the gate desk" })).toHaveAttribute("href", "/dashboard/visitors");
+    expect(await violations()).toEqual([]);
+  });
+  it("is calm when there is nothing to check", () => {
+    wrap(<GateHome data={{ ...base, gate: { ...base.gate, unlisted: 0, next: [] } }} />);
+    expect(screen.getByText("None today")).toBeInTheDocument();
+    expect(screen.getByText("Nobody else is expected today.")).toBeInTheDocument();
   });
 });

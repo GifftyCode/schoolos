@@ -12,7 +12,7 @@ import { getErrorMessage } from "@/utils/getErrorMessage";
 import { ROLE_LABELS } from "@/utils/roles";
 import { LeadershipHome } from "./home/LeadershipHome";
 import { UpcomingEvents } from "./home/UpcomingEvents";
-import { ClinicHome, LibraryHome, StoresHome, TransportHome } from "./home/DepartmentHomes";
+import { ClinicHome, GateHome, LibraryHome, StoresHome, TransportHome } from "./home/DepartmentHomes";
 import {
   AccountantHome, AdmissionsHome, GenericHome, HrHome, ParentHome, StudentHome, TeacherHome,
 } from "./home/RoleHomes";
@@ -73,6 +73,7 @@ export default function DashboardHome() {
           {data.kind === "clinic" && <ClinicHome data={data} />}
           {data.kind === "stores" && <StoresHome data={data} />}
           {data.kind === "transport" && <TransportHome data={data} />}
+          {data.kind === "gate" && <GateHome data={data} />}
           {data.kind === "generic" && <GenericHome />}
           <UpcomingEvents events={data.upcomingEvents ?? []} />
         </div>

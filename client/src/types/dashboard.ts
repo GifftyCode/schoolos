@@ -116,6 +116,10 @@ export interface TransportDashboard {
   kind: "transport";
   transport: { vehicles: number; routes: number; seats: number; expiring: number; needsAttention: number; today: { id: string; route: string; direction: string; status: string; boarded: number; total: number }[] };
 }
+export interface GateDashboard {
+  kind: "gate";
+  gate: { onSite: number; expected: number; leftToday: number; unlisted: number; stale: number; next: { id: string; name: string; purpose: string; organisation: string; expectedAt: string }[] };
+}
 export interface GenericDashboard {
   kind: "generic";
 }
@@ -132,5 +136,6 @@ export type DashboardData = (
   | ClinicDashboard
   | StoresDashboard
   | TransportDashboard
+  | GateDashboard
   | GenericDashboard
 ) & { generatedAt: string; upcomingEvents?: CalendarEvent[] };
